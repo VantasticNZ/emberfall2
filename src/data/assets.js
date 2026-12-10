@@ -312,6 +312,12 @@ export const PROPS = {
   // proper terraced-stone-town autotile remain to source — see ASSET-LIBRARY.)
   prop_cliff_face: { src: 'art/terrain/cliff_face.png', width: 64, height: 128,
                      footprint: { w: 56, h: 16, offX: 0, offY: 54 } },
+  // CAVE MOUTH (scripts/build_cave_mouth.py — eliza cliff arch + rock columns; boarded = three planks, one loose).
+  // anchorBottom: as an entrance MARKER its bottom edge sits on the entrance tile's bottom (it's a cliff face).
+  prop_cave_open:    { src: 'art/terrain/cave_mouth_open.png', width: 128, height: 96, anchorBottom: true,
+                       footprint: { w: 120, h: 14, offX: 0, offY: 40 } },
+  prop_cave_boarded: { src: 'art/terrain/cave_mouth_boarded.png', width: 128, height: 96, anchorBottom: true,
+                       footprint: { w: 120, h: 14, offX: 0, offY: 40 } },
   prop_rock_crag:  { src: 'art/terrain/rock_crag.png', width: 64, height: 91,
                      footprint: { w: 52, h: 14, offX: 0, offY: 36 } },
   prop_rock_boulder:{ src: 'art/terrain/rock_boulder.png', width: 59, height: 54,

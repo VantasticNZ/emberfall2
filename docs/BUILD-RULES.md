@@ -91,6 +91,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | I7 | Starting kit fits the life stage (no iron shield on a fresh child). | play-through | child started with a shield |
 | I8 | Dialogue, topics and shop panels anchor to the real screen (bottom-centre / centred), never to a fixed 768×432 corner. | `_anchorDlg`, `_clampPanel` | box over the speakers |
 | I9 | A HUD plate sizes to its text (measure after setText); never a fixed width around variable text. | `_updateWorldHud` stats plate | "Midday · Day 1" bled out of the plate |
+| I10 | Whoever speaks is THERE: a quest started at a site brings its named speakers beside the player (`_summonSpeakers`); sites and their approaches stay free of solid props (bushes included). | `_childStart`, `depthBand` filter | Tam spoke at the cave from the square; a bush sat in the cave doorway |
 
 ## H. Code habits (bugs that hid in one character)
 
@@ -99,6 +100,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | H1 | A numeric default uses `??`, never `\|\|`: `speed: n.speed ?? 70`. `0 \|\| 70` is 70, so every speed-0 fixture (keeper, Bazy) became a walker that walked in place. | review + NpcLife `_isFree` (speed 0 never wanders) | 2026-12-11 tavern keeper |
 | H2 | Anything deferred to a callback (fade complete, timer) carries a TOKEN and drops itself if a later action superseded it. | `_areaTok` in `_enterArea` | 2026-12-11 async exit race |
 | H3 | When behaviour becomes async, update the harness to WAIT for the outcome (`waitOut`), never count frames. | `scripts/runtime/tests.mjs` | 2026-12-11 stale door test |
+| H4 | A scripted edit that adds a trailing comment must never land mid-line: a `//` placed before other code on the same line silently comments it out (twice on 2026-12-11: Bram's parts, the dialogue body). Put the comment on its own line. | review + live replay | Bram portrait crash; blank dialogue body |
 
 ## G. Process
 

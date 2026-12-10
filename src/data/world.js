@@ -86,12 +86,15 @@ function depthBand() {
   // its base) overlaps a site's 1-tile margin.
   const covers = (t, s) => {
     const sc = t.scale || 1, hw = 1.5 * sc, h = 4.25 * sc;
-    return t.tx + hw > s.tx - 1.2 && t.tx - hw < s.tx + 1.2 && t.ty > s.ty - 1.2 && t.ty - h < s.ty + 1.2;
+    const r = s.r || 1.2;
+    return t.tx + hw > s.tx - r && t.tx - hw < s.tx + r && t.ty > s.ty - 1.2 && t.ty - h < s.ty + 1.2;
   };
-  return out.filter((t) => t.key === 'prop_bush' || !QUEST_SITES.some((s) => covers(t, s)));
+  // bushes have no canopy but ARE solid: drop any on a site or its approach (a bush sat IN the M4 cave doorway)
+  const blocks = (t, s) => { const r = s.r || 1.2; return Math.abs(t.tx - s.tx) < r && t.ty > s.ty - 1 && t.ty < s.ty + 2.5; };
+  return out.filter((t) => !QUEST_SITES.some((s) => (t.key === 'prop_bush' ? blocks(t, s) : covers(t, s))));
 }
 // tiles that must read in the open (the M2 coop + saplings, the M3 purse) — see depthBand()
-const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }];
+const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }, { tx: 37, ty: 3, r: 2.6 }];   // + the M4 cave mouth (4 tiles wide)
 
 export const WORLD = {
   widthTiles: W,
@@ -128,6 +131,10 @@ export const WORLD = {
   pond: { tx: 4, ty: 29, w: 4, h: 3 },
 
   props: [
+    // ---- the M4 CAVE MOUTH's hillside (the mouth itself is the entrance marker at 37,4): crags + boulders
+    // either side so it reads as a cave in a rocky rise, not a box on the grass ----
+    { key: 'prop_rock_crag', tx: 34, ty: 4, solid: true }, { key: 'prop_rock_crag', tx: 40, ty: 4, solid: true },
+    { key: 'prop_rock_boulder', tx: 33, ty: 5, solid: true, scale: 0.7 }, { key: 'prop_rock_boulder', tx: 41.2, ty: 5, solid: true, scale: 0.65 },
     // ---- the PLAZA (the off-centre social node) ----
     { key: 'prop_fountain', tx: 20, ty: 14, solid: true },          // the WELL — off-centre within the plaza
     { key: 'prop_sign', tx: 25, ty: 13, solid: true, text: 'GREENHOLLOW NOTICE BOARD — Hearthflame Festival at week\'s end, all welcome. Lost: one brown hen (answers to nothing). Mind the boarded cave past the meadow; the elders say stay clear.' },   // the NOTICE BOARD

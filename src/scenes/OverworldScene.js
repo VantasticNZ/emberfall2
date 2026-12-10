@@ -549,7 +549,14 @@ export class OverworldScene extends Phaser.Scene {
     if (R.records) this._buildPeaksRecords(R);
     if (R.m2) this._buildM2(R);   // M2 "Chores + Mischief": the physical coop / egg-nest / saplings / Henrietta
     if (R.m3) this._buildM3(R);   // M3: the physical purse
-    if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);   // M4/M5 start triggers (the playable childhood spine)
+    if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);
+    if (R.key === 'Greenhollow' && !this.isChild) this._scorchMark(R);   // M7: "a black scorch where the Hearthflame stood"
+    if (R.key === 'Greenhollow' && this.isChild) {   // re-dress the festival / the burning after any region rebuild
+      if (this._burning) { this._clearBurnFx(); }
+      this._festival = null;
+      const s5 = this.quests.status('M5'), s6 = this.quests.status('M6');
+      if (s6 === 'active') this._burnFx(); else if (s5 === 'active' || (s5 === 'complete' && s6 !== 'complete')) this._festivalFx();
+    }   // M4/M5 start triggers (the playable childhood spine)
   }
 
   // CHILDHOOD SPINE (M4-M7) — the connective tissue so the arc plays end-to-end. M4-M7 are authored dialogue
@@ -571,9 +578,91 @@ export class OverworldScene extends Phaser.Scene {
   _childStart(qid) {
     if (this._dlg) return;
     const st = this.quests.status(qid);
-    if (st === 'available' || st === 'active') this._startQuestDialogue(qid);
+    if (st === 'available' || st === 'active') { this._summonSpeakers(qid); this._startQuestDialogue(qid); }
     else if (st === 'complete') this._startGreeting('', [qid === 'M4' ? 'The cold weeping-flame carving is just as you left it.' : 'The festival fire is banked low now; the night feels wrong.']);
     else this._startGreeting('', ['(There are chores to finish before this.)']);   // locked behind the prior beat
+  }
+  // SPEAKERS ARE PRESENT (BUILD-RULES I10; player-pass 2026-12-11: Tam talked at the cave while standing in the
+  // square). A quest started at a SITE (not by talking to someone) brings every named speaker of its opening
+  // nodes to stand beside the player; their schedule walks them home after. Cheap stand-in for a run-up.
+  _summonSpeakers(qid) {
+    const dlg = this.quests.defs[qid]?.dialogue; if (!dlg || !dlg.nodes) return;
+    const names = new Set(); const first = dlg.nodes[dlg.start];
+    for (const nd of [first, ...((first?.options || []).map((o) => dlg.nodes[o.to]).filter(Boolean))]) if (nd && nd.speaker) names.add(nd.speaker);
+    let i = 0;
+    for (const nm of names) {
+      const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === nm && c.active); if (!spr) continue;
+      if (Math.hypot(spr.x - this.player.x, spr.y - this.player.y) < TILE * 3) continue;   // already here
+      const side = i++ % 2 ? -1 : 1, x = this.player.x + side * TILE * 1.2, y = this.player.y + 4;
+      spr.body.reset(x, y); if (spr.setFacing) spr.setFacing(side > 0 ? 'left' : 'right'); else spr.facing = side > 0 ? 'left' : 'right';
+      this._emote && this._emote(spr, 'bang');
+    }
+  }
+  // FESTIVAL + BURNING presentation (player-pass 2026-12-11: M5/M6 were text over a sunny midday square).
+  // Festival: a bonfire beside the well + warm glow. Burning: night falls (a dark overlay under the HUD), flames
+  // on the roofs of the buildings around the player, drifting embers, a red flicker. Childhood only; the time-
+  // skip region rebuild clears the sprites (_regionObjs) and _doTimeSkip removes the overlay.
+  _festivalFx() {
+    if (this._festival || !this._childSites || !this.anims.exists('campfire_burn')) return;
+    const well = this._childSites.M5, x = well.x - 66, y = well.y + 34;   // the open gravel WEST of the well (east is barrels + stalls)
+    const fire = this.add.sprite(x, y, 'fx_campfire').setScale(1.6).play('campfire_burn');
+    DepthSort.trackProp(fire, { offX: 0, offY: 10, w: 26, h: 8 }); this._regionObjs.push(fire);
+    const glow = this.add.image(x, y - 10, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setAlpha(0.45).setScale(1.6).setDepth(DEPTH.FLOOR + 2);
+    this.tweens.add({ targets: glow, alpha: { from: 0.35, to: 0.55 }, duration: 380, yoyo: true, repeat: -1 }); this._regionObjs.push(glow);
+    this._festival = { fire, glow };
+  }
+  _burnFx() {
+    if (this._burning || !this.anims.exists('flame_burn')) return;
+    this._festivalFx();
+    const W = this.scale.width, H = this.scale.height;
+    // NIGHT: a full-screen dark wash, drawn by the WORLD camera only (scroll-locked), under every HUD layer
+    const night = this.add.rectangle(0, 0, W * 3, H * 3, 0x140a1e, 0).setOrigin(0.3, 0.3).setScrollFactor(0).setDepth(DEPTH.OVERLAY - 5);
+    if (this.uiCamera) this.uiCamera.ignore(night);
+    this.tweens.add({ targets: night, fillAlpha: 0.62, duration: 1400 });
+    const red = this.add.rectangle(0, 0, W * 3, H * 3, 0xff3a10, 0).setOrigin(0.3, 0.3).setScrollFactor(0).setDepth(DEPTH.OVERLAY - 4).setBlendMode(Phaser.BlendModes.ADD);
+    if (this.uiCamera) this.uiCamera.ignore(red);
+    this.tweens.add({ targets: red, fillAlpha: { from: 0.05, to: 0.13 }, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // FLAMES on every building roof within ~14 tiles (fires sit ABOVE the night wash so they glow through it)
+    const near = (this._regionObjs || []).filter((o) => o && o.active && o.texture && PROPS[o.texture.key] && PROPS[o.texture.key].doorway
+      && Math.hypot(o.x - this.player.x, o.y - this.player.y) < TILE * 14);
+    for (const b of near) {
+      const bb = b.getBounds(), n = Math.max(2, Math.round(bb.width / 48));
+      for (let i = 0; i < n; i++) {
+        const fx = bb.left + (i + 0.5) * (bb.width / n) + Phaser.Math.Between(-6, 6), fy = bb.top + bb.height * Phaser.Math.FloatBetween(0.12, 0.42);
+        const f = this.add.sprite(fx, fy, 'fx_flame').setScale(Phaser.Math.FloatBetween(1.3, 2)).setDepth(DEPTH.OVERLAY - 3).play({ key: 'flame_burn', startFrame: i % 4 });
+        if (this.uiCamera) this.uiCamera.ignore(f); this._regionObjs.push(f);
+      }
+    }
+    // EMBERS drifting up across the screen
+    if (!this.textures.exists('fx_speck')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2); g.generateTexture('fx_speck', 2, 2); g.destroy(); }
+    const em = this.add.particles(0, 0, 'fx_speck', { x: { min: this.player.x - W / 2, max: this.player.x + W / 2 }, y: this.player.y + H / 2,
+      speedY: { min: -90, max: -40 }, speedX: { min: -20, max: 20 }, lifespan: 4200, frequency: 60, scale: { min: 1, max: 2 },
+      tint: [0xffd27a, 0xff8a2a, 0xff5a1a], alpha: { start: 1, end: 0 } }).setDepth(DEPTH.OVERLAY - 2);
+    if (this.uiCamera) this.uiCamera.ignore(em); this._regionObjs.push(em);
+    // the villagers SEE it: a startled '!' rippling outward through everyone nearby (fleeing = DEFERRED.md)
+    (this.npcLife?.movers || []).map((m) => m.npc).filter((c) => c.active && Math.hypot(c.x - this.player.x, c.y - this.player.y) < TILE * 12)
+      .forEach((c, i) => this.time.delayedCall(250 + i * 140, () => c.active && this._emote(c, 'bang')));
+    this._burning = { night, red };
+  }
+  // the adult's Greenhollow carries the burn's scar: a charred patch on the gravel west of the well, where the
+  // festival bonfire stood (M7's narration names it; drawn here, ours). Same spot as _festivalFx.
+  _scorchMark(R) {
+    const T = TILE, O = R.origin;
+    const x = O.x + 20 * T + T / 2 - 66, y = O.y + 14 * T + T / 2 + 12 + 34;   // = _childSites.M5 + the bonfire offset
+    if (!this.textures.exists('scorch_mark')) {
+      const g = this.make.graphics({ x: 0, y: 0, add: false }), rnd = new Phaser.Math.RandomDataGenerator(['scorch']);
+      g.fillStyle(0x1a120c, 0.55).fillEllipse(40, 20, 78, 34);
+      g.fillStyle(0x0e0a07, 0.75).fillEllipse(40, 20, 54, 22);
+      for (let i = 0; i < 26; i++) { const a = rnd.angle() * Math.PI / 180, r = rnd.between(14, 36); g.fillStyle(i % 3 ? 0x2a1d14 : 0x4a3a2c, 0.9).fillRect(40 + Math.cos(a) * r, 20 + Math.sin(a) * r * 0.45, 2, 2); }
+      g.fillStyle(0x3a2a20, 1).fillRect(30, 16, 14, 3).fillRect(38, 22, 12, 3);   // two charred log stubs
+      g.generateTexture('scorch_mark', 80, 40); g.destroy();
+    }
+    const m = this.add.image(x, y, 'scorch_mark').setDepth(DEPTH.FLOOR + 1); this._regionObjs.push(m);
+  }
+  _clearBurnFx() {
+    if (!this._burning) return;
+    for (const o of [this._burning.night, this._burning.red]) if (o && o.active) o.destroy();
+    this._burning = null; this._festival = null;
   }
   // After a childhood beat completes, fire the next NON-physical link: the festival's wrong night → the burning
   // (M6, the catastrophe — no "go-to" trigger; it comes to you). M6 then records time_skip → _doTimeSkip → adult.
@@ -855,9 +944,13 @@ export class OverworldScene extends Phaser.Scene {
       manual: false, fontSize: '34px', depth: DEPTH.OVERLAY + 50,
       onDone: () => {
         // BECOME THE ADULT (under the cover)
+        this._clearBurnFx();   // the night ends under the cover card
         this.isChild = false; this.player.isAdult = true; this.player.isMinor = false;
         if (this.inv.add('iron_shield')) this.inv.equip('iron_shield');   // the adult's kit (was given to the child at boot)
-        for (const p of ['body_ivory', 'head_ivory', 'pants_black', 'shoes_brown']) this.player.equip(p);   // child body → grown body
+        // child body → the FULL grown set, the same HERO list a reload builds (was body/head/pants/shoes only: the
+        // adult walked in shirtless with the child's hair seat — player-pass 2026-12-11). Same slots replace.
+        for (const p of HERO) this.player.equip(p);
+        this._playerParts = HERO;
         this.player.equip('sword'); this._scaleHead(this.player);
         this._areaStack = []; this._inInterior = false;
         this.player.x = GREENHOLLOW.player.x; this.player.y = GREENHOLLOW.player.y; this.player.body.reset(this.player.x, this.player.y);
@@ -1213,11 +1306,13 @@ export class OverworldScene extends Phaser.Scene {
       const embedded = (o.spriteDx != null || o.spriteDy != null);
       if (!o.marker && !embedded) return;
       if (o.opening) { this._buildExitOpening(o); return; }                       // building entrance → invisible trigger (the building's door is the cue)
-      const dk = o.marker || o.key, dd = PROPS[dk]; if (!dd) return;
+      let dk = o.marker || o.key;
+      if (dk === 'prop_cave_open' && this.isChild) dk = 'prop_cave_boarded';   // boarded up all childhood (M4: the loose-plank peek)
+      const dd = PROPS[dk]; if (!dd) return;
       // BACK-WALL door (stairs / inner rooms): set IN the wall — its bottom on the wall foot (the door tile's top
       // edge), not standing proud on the floor (Van 2026-12-11 "tavern door still off"). BUILD-RULES C5.
       const backWall = o.spriteDy != null && o.spriteDy < 0;
-      const dy = backWall ? (-TILE / 2 + 2) - (dd.height / 2) : (o.spriteDy || 0);
+      const dy = backWall ? (-TILE / 2 + 2) - (dd.height / 2) : dd.anchorBottom ? TILE / 2 - dd.height / 2 : (o.spriteDy || 0);
       const dspr = this.add.sprite(o.x + (o.spriteDx || 0), o.y + dy, dk).setOrigin(0.5, 0.5);
       if (o.scale) dspr.setScale(o.scale); if (o.tint != null) dspr.setTint(o.tint);
       const db = solidBox(dk, dd); if (!backWall) DepthSort.trackProp(dspr, db); this._regionObjs.push(dspr);
@@ -2540,6 +2635,8 @@ export class OverworldScene extends Phaser.Scene {
     const def = this.quests.defs[qid]; if (!def || !def.dialogue) return;
     if (this.quests.status(qid) === 'available') this.quests.start(qid);
     this._activeQuest = qid;
+    if (this.isChild && qid === 'M5') this._festivalFx();   // the square dresses for the festival
+    if (this.isChild && qid === 'M6') this._burnFx();       // the night it burned — SHOWN, not just narrated
     // startNode lets a SECOND NPC host a later beat of a multi-location quest (e.g. Bram opens M1 at the
     // 'forge' node, where he is placed) — L2 story-claim consistency.
     const graph = startNode && def.dialogue.nodes[startNode] ? { ...def.dialogue, start: startNode } : def.dialogue;
@@ -2551,7 +2648,8 @@ export class OverworldScene extends Phaser.Scene {
   _renderNode() {
     const node = this._dlg && this._dlg.node(); if (!node) return this._closeDialogue();
     this._buildPortrait(node.speaker || null);
-    this.dlgName.setText(node.speaker || '—'); this.dlgBody.setText(this._template(node.text) || '');
+    this.dlgName.setText(node.speaker || '');   // narration has no name plate (was a stray '—')
+    this.dlgBody.setText(this._template(node.text) || '');
     const ctx = { inv: this.inv, karma: this.karma };
     this._optView = this._dlg.options().map((opt, idx) => ({ opt, idx, st: Social.state(opt, ctx), tag: Social.tag(opt) })).filter((v) => v.st !== 'hidden');
     if (this._optView.length && this._optView[this._selOpt] && this._optView[this._selOpt].st === 'locked') { const f = this._optView.findIndex((v) => v.st !== 'locked'); this._selOpt = f >= 0 ? f : 0; }
@@ -3108,7 +3206,8 @@ export class OverworldScene extends Phaser.Scene {
     const hk = `${hp}/${max}`; if (hk !== this._heartsKey) { this._heartsKey = hk; this._drawHearts(hp, max); }
     this._sGold.setText(`${this.inv.gold}`);
     const ph = this.tod.phase();
-    this._sTime.setText(`${OverworldScene.TIME_LABEL[ph] || ph} · Day ${this.tod.dayCount() + 1}`);
+    const phLabel = this._burning ? 'Night' : (OverworldScene.TIME_LABEL[ph] || ph);   // the burning is at night, whatever the clock says
+    this._sTime.setText(`${phLabel} · Day ${this.tod.dayCount() + 1}`);
     // the plate GROWS to fit its text (Van 2026-12-11: "Midday · Day 1" bled past the right edge) — BUILD-RULES I9
     if (this._statsPlate && this._statsPlateMin) {
       const m = this._statsPlateMin, need = Math.ceil(this._sTime.x + this._sTime.width + 12 - m.x);

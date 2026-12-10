@@ -49,6 +49,9 @@ export class BootScene extends Phaser.Scene {
     // HENRIETTA — the M2 chase hen ([LPC] Chicken Rework, daneeklu, CC-BY-3.0/GPL — see ASSET-LEDGER).
     // 4 rows = the 4 LPC directions (up/left/down/right), 4 walk frames each (128×128 → 32px frames).
     this.load.spritesheet('hen', 'art/fauna/chicken_walk.png', { frameWidth: 32, frameHeight: 32 });
+    // FIRE FX — the eliza campfire (OGA-BY 3.0; scripts/build_fire_fx.py): the festival bonfire + M6's burning roofs.
+    this.load.spritesheet('fx_campfire', 'art/fx/campfire.png', { frameWidth: 32, frameHeight: 32 });
+    this.load.spritesheet('fx_flame', 'art/fx/flame.png', { frameWidth: 32, frameHeight: 24 });
     // ITEM ICONS — inventory/buy/sell pictures (eliza-objects Small Items, OGA-BY 3.0; scripts/build_item_icons.py).
     // Only the items eliza-objects clearly covers (food + materials); the rest show their name (honest fallback).
     for (const id of ITEM_ICONS) this.load.image(`icon_${id}`, `art/icons/${id}.png`);
@@ -104,6 +107,8 @@ export class BootScene extends Phaser.Scene {
     for (const [dir, row] of Object.entries(MON_DIR_ROW)) {
       if (!this.anims.exists(`hen_${dir}`)) this.anims.create({ key: `hen_${dir}`, frames: this.anims.generateFrameNumbers('hen', { frames: [0, 1, 2, 3].map((i) => row * 4 + i) }), frameRate: 9, repeat: -1 });
     }
+    if (!this.anims.exists('campfire_burn')) this.anims.create({ key: 'campfire_burn', frames: this.anims.generateFrameNumbers('fx_campfire', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    if (!this.anims.exists('flame_burn')) this.anims.create({ key: 'flame_burn', frames: this.anims.generateFrameNumbers('fx_flame', { start: 0, end: 3 }), frameRate: 9, repeat: -1 });
     if (!this.anims.exists('hen_peck')) this.anims.create({ key: 'hen_peck', frames: this.anims.generateFrameNumbers('hen', { frames: [8, 9] }), frameRate: 3, repeat: -1 });   // down-row, slow
     // Boot into the SEAMLESS OVERWORLD (world-migration): a fresh, normal session
     // starts IN the one continuous world — you walk out of Greenhollow westward through
