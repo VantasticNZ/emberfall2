@@ -549,6 +549,7 @@ export class OverworldScene extends Phaser.Scene {
     if (R.records) this._buildPeaksRecords(R);
     if (R.m2) this._buildM2(R);   // M2 "Chores + Mischief": the physical coop / egg-nest / saplings / Henrietta
     if (R.m3) this._buildM3(R);   // M3: the physical purse
+    this._buildResumeSites(R);   // places a paused quest conversation resumes at (node.site)
     if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);
     if (R.key === 'Greenhollow' && !this.isChild) this._scorchMark(R);   // M7: "a black scorch where the Hearthflame stood"
     if (R.key === 'Greenhollow' && this.isChild) {   // re-dress the festival / the burning after any region rebuild
@@ -1197,6 +1198,7 @@ export class OverworldScene extends Phaser.Scene {
     // AGE-VARIANT (sys 3/5) — the town the CHILD sees vs the ADULT's. childOnly NPCs (Bram, the playmate kids)
     // are gone after the fire/time-skip; adultOnly NPCs (the slice cast who arrive/grow up) aren't there yet.
     if (this.isChild && n.adultOnly) return; if (!this.isChild && n.childOnly) return;
+    if (n.hideAfter && this.quests.status(n.hideAfter) === 'complete') return;   // scene NPCs that belong to one quest
     const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed ?? 70 });   // ?? not ||: speed 0 means a FIXTURE (keeper, Bazy) — || turned it into 70 and they walked in place
     npc.name = n.name || '';   // tag the built sprite with its NPC name (age-variant proof + debugging)
     this.add.existing(npc); npc.body.setImmovable(false);
@@ -1881,6 +1883,7 @@ export class OverworldScene extends Phaser.Scene {
     // whole confront ladder; a deliberate "I'll settle up" instead of waiting out the comply window).
     if (n.role === 'guard' && this._fineOwed > 0) { this._confront = null; this._guardConfront(null); return; }
     this._tallyGreet(n);   // talking to ANYONE is saying hello (M1 'greet'): quest-givers and keepers count too
+    if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
     // (so a slice giver can carry GH-arc + childhood quests without clobbering either; Decision A).
@@ -2675,14 +2678,78 @@ export class OverworldScene extends Phaser.Scene {
     if (!this._dlg) return;
     // M9 "Raise the Lantern" at the guardian beat → the real boss fight (mirror MarshScene)
     if (wasQuest === 'M9' && wasNode === 'guardian') { this._startBossFight(); return; }
-    // L2 STORY-CLAIM split: M1's cottage beat (Mara) ENDS here. The engine tree links wake→forge for the unit
-    // tests, but in the running game Bram's `forge` line must play AT the forge (where he is placed), not in the
-    // cottage with him absent. So close after `wake`; M1 (worldDriven) stays active until Bram completes it.
-    if (wasQuest === 'M1' && wasNode === 'wake') { if (this.quests.step['M1'] === 0) { this.quests.advance('M1'); this._refreshTracker && this._refreshTracker(); } return this._closeDialogue(); }   // step 0 wake → 1 'Find Bram at the forge'
+    // CONVERSATIONS HAPPEN WHERE THE PEOPLE ARE (BUILD-RULES I11; generalises the old M1 wake→forge one-off).
+    // If the next line belongs to someone who isn't here, or to a place you haven't reached (node.site), the
+    // dialogue PAUSES: the quest remembers the node (saved) and its host picks it up when you get there.
+    if (wasQuest && this._dlg.nodeId !== wasNode && this._handOff(wasQuest, wasNode)) return;
     if (this._dlg.done || !this._dlg.node()) this._closeDialogue(); else this._renderNode();
   }
   // WS1.4 — B/Q cancels a dialog box cleanly: dismiss WITHOUT the quest-completion logic (so cancelling a quest
   // conversation never auto-completes it; re-talk to resume). Greetings just close.
+  // → true when the conversation was paused for a host elsewhere (the quest stays active; tracker says where)
+  _handOff(qid, fromNode) {
+    const nodes = this.quests.defs[qid]?.dialogue?.nodes || {}, prev = nodes[fromNode] || {}, nextId = this._dlg.nodeId, next = nodes[nextId];
+    if (!next) return false;
+    if (next.here) { this._summonName(next.speaker); return false; }   // a cutscene line: they come to YOU (M6: Bram in the fire)
+    let far = false;
+    if (next.site) {
+      const o = this._siteXY(qid, next.site); far = !o || Math.hypot(o.x - this.player.x, o.y - this.player.y) > TILE * 3;
+    } else if (next.speaker && next.speaker !== prev.speaker && this._isPlacedName(next.speaker)) {
+      const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === next.speaker && c.active);
+      far = !spr || Math.hypot(spr.x - this.player.x, spr.y - this.player.y) > TILE * 4;
+    }
+    if (!far) return false;
+    this.quests.setResume(qid, nextId);
+    if (!this.quests.isLastStep(qid)) this.quests.advance(qid);
+    this._pauseDialogue(); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame();
+    return true;
+  }
+  _summonName(name) {
+    if (!name) return; const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === name && c.active); if (!spr) return;
+    if (Math.hypot(spr.x - this.player.x, spr.y - this.player.y) < TILE * 3) return;
+    spr.body.reset(this.player.x + TILE * 1.2, this.player.y + 4); spr.facing = 'left';
+  }
+  // where a PAUSED quest conversation continues: { x, y, name } of the NPC sprite or the site; null if none/not here
+  _resumeHost(qid) {
+    const node = this.quests.resumeAt(qid); if (!node) return null;
+    const nd = this.quests.defs[qid]?.dialogue?.nodes?.[node]; if (!nd) return null;
+    if (nd.site) { const o = this._siteXY(qid, nd.site); return o && { ...o, name: nd.site.prompt || 'the spot' }; }
+    const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === nd.speaker && c.active);
+    return spr ? { x: spr.x, y: spr.y, name: nd.speaker } : { x: NaN, y: NaN, name: nd.speaker };
+  }
+  _isPlacedName(name) { return REGIONS.some((R) => (R.npcs || []).some((n) => n.name === name)); }
+  _siteXY(qid, site) {
+    const R = REGIONS.find((r) => r.key === (this.quests.defs[qid]?.region)) || this.region; if (!R || !R.origin) return null;
+    return { x: R.origin.x + site.tx * TILE + TILE / 2, y: R.origin.y + site.ty * TILE + TILE / 2 };
+  }
+  // close the box WITHOUT the completion logic (the quest continues elsewhere)
+  _pauseDialogue() {
+    this.dlgBox.setVisible(false); this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this._dlg = null; this._activeQuest = null;
+    this._buildPortrait(null);
+  }
+  // an NPC who hosts a PAUSED conversation picks it up (any active quest whose resume node they speak)
+  _resumeFor(name) {
+    for (const [qid, node] of Object.entries(this.quests.resume || {})) {
+      const nd = this.quests.defs[qid]?.dialogue?.nodes?.[node];
+      if (nd && !nd.site && nd.speaker === name && this.quests.status(qid) === 'active') { this.quests.clearResume(qid); this._startQuestDialogue(qid, node); return true; }
+    }
+    return false;
+  }
+  // every quest node with a `site` gets an interactable there, live only while that node is the resume point
+  _buildResumeSites(R) {
+    for (const def of Object.values(this.quests.defs || {})) {
+      if (def.region !== R.key) continue;
+      for (const [node, nd] of Object.entries(def.dialogue?.nodes || {})) {
+        if (!nd.site) continue;
+        const o = this._siteXY(def.id, nd.site); if (!o) continue;
+        Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look', when: () => this.quests.resumeAt(def.id) === node,
+          onInteract: () => { if (this._dlg) return; this.quests.clearResume(def.id); this._startQuestDialogue(def.id, node); } });
+        if (nd.site.prop && this.textures.exists(nd.site.prop)) {
+          const img = this.add.image(o.x, o.y, nd.site.prop).setScale(nd.site.scale || 1); DepthSort.trackProp(img, { offX: 0, offY: 8, w: 24, h: 8 }); this._regionObjs.push(img);
+        }
+      }
+    }
+  }
   _cancelDialogue() {
     this.dlgBox.setVisible(false); this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this._dlg = null; this._activeQuest = null;
     this._buildPortrait(null); this._sfx('sfx_select', 0.4);
@@ -2708,7 +2775,8 @@ export class OverworldScene extends Phaser.Scene {
     if (r.gold) { this.inv.addGold(r.gold); got.push(`${r.gold}g`); }
     // a reward item must be a REGISTERED item — skip (don't crash) a narrative-only keepsake (e.g. M1's
     // wooden_toy is a story beat, not an inventory item). Guards quest completion against an unknown-item throw.
-    for (const it of [r.item, ...(r.items || []), r.weapon].filter(Boolean)) { if (known(it) && this.inv.add(it)) got.push(nameOf(it)); }
+    // a Set: a `weapon` also listed in `items` granted TWO (M7's wooden sword)
+    for (const it of new Set([r.item, ...(r.items || []), r.weapon].filter(Boolean))) { if (known(it) && this.inv.add(it)) got.push(nameOf(it)); }
     if (r.weapon && this.inv.equip) this.inv.equip(r.weapon);
     if (r.skill && this.inv.learnSkill) this.inv.learnSkill(r.skill);
     if (this.inv.save) this.inv.save();
@@ -3157,6 +3225,7 @@ export class OverworldScene extends Phaser.Scene {
     let target = spineTarget;
     if (!target) for (const id of Object.keys(this.quests.state || {})) {
       if (this.quests.status(id) !== 'active') continue;
+      const host = this._resumeHost(id); if (host) { target = host; break; }   // a paused conversation: point at who/where continues it
       // M2 — the physical chore sites (eggs/water) / the live hen (chase). Its step objectives are `site`
       // markers (no fixed tile), so the arrow is resolved here from the placed coop / saplings / Henrietta.
       if (id === 'M2' && this._m2Sites) {
@@ -3174,7 +3243,7 @@ export class OverworldScene extends Phaser.Scene {
       if (at.kind === 'loc') { target = { x: at.tx * TILE + TILE / 2, y: at.ty * TILE + TILE / 2 }; break; }
       if (npc && npc.active !== false) { target = npc; break; }
     }
-    if (!target) return;
+    if (!target || !Number.isFinite(target.x)) return;
     const cam = this.cameras.main, z = cam.zoom;
     const psx = (this.player.x - cam.worldView.x) * z, psy = (this.player.y - cam.worldView.y) * z;
     if (Math.hypot(target.x - this.player.x, target.y - this.player.y) < 40) return;   // already there
@@ -3236,7 +3305,8 @@ export class OverworldScene extends Phaser.Scene {
       const id = active[active.length - 1], def = id ? this.quests.defs[id] : null;   // the most recent active quest leads
       const step = id ? (def?.steps || [])[this.quests.step?.[id]] : { desc: next.hint };
       this._trkHdr.setText(id ? (def?.title || id) : next.title);
-      this._trkBody.setText(this._trkState === 2 && step ? step.desc : '');
+      const host = id ? this._resumeHost(id) : null;   // a paused conversation names who picks it up
+      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (host ? `\n> Talk to ${host.name}.` : '') : '');
       const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
       if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
     }

@@ -92,6 +92,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | I8 | Dialogue, topics and shop panels anchor to the real screen (bottom-centre / centred), never to a fixed 768×432 corner. | `_anchorDlg`, `_clampPanel` | box over the speakers |
 | I9 | A HUD plate sizes to its text (measure after setText); never a fixed width around variable text. | `_updateWorldHud` stats plate | "Midday · Day 1" bled out of the plate |
 | I10 | Whoever speaks is THERE: a quest started at a site brings its named speakers beside the player (`_summonSpeakers`); sites and their approaches stay free of solid props (bushes included). | `_childStart`, `depthBand` filter | Tam spoke at the cave from the square; a bush sat in the cave doorway |
+| I11 | Conversations happen where the people are. A quest dialogue whose next line belongs to a placed villager who is more than 4 tiles away (or whose node has a `site`) PAUSES: the quest stores the node (`QuestEngine.setResume`, saved), advances a step, and the tracker says "> Talk to <name>" with the objective arrow on them. That villager (or the site's interactable) picks it up. Cutscene lines where the speaker rushes to you are marked `here: true` (they are moved beside you instead). | `_handOff` in `_dlgConfirm` (replaced the M1 wake one-off); `_resumeFor` in `_npcInteract`; `_resumeHost` for tracker + arrow. Eyes-on: GH1 plays Mara > Hodge > Wren on the green > Mara; M7 Villager > Phil > Sela > Hodge > Sela. |
 
 ## H. Code habits (bugs that hid in one character)
 
@@ -101,6 +102,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | H2 | Anything deferred to a callback (fade complete, timer) carries a TOKEN and drops itself if a later action superseded it. | `_areaTok` in `_enterArea` | 2026-12-11 async exit race |
 | H3 | When behaviour becomes async, update the harness to WAIT for the outcome (`waitOut`), never count frames. | `scripts/runtime/tests.mjs` | 2026-12-11 stale door test |
 | H4 | A scripted edit that adds a trailing comment must never land mid-line: a `//` placed before other code on the same line silently comments it out (twice on 2026-12-11: Bram's parts, the dialogue body). Put the comment on its own line. | review + live replay | Bram portrait crash; blank dialogue body |
+| H5 | Every src/ JS file must parse. Scene files import Phaser, so `npm test` never loads them; a broken scene only showed as a blank browser. | verify SOURCE-PARSES runs `node --check` on every src/ file. |
 
 ## G. Process
 

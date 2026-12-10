@@ -25,7 +25,7 @@ export const GREENHOLLOW_SLICE = [
     steps: [
       { id: 'hear', desc: "Mara's hearth went out — fetch her some fuel." },
       { id: 'fetch', desc: 'Find fuel — the store\'s empty; try Hodge or the brook.' },
-      { id: 'fork', desc: 'Two cold hearths, one load of fuel. Choose who to warm.' },
+      { id: 'fork', desc: 'Take the coal back to Mara — across the green.' },
       { id: 'relight', desc: 'Re-light the hearth.' },
     ],
     choices: [
@@ -52,11 +52,12 @@ export const GREENHOLLOW_SLICE = [
         "*the smith eyes the empty coal-scuttle you're holding* ...For Mara's hearth? Aye, take a load. " +
         "Costs me an hour at the anvil, but a cold hearth's a cold hearth. Go on with you.",
         options: [ { label: '(Take the coal and head back.)', to: 'fork' } ] },
-      // THE FORK — on the way back, a family on the green has a dead grate too.
-      fork: { speaker: '', text:
-        "Crossing the green, you near stumble over them: a parent and a small one huddled by a dead " +
-        "grate, breath smoking in the cold. No fuel, no fire — and your one load of coal in your arms. " +
-        "Mara's hearth, or theirs?",
+      // THE FORK — on the way back, a family on the green has a dead grate too. Wren HOSTS it (she is placed
+      // by the cold firepit on the green), so the conversation pauses at the forge until you walk past her.
+      fork: { speaker: 'Wren', text:
+        "*a woman hunched by a dead grate, a small one under her shawl, breath smoking* ...Is that coal? " +
+        "Just one lump. One. The little one's not stopped shaking since dawn. *your one load of coal, and " +
+        "Mara waiting*",
         options: [
           { label: "Here — take it. You need it more than a baker's oven.", choice: { quest: 'GH1', id: 'share' }, to: 'out_share' },
           { label: '(Hurry past — Mara asked first.)', choice: { quest: 'GH1', id: 'job' }, to: 'out_job' },
@@ -66,15 +67,20 @@ export const GREENHOLLOW_SLICE = [
         "The little one's hands close round the coal like it's gold. \"...Bless you,\" the parent " +
         "manages. You'll re-light Mara's with brook-deadfall and cold fingers — and you'll not regret it. " +
         "Good as gold, you.",
-        options: [ { label: '(Head back to Mara.)', end: true } ] },
+        options: [ { label: '(Head back to Mara.)', to: 'relit' } ] },
       out_job: { speaker: '', text:
         "You keep walking. A job's a job. Behind you the grate stays dark, and you feel the family's " +
         "eyes the whole way to Mara's door.",
-        options: [ { label: '(Re-light Mara\'s hearth.)', end: true } ] },
+        options: [ { label: '(Re-light Mara\'s hearth.)', to: 'relit' } ] },
       out_take: { speaker: '', text:
         "You scoop up their last sticks of kindling on top of your load. The parent says nothing. The " +
         "child watches you go. The green is very quiet behind you.",
-        options: [ { label: '(Re-light Mara\'s hearth.)', end: true } ] },
+        options: [ { label: '(Re-light Mara\'s hearth.)', to: 'relit' } ] },
+      // Mara closes it AT HER HEARTH (she hosts this node: the conversation pauses until you're back with her)
+      relit: { speaker: 'Mara', text:
+        "*the kindling catches; warmth creeps back into the room* There — oh, that's better. I heard about " +
+        "the green, you know. Village talks faster than fire spreads. *she squeezes your hand* Thank you, love.",
+        options: [ { label: '(Warm your hands a moment.)', end: true } ] },
     } },
   },
 

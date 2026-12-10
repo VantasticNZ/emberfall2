@@ -37,6 +37,7 @@ export const IX_CLASS = {
   prop_fountain: { solid: true },
   prop_fence: { solid: true },
   prop_barrel: { solid: true, searchable: 'loot_barrel' },
+  prop_firepit_cold: { solid: true },   // GH1's dead grate on the green
   prop_chest: { solid: true },                  // chests use their own permanence path
   // interior furniture (solid scenery — collision via the interiorRegion nav-carve)
   prop_altar: { solid: true }, prop_anvil: { solid: true }, prop_bed: { solid: true },

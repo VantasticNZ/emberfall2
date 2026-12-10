@@ -314,6 +314,7 @@ export const PROPS = {
                      footprint: { w: 56, h: 16, offX: 0, offY: 54 } },
   // CAVE MOUTH (scripts/build_cave_mouth.py — eliza cliff arch + rock columns; boarded = three planks, one loose).
   // anchorBottom: as an entrance MARKER its bottom edge sits on the entrance tile's bottom (it's a cliff face).
+  prop_firepit_cold: { src: 'art/fx/firepit_cold.png', width: 32, height: 32, footprint: { w: 22, h: 10, offX: 0, offY: 6 } },   // GH1's dead grate (eliza campfire, unlit)
   prop_cave_open:    { src: 'art/terrain/cave_mouth_open.png', width: 128, height: 96, anchorBottom: true,
                        footprint: { w: 120, h: 14, offX: 0, offY: 40 } },
   prop_cave_boarded: { src: 'art/terrain/cave_mouth_boarded.png', width: 128, height: 96, anchorBottom: true,

@@ -176,7 +176,7 @@ export const GREENHOLLOW_CHILDHOOD = [
         "By the market stalls, a fat coin-purse lies in the mud. A few steps off, a sweating merchant " +
         "is patting his pockets in a rising panic.",
         options: [ { label: '(Pick it up.)', to: 'merchant' } ] },
-      merchant: { speaker: 'Phil McCracken', text:
+      merchant: { speaker: 'Phil McCracken', here: true, text:   // 'a few steps off': he hurries over
         "My purse — oh, my purse — I'm ruined, RUINED! A season's takings! ...unless some kind little " +
         "soul happens to have seen it?",
         options: [
@@ -257,11 +257,11 @@ export const GREENHOLLOW_CHILDHOOD = [
         "Lanterns up, wood on the pile — the Hearthflame Festival won't ready itself! Best night of " +
         "the whole year, this one. Go on, lend a hand.",
         options: [ { label: '(Hang the lanterns with the others.)', to: 'festival' } ] },
-      festival: { speaker: 'Bram', text:
+      festival: { speaker: 'Bram', here: true, text:
         "Look at them all — Edda dancing like she's twenty, the Tankard lads murdering a good song. " +
         "THIS is what I stand at the forge for, you know. Nights like this one.",
         options: [ { label: '(Watch the Oracle bless the Flame.)', to: 'flicker' } ] },
-      flicker: { speaker: 'Bram', text:
+      flicker: { speaker: 'Bram', here: true, text:
         "...Did you see that? The Flame — it FLINCHED. Forty winters I've tended that fire and it's " +
         "never once done that. *a cold wind cuts clean through the warmth, and the music falters*",
         options: [ { label: '(Look to the Oracle.)', to: 'oracle' } ] },
@@ -307,7 +307,7 @@ export const GREENHOLLOW_CHILDHOOD = [
         "Night. A sound like the world tearing — and the Hearthflame ERUPTS, white and screaming. " +
         "The thatch catches. Greenhollow begins to burn.",
         options: [ { label: '(Run!)', to: 'flee' } ] },
-      flee: { speaker: 'Bram', text:
+      flee: { speaker: 'Bram', here: true, text:
         "I've got you — I've GOT you, don't you look back! *he shoulders through the fire, throws you " +
         "clear of the falling beam — and then the flame takes the doorway between you* ...Take the toy. " +
         "Take it and RUN. Tell them old Bram— *the roof comes down*",
@@ -319,7 +319,7 @@ export const GREENHOLLOW_CHILDHOOD = [
           { label: '"I will make the Flame pay for this." (vow vengeance)', choice: { quest: 'M6', id: 'vengeance' }, to: 'sela' },
           { label: '"I will protect what\'s left. Always." (vow protection)', choice: { quest: 'M6', id: 'protect' }, to: 'sela' },
         ] },
-      sela: { speaker: 'Sela', text:
+      sela: { speaker: 'Sela', here: true, text:
         "Breathe, child. I am Sela, of the Oracles. The Flame is... more than a fire; it must be tended, " +
         "and it cannot be tended by the grieving. You will go west, where it is safe. You will grow. " +
         "*she is kind — and just a little too composed*",
@@ -346,6 +346,7 @@ export const GREENHOLLOW_CHILDHOOD = [
     steps: [
       { id: 'arrive', desc: 'Return to Greenhollow, ten winters on.' },
       { id: 'welcome', desc: 'See how the village remembers you.' },
+      { id: 'meet', desc: 'A robed stranger in the square knows your name.' },
       { id: 'forge', desc: 'Earn your first blade from Hodge the smith.' },
       { id: 'charge', desc: "Hear Sela's charge — decide how far to trust it." },
     ],

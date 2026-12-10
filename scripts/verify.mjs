@@ -1428,6 +1428,18 @@ const tile = (px) => Math.round(px / TILE);
   else ok('no-inline-interaction-literals: interaction code uses only NAMED standards.js constants (INTERACTION/DOOR/GUARD/REPAIR) — every distance/window/offset has a source-tagged constant');
 }
 
+// --- SOURCE-PARSES (BUILD-RULES H4): every src/ JS file passes `node --check` ------------------------------
+// The scene files import Phaser (not loadable by the Node tests), so a syntax error there — e.g. a scripted edit
+// whose trailing `//` comment swallowed the rest of a one-line loop — only surfaced as a blank browser. Catch it.
+{
+  const files = []; const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.js')) files.push(p); } };
+  walk(join(ROOT, 'src'));
+  const broken = [];
+  for (const f of files) { try { execSync(`node --check "${f}"`, { stdio: 'pipe' }); } catch (e) { broken.push(f.replace(ROOT, '').replace(/\\/g, '/') + ': ' + String(e.stderr || e.message).split('\n').find((l) => /Error/.test(l))); } }
+  if (broken.length) fail('SOURCE-PARSES:' + broken.map((v) => '\n      ' + v).join(''));
+  else ok(`source-parses: all ${files.length} src/ JS files pass node --check (no edit left a file unparseable)`);
+}
+
 // --- summary ------------------------------------------------------------------
 if (fails.length) {
   console.error('\nVERIFY FAILED ✗\n' + fails.map((f) => '  ✗ ' + f).join('\n') + '\n');

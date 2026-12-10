@@ -33,6 +33,9 @@ export class QuestEngine {
     this.unlocked = new Set();      // ids that have been unlocked (roots auto-added)
     this.pruned = new Set();        // ids locked-out by a fired `locks`
     this._committed = new Set();    // `${quest}:${choice}` already applied — exactly-once guard
+    // RESUME POINTS (FLAGGED minimal extension, 2026-12-11): a quest conversation that continues with SOMEONE
+    // ELSE or SOMEWHERE ELSE pauses; the node it resumes at is kept here (saved) until that host picks it up.
+    this.resume = {};               // id -> dialogue node id
     this._listeners = new Set();
     // optional day/night hook: quests may gate on a phase (requires.phase). FLAGGED
     // minimal extension — the requires-pattern gains a time axis when a TimeOfDay
@@ -127,6 +130,10 @@ export class QuestEngine {
     this.step[id] = Math.min(this.step[id] + 1, Math.max(0, steps));
     return this.step[id];
   }
+  /** Pause a quest conversation: it resumes at `node` when its host (an NPC or a site) is reached. */
+  setResume(id, node) { if (this.state[id] === 'active') this.resume[id] = node; }
+  resumeAt(id) { return this.resume[id] || null; }
+  clearResume(id) { delete this.resume[id]; }
   isLastStep(id) {
     const steps = (this.defs[id].steps || []).length;
     return steps === 0 || this.step[id] >= steps - 1;
@@ -135,6 +142,7 @@ export class QuestEngine {
   complete(id) {
     if (this.state[id] !== 'active') return false;
     this.state[id] = 'complete';
+    delete this.resume[id];
     this._fire(this.defs[id].unlocks, this.defs[id].locks);
     this.refresh();
     return true;
@@ -173,7 +181,7 @@ export class QuestEngine {
   serialize() {
     return {
       v: 1, state: this.state, step: this.step, chosen: this.chosen,
-      unlocked: [...this.unlocked], pruned: [...this.pruned], committed: [...this._committed],
+      unlocked: [...this.unlocked], pruned: [...this.pruned], committed: [...this._committed], resume: this.resume,
     };
   }
   hydrate(data) {
@@ -184,6 +192,7 @@ export class QuestEngine {
     this.unlocked = new Set(data.unlocked || []);
     this.pruned = new Set(data.pruned || []);
     this._committed = new Set(data.committed || []);
+    this.resume = { ...(data.resume || {}) };
     this.refresh();
     return true;
   }

@@ -94,7 +94,7 @@ function depthBand() {
   return out.filter((t) => !QUEST_SITES.some((s) => (t.key === 'prop_bush' ? blocks(t, s) : covers(t, s))));
 }
 // tiles that must read in the open (the M2 coop + saplings, the M3 purse) — see depthBand()
-const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }, { tx: 37, ty: 3, r: 2.6 }];   // + the M4 cave mouth (4 tiles wide)
+const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }, { tx: 37, ty: 3, r: 2.6 }, { tx: 12.6, ty: 20, r: 1.8 }];   // + the M4 cave mouth (4 wide) + GH1's family on the green
 
 export const WORLD = {
   widthTiles: W,
@@ -135,6 +135,8 @@ export const WORLD = {
     // either side so it reads as a cave in a rocky rise, not a box on the grass ----
     { key: 'prop_rock_crag', tx: 34, ty: 4, solid: true }, { key: 'prop_rock_crag', tx: 40, ty: 4, solid: true },
     { key: 'prop_rock_boulder', tx: 33, ty: 5, solid: true, scale: 0.7 }, { key: 'prop_rock_boulder', tx: 41.2, ty: 5, solid: true, scale: 0.65 },
+    // GH1: the cold firepit on the green where Wren and Pip huddle (a dead grate in the adult arc; just ash as a child)
+    { key: 'prop_firepit_cold', tx: 13, ty: 19.6, solid: true },
     // ---- the PLAZA (the off-centre social node) ----
     { key: 'prop_fountain', tx: 20, ty: 14, solid: true },          // the WELL — off-centre within the plaza
     { key: 'prop_sign', tx: 25, ty: 13, solid: true, text: 'GREENHOLLOW NOTICE BOARD — Hearthflame Festival at week\'s end, all welcome. Lost: one brown hen (answers to nothing). Mind the boarded cave past the meadow; the elders say stay clear.' },   // the NOTICE BOARD
@@ -310,6 +312,12 @@ export const WORLD = {
       schedule: sched([['dawn', 15, 16, 'tend'], ['day', 15, 16, 'tend'], ['dusk', 17, 18, 'chat'], ['night', 16, 18, 'sleep']]) },
     // MAREN — an ailing elder (GH2 "Nobody Answered"); the kids' gran. Static near her door, frail. After
     // GH2 she's on the mend (a warmer line). Reuses the elder-woman skin; her grandkids are the GH2 givers.
+    // GH1's FAMILY on the green (the fork happens WITH them, not in narration): Wren hosts the fork node; Pip is
+    // her small one (protected). Gone once GH1 is settled.
+    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, hideAfter: 'GH1', speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
+      greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."] },
+    { tx: 12.5, ty: 20.7, facing: 'right', name: 'Pip', adultOnly: true, hideAfter: 'GH1', speed: 0, scale: 0.95, kid: true, protected: true, expression: 'sad', parts: ['child_body_green', 'child_head', 'child_hair_blond'],
+      greeting: ["*teeth chattering* ...M-mum says the fire'll come back."] },
     { tx: 36, ty: 14, facing: 'down', name: 'Maren', adultOnly: true, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],   // item 6: distinct from Mara (was MARA's skin)
       schedule: sched([['dawn', 36, 14, 'sleep'], ['day', 36, 14, 'sleep'], ['dusk', 36, 14, 'sleep'], ['night', 36, 14, 'sleep']]),   // bedridden/frail — static (not a wandering villager)
       // DEAD-END FIX (cohesion #5): comforted_child (M5/GH2 — knelt and steadied the frightened kids) had no read.
