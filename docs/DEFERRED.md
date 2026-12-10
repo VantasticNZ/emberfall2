@@ -382,3 +382,11 @@ about the gate graffiti). WHEN: the cross-region content pass.
 |---|---|---|---|
 | **Generic HIT verb** | ✅ DONE | `_applyHitReactions` reacts on ANY NPC (+ the hen) by sprite metadata, with escalation (protest→warning→break-off). Harness T10 proves it on a non-M2 NPC. | — (shipped 2f5cf4d7) |
 | **Target→verb COLLECT/CARRY registry** | 🟡 DEFERRED | Eggs (COLLECT) + hen (CARRY) are still M2-bespoke. There is **no second COLLECT/CARRY target in the GH slice**, so a declarative registry has no second consumer yet — building it now is speculative infra, and it touches the sign-off-pending M2 verb wiring (RULE 1: spec + Van review before refactor). | The first NEW pick-up/carry target outside M2. Then build the registry to serve BOTH M2 and the new target (one dispatcher, not a one-off), with a full-expectation spec Van-reviewed first. |
+
+## WORLD STREAMING + NPC ANIMS (2026-12-11, from Van's village report)
+| Item | State | Why | Need / when |
+|---|---|---|---|
+| **Incremental region streaming** | 🟡 DEFERRED (engine) | `_maybeToggleRegion` tears down + rebuilds EVERY in-range region when the set changes (140–450 ms freeze). Door exits now hide it under a fade; open-world region crossings still hitch. Fix = per-region object ownership (objs/doors/Interaction/npcLife per region) + build one region per frame. Engine change, so flagged per HARD RULE 2. | Before the world build-out phase (more regions = more crossings). |
+| **Coast / Emberwood real art pass** | 🟡 DEFERRED (world build-out) | Greybox regions now get a woodland stopgap fill so they don't read as blank. | ROADMAP world build-out. |
+| **Villager tool/sit/carry animations** | 🟡 DEFERRED (art pipeline) | The rig has only idle/walk/slash. Work beats are a lean plus particles. Real swings need per-layer sheets for every garment and hair layer. | The animation-pipeline work Van asked about 2026-12-11. |
+| **Coast boat.png / shipwreck.png crops** | 🟡 DEFERRED | `audit_prop_crops.py` shows both cut at the top edge. Saltbreak is outside the opening 45 min. | The Saltbreak polish pass. |
