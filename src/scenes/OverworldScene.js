@@ -185,6 +185,7 @@ export class OverworldScene extends Phaser.Scene {
     this._restream(true);
     this._maybeToggleRegion(true);
     this._setupUICamera();   // isolate the HUD onto its own zoom-1 camera so the world can zoom past 1.0
+    this._buildAtmosphere();   // vignette + drifting motes + hearth glow (RELEASE-PLAN-45 step 5)
     this._reconcileCameras();
     // SAVE-LOAD INTO AN INTERIOR — a save made inside a building loads the player at an interior position;
     // flag _inInterior so the room isolates + apply the enclosed view + camera clamp (else other rooms leak
@@ -1110,7 +1111,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   _buildRegionTerrain(R) {
-    if (R.room) this._buildRoom(R);
+    if (R.room) { this._buildRoom(R); this._buildRoomGlows(R); }
     if (!R.terrain) return;
     const W = R.widthTiles, H = R.heightTiles;
     const rt = this.add.renderTexture(R.origin.x, R.origin.y, W * TILE, H * TILE).setOrigin(0, 0).setDepth(DEPTH.FLOOR + 1);
@@ -2545,6 +2546,7 @@ export class OverworldScene extends Phaser.Scene {
 
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
+    this._updateAtmosphere(now);
     const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
@@ -2863,6 +2865,70 @@ export class OverworldScene extends Phaser.Scene {
     if (this._helpText) this._helpText.setY(this.scale.height - 18);
     if (this._trkPanel) { const x = this.scale.width - this._trkW - 8; this._trkPanel.setX(x); this._trkHdr.setX(x + 12); this._trkBody.setX(x + 12); }
     if (this._inInterior) this._applyInteriorCamera(true);
+  }
+  // ---- ATMOSPHERE (RELEASE-PLAN-45 step 5) -------------------------------------------------------------------
+  // Three cheap layers that make a still frame feel alive: (1) a soft screen VIGNETTE on the uiCamera (below the
+  // HUD), stronger indoors; (2) drifting MOTES in world space around the view — pollen outdoors, slow dust in the
+  // window light indoors; (3) a flickering warm GLOW over every hearth/forge in a built room. Textures are generated
+  // (no art files). All world objects stay off the uiCamera via _reconcileCameras.
+  _buildAtmosphere() {
+    const tx = this.textures;
+    if (!tx.exists('fx_vignette')) {
+      const c = tx.createCanvas('fx_vignette', 256, 256), g = c.getContext(), r = g.createRadialGradient(128, 128, 60, 128, 128, 182);
+      r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(8,6,14,1)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); c.refresh();
+    }
+    if (!tx.exists('fx_mote')) {
+      const c = tx.createCanvas('fx_mote', 8, 8), g = c.getContext(), r = g.createRadialGradient(4, 4, 0, 4, 4, 4);
+      r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 8, 8); c.refresh();
+    }
+    if (!tx.exists('fx_glow')) {
+      const c = tx.createCanvas('fx_glow', 128, 128), g = c.getContext(), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      r.addColorStop(0, 'rgba(255,170,80,0.85)'); r.addColorStop(0.45, 'rgba(255,120,40,0.30)'); r.addColorStop(1, 'rgba(255,100,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); c.refresh();
+    }
+    const OD = DEPTH.OVERLAY;
+    this._vignette = this.add.image(0, 0, 'fx_vignette').setOrigin(0, 0).setScrollFactor(0).setDepth(OD - 5).setAlpha(0.32);
+    this._uiList.push(this._vignette); this.cameras.main.ignore(this._vignette);
+    this._motes = this.add.particles(0, 0, 'fx_mote', {
+      lifespan: { min: 5000, max: 9000 }, frequency: 260, quantity: 1,
+      speedX: { min: -6, max: 10 }, speedY: { min: -9, max: 3 }, scale: { min: 0.25, max: 0.6 },
+      alpha: { onEmit: () => 0, onUpdate: (p, k, t) => Math.sin(t * Math.PI) * (this._motePeak || 0.28) },   // fade in + out over the life (no popping)
+      tint: [0xfff2b0, 0xffffff, 0xe8ffc0], blendMode: 'ADD',
+      emitZone: { type: 'random', source: new Phaser.Geom.Rectangle(0, 0, 10, 10) },
+    }).setDepth(OD - 50);
+    this._moteZone = this._motes.emitZones && this._motes.emitZones[0];
+    this._glows = [];
+    this._layoutAtmosphere();
+    this.scale.on('resize', () => this._layoutAtmosphere());
+  }
+  _layoutAtmosphere() {
+    if (this._vignette) this._vignette.setDisplaySize(this.scale.width, this.scale.height);
+  }
+  _updateAtmosphere(now) {
+    if (!this._motes) return;
+    const inside = !!this._inInterior, v = this.cameras.main.worldView;
+    // the emit zone follows the view so motes always surround the player (world-space drift, not screen-locked)
+    if (this._moteZone && this._moteZone.source) { this._moteZone.source.setTo(0, 0, v.width, v.height); }
+    this._motes.setPosition(v.x, v.y);
+    this._motes.frequency = inside ? 520 : 260;
+    // alpha peak: pollen is faint outside, dust a touch brighter in the window light
+    this._motePeak = inside ? 0.38 : 0.28;
+    if (this._vignette) this._vignette.setAlpha(inside ? 0.5 : 0.3);
+    // hearth glow: a slow breathing flicker (two sines, per-glow phase) — never strobing
+    for (const g of this._glows) if (g.active) {
+      const f = 0.78 + Math.sin(now / 310 + g._ph) * 0.1 + Math.sin(now / 97 + g._ph * 2) * 0.05;
+      g.setAlpha(g._base * f).setScale(g._sc * (0.97 + f * 0.04));
+    }
+  }
+  // called from _buildRoom: a warm glow over each hearth/forge placed in the room
+  _buildRoomGlows(R) {
+    this._glows = (this._glows || []).filter((g) => g.active);
+    for (const p of (R.props || [])) {
+      const big = p.key === 'prop_forge_lit';
+      if (p.key !== 'prop_fireplace' && !big) continue;
+      const g = this.add.image(p.x, p.y - (big ? 26 : 18), 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.OVERLAY - 60);
+      g._base = big ? 0.75 : 0.55; g._sc = big ? 1.5 : 1.15; g._ph = Math.random() * 6.28; g.setScale(g._sc).setAlpha(g._base);
+      this._glows.push(g); this._regionObjs.push(g);
+    }
   }
   _mainOnly() { const ui = this._uiList || []; return this.children.list.filter((o) => !ui.includes(o)); }
   _reconcileCameras() { if (this.uiCamera) this.uiCamera.ignore(this._mainOnly()); }   // keep streamed world objects off the HUD camera
