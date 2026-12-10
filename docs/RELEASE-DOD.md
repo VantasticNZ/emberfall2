@@ -13,7 +13,8 @@ Both must hold. The scope is the opening in `RELEASE-PLAN-45.md` (M1 to M6 plus 
 | **Screenshot tour** | `npm run tour` | every opening stop is reachable on a fresh save, with no page errors; writes `scripts/runtime/_tour/index.html` | whether it is beautiful |
 | Eyes-on | read the tour PNGs against section 2, then play it | the presentation bar | feel (handed to Van) |
 
-Do not run `verify:runtime` or `tour` while editing `src/`. Vite reloads the page mid-test and every
+The full `verify:runtime` suite takes over 10 minutes; run it in the background (it prints a progress line per
+test). Do not run `verify:runtime` or `tour` while editing `src/`. Vite reloads the page mid-test and every
 in-flight test fails with "Execution context was destroyed". That failure means the run was invalid, not
 that the game is broken.
 
@@ -54,7 +55,9 @@ SFX levels. Claude lists what it noticed; Van plays and rules.
 | Interiors (cottage, forge, store, chapel, 2 homes, tavern) | done, first pass | tour 02, 05-09 |
 | Village edge | done, first pass | tour 03-04; organic wood line |
 | Atmosphere | done, first pass | vignette, motes, hearth glow; motion needs Van's eye |
-| Title screen | **open** | still plain black (tour 01) |
+| Title screen | done, first pass | night-village silhouette backdrop, lit window, embers, stars (tour 01) |
+| Boot time | done | 7 s to title on the dev server headless (was 50-60 s); music streams in after the wake (audioManifest.js) |
+| Village props | done, first pass | well, scarecrow, hay, woodpile, wheelbarrow, chopping block, trough; farm cleared of trees |
 | Village interior density/paths | open | to follow the level-layout skill |
 | M1 to M6 flow polish, audio, credits screen | open | RELEASE-PLAN-45 steps 6-9 |
 | Music licences (8 beds) | **blocker at SHIP=true** | verify warns; replace or confirm before public release |

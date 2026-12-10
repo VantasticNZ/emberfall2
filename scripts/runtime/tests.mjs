@@ -459,7 +459,9 @@ const TESTS = [
     R.check('[saltbreak] the Coast city loads as a real region (not greybox)', town.region === 'city_saltbreak' && town.signMarkers === 0, `region=${town.region} greyboxMarkers=${town.signMarkers}`);
     R.check('[saltbreak] the town is DRESSED with real buildings + the harbour props (dock/wreck/boat)', town.hasBuildings && town.hasHarbour, `buildings=${town.hasBuildings} harbour=${town.hasHarbour}`);
     R.check('[saltbreak] the named coast cast is placed (Harbourmaster · Hugh Jass · Holden · trader)', ['Harbourmaster', 'Hugh Jass', 'Holden McGroin', 'Market trader Pell'].every((n) => town.npcs.includes(n)), `npcs=${JSON.stringify(town.npcs)}`);
-    // pixel-truth: the town view renders real props, not a flat greybox field
+    // pixel-truth: the town view renders real props, not a flat greybox field. Sample only once the entry
+    // fade-in has finished: headless frames are short, so 14 frames left the camera ~70% black (a false red).
+    for (let i = 0; i < 60 && await evalGame(page, () => window.__EMBER.scene.getScene('Overworld').cameras.main.fadeEffect.isRunning); i++) await frames(page, 4);
     const pix = await pixels(page, 360, 180, 560, 420);
     R.check('[saltbreak] the town RENDERS dressed (varied building pixels, not a flat empty field)', pix.distinctColours >= 18 && pix.nonBlack > 4000, `colours=${pix.distinctColours} nonBlack=${pix.nonBlack}`);
     // a building ENTERS + EXITS (settlement via:door link → interior, return-stack back)
@@ -637,7 +639,11 @@ catch (e) {
 const srv = await ensureServer();
 const R = makeReporter();
 try {
-  for (const test of TESTS) {
+  const t0 = Date.now(); let n = 0;
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);   // npm run verify:runtime -- --only=t14_saltbreak
+  const RUN = only ? TESTS.filter((t) => t.name.includes(only)) : TESTS;
+  for (const test of RUN) {
+    console.error(`  [${++n}/${RUN.length}] ${test.name}  (+${((Date.now() - t0) / 1000).toFixed(0)}s)`);   // progress — the summary only prints at the end
     const page = await boot(browser);   // fresh save + full reload per test (Van's exact state)
     try { await test(page, R); }
     catch (e) { R.check(test.name + ' (threw)', false, String(e).split('\n')[0]); await shot(page, test.name + '-ERROR.png').catch(() => {}); }
