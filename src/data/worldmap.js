@@ -81,6 +81,7 @@ export const GREENHOLLOW = {
   decalLayers: [WORLD.dirt, WORLD.decals, WORLD.ferns],   // lived-in scatter (dirt patches, tufts/flowers, ferns)
   pond: WORLD.pond,                             // the SW brook (banked pool) — local tiles
   m2: WORLD.m2,                                 // M2 physical-chore sites (LOCAL tiles; scene offsets by origin)
+  m3: WORLD.m3,                                 // M3 the dropped purse (physical pickup starts the choice)
 };
 
 // ---- ASHEN MARSH — the low wet basin, placed WEST of Greenhollow (geography §2.1a).

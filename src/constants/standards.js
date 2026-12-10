@@ -45,6 +45,8 @@ export const INTERACTION_RADIUS = 40;   // [DERIVED] ~1.25×TILE — one person-
 
 // INTERACTION FACING + ENTRY — the "walk up + press E" forgiveness model + the door-entry frame budget.
 export const INTERACTION = Object.freeze({
+  FACING_WEIGHT: 1,         // score multiplier grows from ×1 (dead ahead) to ×(1+this) (directly behind) (Interaction.update) [TUNE]
+  ACTOR_PREFERENCE: 0.8,   // a person you can talk to scores ×0.8 vs a door/sign at the same spot (Interaction.update) [TUNE]
   NO_FACING_FRAC: 0.6,      // [PLAY-JUDGED] within 60% of INTERACTION_RADIUS, facing is NOT checked (close = always reachable)
   FACING_AWAY_DOT: -0.4,    // [DERIVED] further out, reject only if dot(toTarget, facing) < this — i.e. facing >~113° away (cos⁻¹(-0.4))
   ENTRY_FRAME_BUDGET: 7,    // [MEASURED] frames from stepping on a threshold to the interior (synchronous transport + 1 stream); a perf budget, not a delay
@@ -101,6 +103,8 @@ export const COMBAT = Object.freeze({
   //   are sane defaults only. The LOGIC is unit-tested. —
   // DODGE-ROLL (defensive, i-frames — beats the charger):
   DODGE_DISTANCE: 110,      // px of the roll burst — reads as a real ESCAPE  [juice: 96->110]
+  CANOPY_ALPHA: 0.25,       // a tree in front of the player fades to this (canopy see-through) [TUNE]
+  ROLL_VISUAL_MS: 260,      // the TUMBLE visual (5 steps): a touch longer than the burst so the uncurl reads [TUNE]
   DODGE_DURATION_MS: 180,   // how long the burst moves                       [juice: 170->180]
   DODGE_IFRAME_MS: 265,     // invulnerability window (> duration = safe roll) [juice: 230->265]
   DODGE_COOLDOWN_MS: 600,   // between rolls                                  [juice: 620->600]
@@ -141,6 +145,7 @@ export const NPC_LIFE = Object.freeze({
   // posted villagers stroll near home (leash) or, if workers, walk an errand on a break, then return. [TUNE]
   STROLL_MIN_S: 10, STROLL_MAX_S: 24, STROLL_LEASH_PX: 72, STROLL_STAY_MIN_S: 2, STROLL_STAY_MAX_S: 5,
   WORKER_ERRAND_CHANCE: 0.45, ERRAND_STAY_MIN_S: 4, ERRAND_STAY_MAX_S: 9,
+  EMOTE_CHAT_CHANCE: 0.3, EMOTE_ARRIVE_CHANCE: 0.3,   // how often a chat beat / a stroll arrival pops an emote bubble [TUNE]
   CHAT_RANGE_PX: 80, CHAT_BEAT_MIN_S: 1.6, CHAT_BEAT_MAX_S: 4.2,
   ERRAND_CHANCE: 0.55,     // [TUNE] × the NPC's own errand bias (0.25-0.65) = chance a wander becomes a pathed errand
   // MOTION BUDGET (a plaza that reads ALIVE-but-CALM, not a field of statues nor a swarm):

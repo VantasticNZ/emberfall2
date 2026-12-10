@@ -229,7 +229,7 @@ export class OverworldScene extends Phaser.Scene {
     this.tod = new TimeOfDay({ storage });
     this.inv = new Inventory({ storage });
     this.inv.hp = this.inv.stats().maxHp;
-    if (this.inv.add('iron_shield')) this.inv.equip('iron_shield');
+    // (the iron shield is granted at the adult return — _doTimeSkip — not to a fresh CHILD; player-pass 2026-12-11)
     this.player_isAdult = true;
     this.pc = new PlayerCombat();
     this.mods = new ModifierRegistry(undefined, { dev: false });   // for the Options menu (audio/modifier toggles)
@@ -350,6 +350,41 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   // CHORE PUFFS for NpcLife work beats — one shared emitter per chore, a 2px generated speck (FX, not art).
+  // EMOTE BUBBLES (Van 2026-12-11 "npcs should look like they're doing things"): tiny pixel speech bubbles drawn
+  // from ASCII masks at boot (ours, no licence needed) — '...' chatting, a note while strolling, '!' '?' heart 'z'.
+  // Pops above the head, holds, fades. One texture per kind, generated once.
+  _emote(npc, kind) {
+    if (!npc || !npc.active || !this.add) return;
+    const key = `emote_${kind}`;
+    if (!this.textures.exists(key)) {
+      const G = {
+        dots:  ['..........', '..........', '..........', '.X..X..X..', '..........', '..........'],
+        note:  ['......XX..', '......X.X.', '......X...', '......X...', '....XXX...', '....XXX...'],
+        bang:  ['....XX....', '....XX....', '....XX....', '....XX....', '..........', '....XX....'],
+        what:  ['...XXXX...', '..XX..XX..', '......XX..', '....XX....', '..........', '....XX....'],
+        heart: ['..XX..XX..', '.XXXXXXXX.', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...', '....XX....'],
+        zz:    ['..XXXXXX..', '......X...', '.....X....', '....X.....', '...X......', '..XXXXXX..'],
+      }[kind]; if (!G) return;
+      const S = 3, W = 14, H = 11, g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0x2a1e16, 1).fillRect(1 * S, 0, (W - 2) * S, (H - 3) * S).fillRect(0, 1 * S, W * S, (H - 5) * S);   // outline
+      g.fillStyle(0xfff8ea, 1).fillRect(2 * S, 1 * S, (W - 4) * S, (H - 5) * S).fillRect(1 * S, 2 * S, (W - 2) * S, (H - 7) * S);   // fill
+      g.fillStyle(0x2a1e16, 1).fillRect(5 * S, (H - 3) * S, 3 * S, S).fillRect(6 * S, (H - 2) * S, S, S);   // tail
+      g.fillStyle(0xfff8ea, 1).fillRect(6 * S, (H - 3) * S, S, S);
+      const ink = kind === 'heart' ? 0xd2483c : kind === 'bang' ? 0xc0392b : 0x2a1e16;
+      g.fillStyle(ink, 1);
+      G.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') g.fillRect((x + 2) * S, (y + 1) * S, S, S); }));
+      g.generateTexture(key, W * S, H * S); g.destroy();
+    }
+    if (npc._emote) { npc._emote.destroy(); npc._emote = null; }
+    let top = 58; try { const bb = npc.getBounds(); top = Math.max(26, npc.y - bb.top - 16); } catch (_) {}   // sit just above THIS sprite's head (the 64px frame has ~16px of empty headroom)
+    const b = this.add.image(npc.x, npc.y - top, key).setOrigin(0.5, 1).setDepth(DEPTH.OVERLAY - 1).setScale(0.5).setAlpha(0);
+    if (this.uiCamera) this.uiCamera.ignore(b);
+    npc._emote = b;
+    const follow = () => { if (b.active && npc.active) b.setPosition(npc.x, npc.y - top); };
+    this.events.on('update', follow);
+    this.tweens.add({ targets: b, scale: 1, alpha: 1, duration: 140, ease: 'Back.out' });
+    this.tweens.add({ targets: b, alpha: 0, delay: 1400, duration: 260, onComplete: () => { this.events.off('update', follow); b.destroy(); if (npc._emote === b) npc._emote = null; } });
+  }
   _choreFx(act) {
     if (!this.textures.exists('fx_speck')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2); g.generateTexture('fx_speck', 2, 2); g.destroy(); }
     this._choreEmitters ||= {};
@@ -513,6 +548,7 @@ export class OverworldScene extends Phaser.Scene {
     if (R.keep) this._buildPeaksKeep(R);
     if (R.records) this._buildPeaksRecords(R);
     if (R.m2) this._buildM2(R);   // M2 "Chores + Mischief": the physical coop / egg-nest / saplings / Henrietta
+    if (R.m3) this._buildM3(R);   // M3: the physical purse
     if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);   // M4/M5 start triggers (the playable childhood spine)
   }
 
@@ -567,6 +603,22 @@ export class OverworldScene extends Phaser.Scene {
       for (let i = 0; i < 3; i++) { const e = this.add.image(nest.x + (i - 1) * 9, nest.y + (i % 2) * 5 - 2, 'egg').setScale(0.62).setDepth(DEPTH.FLOOR + 4); DepthSort.trackProp(e, { offX: 0, offY: 4, w: 9, h: 7 }); this._regionObjs.push(e); this._eggs.push(e); }
     }
     Interaction.register({ x: this._m2Sites.eggs.x, y: this._m2Sites.eggs.y + 4, prompt: 'Collect the eggs', onInteract: () => this._m2Chore('eggs') });
+    // SAPLINGS — a visible row of three young trees at the water site (there was NO art: the chore pointed at bare
+    // grass — player-pass 2026-12-11). Drawn here (ours): soil ring, stake, leaf clump; soil darkens once watered.
+    if (!this.textures.exists('sapling_dry')) {
+      const P = ['....GG....', '..GgGGG...', '.GGGgGGG..', '..GGGGgG..', '...GGG....', '....T.S...', '....T.S...', '....T.S...',
+                 '....T.S...', '..ddTdSd..', '.dddddddd.'];
+      for (const [key, d] of [['sapling_dry', 0x8a6a42], ['sapling_wet', 0x4e3a22]]) {
+        const C = { G: 0x4f9a3a, g: 0x77c25a, T: 0x6b4a2a, S: 0xc8a46a, d }, k = 2, g = this.make.graphics({ x: 0, y: 0, add: false });
+        P.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch] != null) g.fillStyle(C[ch], 1).fillRect(x * k, y * k, k, k); }));
+        g.generateTexture(key, 20, 22); g.destroy();
+      }
+    }
+    const wetNow = this.quests.status('M2') === 'complete' || (this.quests.status('M2') === 'active' && this.quests.step.M2 > 1);
+    this._saplings = [-18, 0, 18].map((ox2) => {
+      const sp = this.add.image(this._m2Sites.water.x + ox2 * 1.3, this._m2Sites.water.y - 6, wetNow ? 'sapling_wet' : 'sapling_dry').setScale(1.4).setDepth(DEPTH.FLOOR + 4);
+      DepthSort.trackProp(sp, { offX: 0, offY: 13, w: 16, h: 5 }); this._regionObjs.push(sp); return sp;
+    });
     Interaction.register({ x: this._m2Sites.water.x, y: this._m2Sites.water.y + 4, prompt: 'Water the saplings', onInteract: () => this._m2Chore('water') });
     // Henrietta — child-only. Spawns at her roost; flees once the chase begins; PICKED UP + carried on the catch.
     if (this.isChild) {
@@ -584,6 +636,38 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
+  // M3 THE COIN — a real purse in the mud (pixel art drawn here, ours). Shown only while M3 is offerable; picking
+  // it up opens the find → merchant choice (the narration's "a few steps off" is now true: Phil is right there).
+  _buildM3(R) {
+    const s = R.m3 && R.m3.purse; if (!s || !this.isChild || this.quests.status('M3') === 'complete' || this._pursePicked) return;
+    if (!this.textures.exists('purse_drop')) {
+      const P = ['....SS....', '...S..S...', '..LLLLLL..', '.LLDLLLLL.', 'LLLLLLDLLL', 'LLDLLLLLLL', 'LLLLLLLLDL',
+                 '.LLLLLLLL.', '..LLLLLLGG', '.........G'];
+      const C = { S: 0xd8b07a, L: 0x8a5532, D: 0x5a3418, G: 0xf2c94c }, k = 2, g = this.make.graphics({ x: 0, y: 0, add: false });
+      P.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch] != null) g.fillStyle(C[ch], 1).fillRect(x * k, y * k, k, k); }));
+      g.fillStyle(0xf2c94c, 1).fillRect(22, 14, 4, 4).fillStyle(0xb8860b, 1).fillRect(26, 18, 2, 2);   // two coins spilled
+      g.generateTexture('purse_drop', 28, 20); g.destroy();
+    }
+    const x = R.origin.x + s.tx * TILE + TILE / 2, y = R.origin.y + s.ty * TILE + TILE / 2;
+    const img = this.add.image(x, y, 'purse_drop').setScale(1.5).setDepth(DEPTH.FLOOR + 4);
+    DepthSort.trackProp(img, { offX: 0, offY: 9, w: 20, h: 10 }); this._regionObjs.push(img); this._purse = img;
+    const offerable = () => ['available', 'active'].includes(this.quests.status('M3')) && !this._pursePicked;
+    img.setVisible(offerable());
+    const ev = this.time.addEvent({ delay: 500, loop: true, callback: () => { if (img.active) img.setVisible(offerable()); } });   // appears the moment M3 unlocks
+    img.once('destroy', () => ev.remove(false));
+    // a TWINKLE every ~1.8s on the spilled coins (a 4-point white star that pops and fades) so the eye finds it
+    const tw = this.add.star(x + 12, y + 2, 4, 1, 5, 0xffffff).setDepth(DEPTH.FLOOR + 5).setAlpha(0); this._regionObjs.push(tw);
+    this.tweens.add({ targets: tw, alpha: { from: 0, to: 1 }, scale: { from: 0.4, to: 1.2 }, duration: 260, yoyo: true, repeatDelay: 1500, repeat: -1,
+      onRepeat: () => tw.setVisible(img.active && img.visible) });
+    img.once('destroy', () => tw.destroy());
+    Interaction.register({ x, y: y + 4, prompt: 'Pick up the purse', when: offerable, onInteract: () => this._pursePickup() });
+  }
+  _pursePickup() {
+    if (this._dlg || !this._purse || !this._purse.active) return;
+    this._pursePicked = true; this._sfx('sfx_pickup', 0.8);
+    DepthSort.untrack(this._purse); this._purse.destroy(); this._purse = null;
+    this._startQuestDialogue('M3');   // find (narration) → merchant: return / keep / gift
+  }
   // a chore interact — advances M2 ONLY when it's that chore's step (the doing, in the world).
   _m2Chore(which) {
     if (this._dlg) return;
@@ -597,6 +681,7 @@ export class OverworldScene extends Phaser.Scene {
       this._banner('Eggs collected. Now water the orchard saplings.', 2200); this._refreshTracker && this._refreshTracker();
     } else if (which === 'water' && stepId === 'water') {
       this.quests.advance('M2'); this._sfx('sfx_confirm', 0.7);
+      for (const sp of (this._saplings || [])) if (sp && sp.active) { sp.setTexture('sapling_wet'); this._itemGetFx(sp.x, sp.y - 6, 'ow_orb', 0x7fc8ff); }
       this._banner("Saplings watered. Now catch Henrietta — she's loose in the meadow!", 2400); this._refreshTracker && this._refreshTracker();
       if (this._hen) { this._henState = 'flee'; }   // the hen bolts
     } else if (stepId === 'hen' && this._hen && this._hen.active && Math.hypot(this._hen.x - this.player.x, this._hen.y - this.player.y) < INTERACTION_RADIUS) {
@@ -771,6 +856,7 @@ export class OverworldScene extends Phaser.Scene {
       onDone: () => {
         // BECOME THE ADULT (under the cover)
         this.isChild = false; this.player.isAdult = true; this.player.isMinor = false;
+        if (this.inv.add('iron_shield')) this.inv.equip('iron_shield');   // the adult's kit (was given to the child at boot)
         for (const p of ['body_ivory', 'head_ivory', 'pants_black', 'shoes_brown']) this.player.equip(p);   // child body → grown body
         this.player.equip('sword'); this._scaleHead(this.player);
         this._areaStack = []; this._inInterior = false;
@@ -1501,19 +1587,51 @@ export class OverworldScene extends Phaser.Scene {
   _tryDodge() {
     const now = this.time.now; let { dx, dy } = this._inputDir;
     if (!dx && !dy) { const f = FACE_VEC[this.player.facing] || FACE_VEC.down; dx = f.x; dy = f.y; }
-    if (this.pc.dodge(now, dx, dy)) this._duckRollFx(dx);   // item 5: a PROCEDURAL duck (no roll FRAME exists in the library — GAP)
+    if (this.pc.dodge(now, dx, dy)) this._rollFx(dx, dy);   // a real TUMBLE (built from the live composite; was a squash stopgap)
   }
-  // PROCEDURAL DUCK-ROLL (item 5) — the ElizaWy set has NO crouch/duck/roll frame (only idle/walk/attack are
-  // fetched/loaded), so the dodge reads as a quick DUCK via a squash + directional lean tween over the dodge
-  // window. A STOPGAP until a real roll sheet is sourced/commissioned (see docs/DEFERRED.md). No new art.
-  _duckRollFx(dx) {
+  // ROLL (Van 2026-12-11 "could you custom make... roll?"): no library sheet has a roll, and per-layer sheets
+  // would be needed for every outfit/weapon. Instead SNAPSHOT the player's live composite (whatever they wear),
+  // tuck it into a ball and TUMBLE it in crisp 90° steps — crouch → ¼ → ½ → ¾ → crouch → stand — over the
+  // dodge burst. Pixel-exact (only 90° turns + nearest scaling); the layered rig is hidden while it plays.
+  // CANOPY SEE-THROUGH (Van's player-pass 2026-12-11: watering the saplings / chasing the hen, the player vanished
+  // under the tree belt). Every ~100ms, any tree sprite drawn IN FRONT of the player whose canopy covers the
+  // player's body fades to CANOPY_ALPHA; it eases back when you step out. Trees only (houses keep their roofs).
+  _canopyFade(now) {
+    if (this._canopyT && now < this._canopyT) return; this._canopyT = now + 100;
+    const p = this.player; if (!p || this._inInterior) return;
+    const px = p.x, py = p.y - 22, list = this._regionObjs || [];
+    for (const o of list) {
+      if (!o || !o.active || !o.texture || !/^prop_tree/.test(o.texture.key)) continue;
+      if (Math.abs(o.x - px) > 140 || Math.abs(o.y - py) > 200) { if (o._canopyFaded) { o._canopyFaded = false; o.setAlpha(1); } continue; }
+      // overlap of the tree's box with the player's body box (x±10, feet-44..feet); fade when ≥ 20% of the body is hidden
+      const b = o.getBounds(), ox = Math.min(b.right - 4, p.x + 10) - Math.max(b.left + 4, p.x - 10), oy = Math.min(b.bottom - 4, p.y) - Math.max(b.top, p.y - 44);
+      const cover = o.depth > p.depth && ox > 0 && oy > 0 && ox * oy >= 0.2 * 20 * 44;
+      if (cover !== !!o._canopyFaded) { o._canopyFaded = cover; this.tweens.add({ targets: o, alpha: cover ? COMBAT.CANOPY_ALPHA : 1, duration: 160 }); }
+    }
+  }
+  _rollFx(dx, dy) {
     const p = this.player; if (!p) return;
-    if (this._duckTween) { try { this._duckTween.stop(); } catch (_) {} }
-    p.setScale(1, 1).setAngle(0);
-    const lean = dx > 0 ? 16 : dx < 0 ? -16 : 0;
-    this._duckTween = this.tweens.add({ targets: p, duration: COMBAT.DODGE_DURATION_MS / 2, ease: 'Quad.out',
-      scaleX: 1.16, scaleY: 0.72, angle: lean, yoyo: true,
-      onComplete: () => { try { p.setScale(1, 1).setAngle(0); } catch (_) {} this._duckTween = null; } });
+    const FR = 64, ROLL = COMBAT.ROLL_VISUAL_MS;
+    if (!this._rollRT) {
+      this._rollRT = this.add.renderTexture(0, 0, FR, FR).setVisible(false);
+      this._rollImg = this.add.image(0, 0, '__DEFAULT').setVisible(false).setOrigin(0.5, 0.62);
+      if (this.uiCamera) this.uiCamera.ignore([this._rollRT, this._rollImg]);   // world objects: never on the HUD camera
+    }
+    const rt = this._rollRT; rt.clear();
+    for (const sp of p.list) if (sp.visible && sp.texture && sp.frame) rt.draw(sp, FR / 2 + sp.x, FR / 2 + sp.y);
+    const img = this._rollImg; img.setTexture(rt.texture).setVisible(true).setAngle(0).setScale(1, 1);
+    p.setAlpha(0);   // hide the rig via the CONTAINER (state changes re-show layer sprites; they never touch its alpha)
+    const spin = (dx < 0 || (!dx && dy < 0)) ? -90 : 90;
+    const steps = [[1.08, 0.7, 0], [0.86, 0.62, spin], [0.86, 0.62, spin * 2], [0.86, 0.62, spin * 3], [1.08, 0.7, 0]];
+    if (this._rollTimer) this._rollTimer.remove(false);
+    let i = 0; const stepMs = ROLL / steps.length;
+    const apply = () => { const [sx, sy, a] = steps[i]; img.setScale(sx, sy).setAngle(a); };
+    apply();
+    this._rollTimer = this.time.addEvent({ delay: stepMs, repeat: steps.length - 1, callback: () => {
+      i++;
+      if (i < steps.length) { apply(); return; }
+      img.setVisible(false); p.setAlpha(1); this._rollTimer = null;
+    } });
   }
   _onPlayerHit(dmg, { fromFront, dir }) {
     const now = this.time.now, r = this.pc.takeDamage(now, dmg, { fromFront });
@@ -1546,8 +1664,11 @@ export class OverworldScene extends Phaser.Scene {
     if (!this._blockArcG) return; this._blockArcG.clear();
     let t = null;
     if (this.pc.isBlocking()) { t = 0x66ccff; const f = FACE_VEC[this.player.facing] || FACE_VEC.down, ang = Math.atan2(f.y, f.x); this._blockArcG.lineStyle(7, 0x9fd8ff, 0.95).beginPath().arc(this.player.x + f.x * 20, this.player.y + f.y * 20 - 6, 22, ang - 1.0, ang + 1.0).strokePath(); }
-    if (this.pc.isDodgeMoving(now)) { t = 0xeaf6ff; const prog = Math.min(1, Math.max(0, 1 - (this.pc.dodgeMoveUntil - now) / COMBAT.DODGE_DURATION_MS)), dip = Math.sin(prog * Math.PI); this.player.setScale(1 + 0.22 * dip, 1 - 0.5 * dip); }
-    else if (this.player.scaleX !== 1 || this.player.scaleY !== 1) this.player.setScale(1, 1);
+    if (this._rollImg && this._rollImg.visible) {   // the roll ball follows the player body + sorts by its feet
+      this._rollImg.setPosition(this.player.x, this.player.y + 0.12 * 64).setDepth(this.player.depth);
+      this._rollImg.setTint(this.pc.isDodgeMoving(now) ? 0xeaf6ff : 0xffffff);
+    }
+    if (this.player.scaleX !== 1 || this.player.scaleY !== 1) this.player.setScale(1, 1);
     if (this._playerFlash > 0) { t = 0xff5555; this._playerFlash--; }
     if (t == null) this.player.list.forEach((s) => s.clearTint && s.clearTint()); else this.player.list.forEach((s) => s.setTint && s.setTint(t));
   }
@@ -1664,6 +1785,7 @@ export class OverworldScene extends Phaser.Scene {
     // GUARD + fine owed: talking to the guard IS complying — open the fine dialog now (interactable through the
     // whole confront ladder; a deliberate "I'll settle up" instead of waiting out the comply window).
     if (n.role === 'guard' && this._fineOwed > 0) { this._confront = null; this._guardConfront(null); return; }
+    this._tallyGreet(n);   // talking to ANYONE is saying hello (M1 'greet'): quest-givers and keepers count too
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
     // (so a slice giver can carry GH-arc + childhood quests without clobbering either; Decision A).
@@ -1676,7 +1798,10 @@ export class OverworldScene extends Phaser.Scene {
     // EXCEPTION (`questStart`): when this NPC is the quest's PRIMARY giver AND its questNode IS the opening beat
     // (e.g. Mara starts M2 at her 'chores' briefing), it MUST be allowed to START the available quest — without
     // this, a sole-giver questNode quest could never begin (the M2 "can't find where it starts" root cause).
-    if (qid && n.questNode && st === 'available' && !n.questStart) { qid = null; st = null; }
+    if (qid && n.questNode && st === 'available' && !n.questStart) {
+      if (n.questWaiting) { this._startGreeting(n.name, [].concat(n.questWaiting)); return; }   // e.g. Phil frets about his purse
+      qid = null; st = null;
+    }
     if (qid && (st === 'available' || st === 'active')) this._startQuestDialogue(qid, n.questNode);
     else if (n.social) this._startDialogue(n.social, n.name);
     else if (n.topics) { this._tallyGreet(n); this._openTopics(n); }   // a named villager with topics → the selectable topic menu
@@ -2784,6 +2909,7 @@ export class OverworldScene extends Phaser.Scene {
     this._checkDoorWalk();   // WALK-IN / WALK-OUT building + interior + stairs transitions
     Interaction.update(this.player);
     this._updatePlayerVisual(now);
+    this._canopyFade(now);
     DepthSort.update();
     this._drawCombatUI();
     this._tickFlame(now);   // chapel ward flame reads the live purity band (fire-responds-to-purity)
@@ -2985,12 +3111,26 @@ export class OverworldScene extends Phaser.Scene {
     if (ph !== this._timePhaseShown) { this._timePhaseShown = ph; this._drawTimeIcon(ph); }   // redraw the icon only on a phase change
     // quest tracker: T cycles 2 title+step · 1 title-only · 0 off; hidden entirely when no quest is active
     const active = Object.keys(this.quests.state || {}).filter((id) => this.quests.status(id) === 'active');
-    const show = this._trkState > 0 && active.length > 0;
+    // NEXT-QUEST POINTER (Van's player-pass 2026-12-11: after M1 the tracker vanished and nothing said where M2
+    // starts). With nothing active, show the next offerable MAIN quest for this life stage + who/where.
+    let next = null;
+    if (!active.length) {
+      const defs = this.quests.defs || {};
+      const id = Object.keys(defs).find((q) => {
+        const d = defs[q]; if (d.type !== 'main' || this.quests.status(q) !== 'available') return false;
+        return this.isChild === (/^M\d/.test(q) && d.act === 1);
+      });
+      if (id) {
+        const giver = (this.region && this.region.npcs || []).find((n) => n.quest === id || (n.quests || []).includes(id));
+        next = { title: `Next: ${defs[id].title}`, hint: defs[id].hint || (giver ? `Talk to ${giver.name}.` : 'Explore the village.') };
+      }
+    }
+    const show = this._trkState > 0 && (active.length > 0 || !!next);
     this._trkPanel.setVisible(show); this._trkHdr.setVisible(show); this._trkBody.setVisible(show && this._trkState === 2);
     if (show) {
-      const id = active[active.length - 1], def = this.quests.defs[id];   // the most recent active quest leads
-      const step = (def?.steps || [])[this.quests.step?.[id]];
-      this._trkHdr.setText(def?.title || id);
+      const id = active[active.length - 1], def = id ? this.quests.defs[id] : null;   // the most recent active quest leads
+      const step = id ? (def?.steps || [])[this.quests.step?.[id]] : { desc: next.hint };
+      this._trkHdr.setText(id ? (def?.title || id) : next.title);
       this._trkBody.setText(this._trkState === 2 && step ? step.desc : '');
       const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
       if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
@@ -3138,7 +3278,8 @@ export class OverworldScene extends Phaser.Scene {
     const sc = Math.min(1, (W - 2 * m) / bgW, (H - 2 * m) / bgH);
     container.setScale(sc);
     // 2) CLAMP position so the (scaled) bg stays fully inside the viewport.
-    let dx = 0, dy = 0;
+    // CENTRE the 768×432 design frame on a bigger window (panels were hugging the top-left), then clamp.
+    let dx = sc === 1 ? Math.round((W - 768) / 2) : 0, dy = sc === 1 ? Math.round((H - 432) / 2) : 0;
     const L = bgX * sc, R = (bgX + bgW) * sc, T = bgY * sc, B = (bgY + bgH) * sc;
     if (R + dx > W - m) dx = (W - m) - R;   // overflow right → shift left
     if (L + dx < m) dx = m - L;             // never past the left edge

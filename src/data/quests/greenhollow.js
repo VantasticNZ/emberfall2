@@ -60,7 +60,7 @@ export const GREENHOLLOW_CHILDHOOD = [
     reward: { item: 'wooden_toy' }, // Bram's keepsake (callback item; M6)
     steps: [
       { id: 'wake', desc: 'Mara wants a word — talk to her.' },
-      { id: 'forge', desc: 'Find Bram at the forge.' },
+      { id: 'forge', desc: 'Find Bram — he works the anvil out front of the forge.' },
       { id: 'greet', desc: 'Say hello around the square.' },
     ],
     choices: [
@@ -100,6 +100,7 @@ export const GREENHOLLOW_CHILDHOOD = [
   // ---------------------------------------------------------------------------
   {
     id: 'M2', title: 'Chores + Mischief', region: 'Greenhollow', act: 1,
+    hint: 'Mara has chores for you — she is in the square.',
     type: 'main', tone: 'wholesome/funny', perm: true,
     unlocks: ['M3'],
     reward: { gold: 5 },
@@ -151,6 +152,7 @@ export const GREENHOLLOW_CHILDHOOD = [
   // ---------------------------------------------------------------------------
   {
     id: 'M3', title: 'The Coin', region: 'Greenhollow', act: 1,
+    hint: 'Something glints in the mud by the market stalls.',
     type: 'main', tone: 'wholesome', perm: true,
     unlocks: ['M4'],
     reward: {},
@@ -191,6 +193,7 @@ export const GREENHOLLOW_CHILDHOOD = [
   // ---------------------------------------------------------------------------
   {
     id: 'M4', title: 'The Boarded Cave', region: 'Greenhollow', act: 1,
+    hint: 'Kids whisper about a boarded-up cave mouth at the north-east edge of the village.',
     type: 'main', tone: 'mystery', perm: true,
     unlocks: ['M5'],
     reward: {},
@@ -232,6 +235,7 @@ export const GREENHOLLOW_CHILDHOOD = [
   // ---------------------------------------------------------------------------
   {
     id: 'M5', title: 'The Festival', region: 'Greenhollow', act: 1,
+    hint: 'The Hearthflame Festival gathers at the well in the square.',
     type: 'main', tone: 'wholesome/dread', perm: false,
     unlocks: ['M6'],
     reward: { item: 'festival_keepsake' },

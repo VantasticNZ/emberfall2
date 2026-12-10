@@ -81,8 +81,17 @@ function depthBand() {
   // trailhead framing — a couple of trees lean in at the gap shoulders so the road CURVES into the wood
   T(pine, 22, 4, 0.9, RIDGE); T(oak, 29, 5, 0.9, RIDGE);   // N trailhead shoulders
   T(pine, 3, 15, 0.9, GLOOM); T(oak, 4, 21, 0.9, GLOOM);   // W trailhead shoulders
-  return out;
+  // QUEST SITES STAY IN THE OPEN (BUILD-RULES E5; Van's player-pass 2026-12-11: the coop pen and the orchard
+  // saplings were hidden under the belt's canopy). Drop any tree whose canopy box (≈3×4.25 tiles × scale, above
+  // its base) overlaps a site's 1-tile margin.
+  const covers = (t, s) => {
+    const sc = t.scale || 1, hw = 1.5 * sc, h = 4.25 * sc;
+    return t.tx + hw > s.tx - 1.2 && t.tx - hw < s.tx + 1.2 && t.ty > s.ty - 1.2 && t.ty - h < s.ty + 1.2;
+  };
+  return out.filter((t) => t.key === 'prop_bush' || !QUEST_SITES.some((s) => covers(t, s)));
 }
+// tiles that must read in the open (the M2 coop + saplings, the M3 purse) — see depthBand()
+const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }];
 
 export const WORLD = {
   widthTiles: W,
@@ -216,7 +225,8 @@ export const WORLD = {
       schedule: sched([['dawn', 20, 16, 'chat'], ['day', 22, 17, 'tend'], ['dusk', 24, 19, 'idle'], ['night', 24, 21, 'sleep']]) },
     // L2 STORY-CLAIM: Bram is AT THE FORGE (the building is at tx10,24) — exactly where Mara's M1 line sends
     // you. quests:['M1'] + questNode:'forge' host the M1 forge-beat HERE, with Bram present, once Mara starts it.
-    { tx: 11, ty: 26, facing: 'down', name: 'Bram', childOnly: true, tempo: 'ambler', speed: 70, expression: 'neutral', parts: BRAM,
+    // Bram stands 1.5 tiles OFF the forge doorstep (was ON it: E entered the forge — BUILD-RULES I2)
+    { tx: 12.5, ty: 26.2, facing: 'down', name: 'Bram', childOnly: true, tempo: 'ambler', speed: 70, expression: 'neutral', parts: BRAM,
       quests: ['M1'], questNode: 'forge', greeting: [
       "There's my little terror — up early for once! The forge is hot if you've come to watch me work.",
     ],
@@ -283,7 +293,8 @@ export const WORLD = {
         { q: 'Your friends', a: [`"Nettle's fast but I'm FASTER. Wisp just hums all day. Boring."`] },
       ],
       schedule: sched([['dawn', 22, 16, 'idle'], ['day', 25, 18, 'chat'], ['dusk', 28, 21, 'idle'], ['night', 28, 22, 'sleep']]) },
-    { tx: 15, ty: 16, facing: 'down', name: 'Phil McCracken', speed: 70, expression: 'neutral', parts: PHIL, quest: 'M3',
+    { tx: 15, ty: 16, facing: 'down', name: 'Phil McCracken', speed: 70, expression: 'neutral', parts: PHIL, quest: 'M3', questNode: 'merchant',
+      questWaiting: ['Phil pats every pocket he owns. "My purse — I had it by the stalls not a minute ago! Have you seen it, little one?"'],
       greeting: ['Coin\'s coin, friend. Mind you don\'t lose any.'],
       // DEAD-END FIX (cohesion #5): coin_gifted (M3 — gave the coin away, not kept, not returned) had no adult read.
       greetByDeed: [
@@ -420,8 +431,11 @@ export const WORLD = {
     henHome: { tx: 6, ty: 27 },   // the hen's roost inside the pen (idle/peck when not being chased)
     eggs:    { tx: 6, ty: 27 },   // the egg-nest at the coop (interact: gather the eggs)
     water:   { tx: 22, ty: 33 },  // the orchard saplings row (interact: water them)
-    roam:    { x0: 5, y0: 24, x1: 17, y1: 30 },   // the hen's flee bounds (open SW meadow)
+    roam:    { x0: 8, y0: 24, x1: 17, y1: 30 },   // the hen's flee bounds (open SW meadow; x0 8 keeps her out of the tree line)
   },
+  // M3 'The Coin' — PHYSICAL: the dropped purse lies in the mud a few steps from Phil (Van's player-pass
+  // 2026-12-11: it was pure narration started by talking to the merchant himself).
+  m3: { purse: { tx: 19.5, ty: 17 } },
 
   base: HERO,
   maraParts: MARA, bramParts: BRAM,

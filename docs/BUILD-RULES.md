@@ -78,6 +78,19 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | F3 | Free villagers run pathed errands between real places; posted NPCs (keepers, quest-givers) stay findable. | NpcLife `_startErrand` + `posted` | ENFORCED | 2026-12-11 "need walking paths" |
 | F4 | A speed-0 / posted NPC never walks in place: a seek that makes no progress gives up and settles. | NpcLife stuck give-up | ENFORCED (batch 3) | 2026-12-11 tavern keeper stuck |
 
+## I. Player guidance and interaction (from the 2026-12-11 opening play-through)
+
+| # | Rule | Enforcer | Learned from |
+|---|---|---|---|
+| I1 | What you FACE wins: E picks by distance × facing weight, with people slightly preferred over doors and signs. | `Interaction.update` score | E beside Bram entered the forge |
+| I2 | No NPC post on a door approach (≥ 1.5 tiles off any doorstep). | data review; gate to add | Bram stood on the forge doorstep |
+| I3 | Quest sites stay in the open: no canopy over a site (`QUEST_SITES` in world.js), flee bounds stay out of the tree line, and trees in front of the player go see-through. | `depthBand` filter + `_canopyFade` | coop + saplings hidden under trees |
+| I4 | The tracker is never blank while the story has a next step: it shows the next quest and who/where (`hint`). | `_updateWorldHud` next-pointer | lost after M1 |
+| I5 | A quest's first beat is PHYSICAL where the text says it is (a purse in the mud, eggs in a nest), not narration triggered by talking to someone else. | quest data + `_buildM2/_buildM3` | M3 purse was narration |
+| I6 | Quest text matches the world (one-floor cottages have no "downstairs"; "at the forge" means where he actually stands). | `location-claims` gate + play-through | M1 notes |
+| I7 | Starting kit fits the life stage (no iron shield on a fresh child). | play-through | child started with a shield |
+| I8 | Dialogue, topics and shop panels anchor to the real screen (bottom-centre / centred), never to a fixed 768×432 corner. | `_anchorDlg`, `_clampPanel` | box over the speakers |
+
 ## H. Code habits (bugs that hid in one character)
 
 | # | Rule | Enforcer | Learned from |

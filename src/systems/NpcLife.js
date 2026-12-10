@@ -170,6 +170,7 @@ export class NpcLife {
   // Advance a trip once the current walk has arrived. Returns true if it consumed this frame.
   _tripStep(m, now) {
     const M = NPC_LIFE, tr = m.trip, npc = m.npc;
+    if (tr.phase === 'out' && this.scene && this.scene._emote && m.rng() < NPC_LIFE.EMOTE_ARRIVE_CHANCE) this.scene._emote(npc, tr.far ? 'note' : (m.rng() < 0.7 ? 'note' : 'heart'));
     if (tr.phase === 'out') { tr.phase = 'stay'; tr.until = now + this._roll(tr.far ? M.ERRAND_STAY_MIN_S : M.STROLL_STAY_MIN_S, tr.far ? M.ERRAND_STAY_MAX_S : M.STROLL_STAY_MAX_S, m); }
     if (tr.phase === 'stay') {
       if (now < tr.until) { const a = m.act; m.act = 'idle'; this._activity(m, now); m.act = a; return true; }   // look about while there
@@ -264,6 +265,7 @@ export class NpcLife {
           else npc.facing = ['left', 'right', 'down'][(m.rng() * 3) | 0];
           npc.setState('idle');
           const sc = this.scene;
+          if (best && sc && sc._emote && m.rng() < NPC_LIFE.EMOTE_CHAT_CHANCE) sc._emote(npc, m.rng() < 0.8 ? 'dots' : (m.rng() < 0.5 ? 'what' : 'bang'));
           if (best && sc && sc.tweens && npc.list) sc.tweens.add({ targets: npc.list, y: '+=1', duration: 140, yoyo: true, repeat: m.rng() < 0.5 ? 1 : 0, onComplete: () => { for (const spr of npc.list) spr.y = spr._baseY || 0; } });
         }
         break;

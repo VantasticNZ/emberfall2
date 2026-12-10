@@ -40,20 +40,24 @@ export const Interaction = {
       // can still walk up + talk while it goes about its routine.
       const ix = it.target ? it.target.x : it.x;
       const iy = it.target ? it.target.y + (it.targetOffY || 0) : it.y;
+      if (it.when && !it.when()) continue;                    // state-gated interactable (e.g. the M3 purse)
       const dx = ix - player.x, dy = iy - player.y;
       const dist = Math.hypot(dx, dy);
       if (dist > it.radius) continue;
 
+      const len = dist || 1;
+      const dot = dist < 1 ? 1 : (dx / len) * facing.x + (dy / len) * facing.y;
       if (it.requireFacing && dist > it.radius * INTERACTION.NO_FACING_FRAC) {
         // Lenient facing: within NO_FACING_FRAC of reach no facing is needed at all;
         // further out, only reject if you're facing clearly AWAY (FACING_AWAY_DOT,
         // ~113°). Makes "walk up + press E" rock-solid, not finicky. (standards.js)
-        const len = dist || 1;
-        const dot = (dx / len) * facing.x + (dy / len) * facing.y;
         if (dot < INTERACTION.FACING_AWAY_DOT) continue;
       }
-      // prefer the nearest in-range candidate
-      if (dist < bestScore) { bestScore = dist; best = it; }
+      // SCORE = distance weighted by FACING (what you face wins over what's merely near: ×1 dead ahead, ×2 behind)
+      // and a slight preference for PEOPLE (a moving target) over fixtures — Van's player-pass 2026-12-11: beside
+      // Bram at the forge door, facing him, E entered the forge. BUILD-RULES C6.
+      const score = dist * (1 + INTERACTION.FACING_WEIGHT * (1 - dot) / 2) * (it.target ? INTERACTION.ACTOR_PREFERENCE : 1);
+      if (score < bestScore) { bestScore = score; best = it; }
     }
     this.active = best;
     return best;
