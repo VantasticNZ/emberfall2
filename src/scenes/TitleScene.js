@@ -49,6 +49,7 @@ export class TitleScene extends Phaser.Scene {
     this._W = this.scale.width; this._H = this.scale.height;
     this.hasSave = !!store.read(SAVE_KEY);
     this._mode = 'menu';
+    this._buildBackdrop();   // RELEASE-PLAN-45 step 4: a night-village vista with rising embers (persists under menu + select)
     this._buildMenu();
     this.input.keyboard.on('keydown-UP', () => this._nav(-1));
     this.input.keyboard.on('keydown-W', () => this._nav(-1));
@@ -62,18 +63,80 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this._onEsc());
   }
 
+  // ---- BACKDROP (RELEASE-PLAN-45 step 4) ----------------------------------------------------------------------
+  // The game's promise in one frame: Greenhollow asleep under a deep sky, one window still lit, embers rising
+  // from below — warm, small, and about to burn. Built from the game's own LPC art (houses + trees in silhouette)
+  // and generated gradients; no new art files. Survives _clear() (not in _made); dims behind char-select + cards.
+  _buildBackdrop() {
+    const W = this._W, H = this._H, tx = this.textures;
+    if (!tx.exists('title_sky')) {
+      const c = tx.createCanvas('title_sky', 4, 256), g = c.getContext(), lg = g.createLinearGradient(0, 0, 0, 256);
+      lg.addColorStop(0, '#05060f'); lg.addColorStop(0.55, '#141a33'); lg.addColorStop(0.82, '#3a2a3a'); lg.addColorStop(1, '#6a3a22');
+      g.fillStyle = lg; g.fillRect(0, 0, 4, 256); c.refresh();
+    }
+    if (!tx.exists('title_ember')) {
+      const c = tx.createCanvas('title_ember', 8, 8), g = c.getContext(), r = g.createRadialGradient(4, 4, 0, 4, 4, 4);
+      r.addColorStop(0, 'rgba(255,230,160,1)'); r.addColorStop(0.5, 'rgba(255,140,40,0.8)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 8, 8); c.refresh();
+    }
+    if (!tx.exists('title_glow')) {
+      const c = tx.createCanvas('title_glow', 128, 128), g = c.getContext(), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      r.addColorStop(0, 'rgba(255,190,90,0.9)'); r.addColorStop(0.4, 'rgba(255,130,40,0.35)'); r.addColorStop(1, 'rgba(255,100,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); c.refresh();
+    }
+    const bd = this.add.container(0, 0).setDepth(-100); this._backdrop = bd;
+    bd.add(this.add.image(0, 0, 'title_sky').setOrigin(0, 0).setDisplaySize(W, H));
+    // stars: a seeded scatter in the upper sky, a few twinkle
+    let seed = 1337; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    this._stars = [];
+    for (let i = 0; i < 90; i++) {
+      const s = this.add.rectangle(rnd() * W, rnd() * H * 0.55, rnd() < 0.15 ? 2 : 1, rnd() < 0.15 ? 2 : 1, 0xfff4d8, 0.25 + rnd() * 0.6);
+      s._b = s.alpha; s._ph = rnd() * 6.28; s._tw = rnd() < 0.3; bd.add(s); this._stars.push(s);
+    }
+    const ground = H * 0.86;
+    // far ridge of pines (small, blue-black), then the village + near trees (black with a warm rim from below)
+    const has = (k) => tx.exists(k);
+    if (has('prop_tree_pine')) for (let x = -20; x < W + 40; x += 26 + rnd() * 18) {
+      bd.add(this.add.image(x, ground - 40 - rnd() * 14, 'prop_tree_pine').setOrigin(0.5, 1).setScale(0.75 + rnd() * 0.35).setTint(0x101528));
+    }
+    const houses = [['prop_house_b', W * 0.30, 1.1], ['prop_house_paneled', W * 0.52, 1.15], ['prop_house_b', W * 0.72, 1.0]];
+    this._lit = [];
+    for (const [k, x, sc] of houses) if (has(k)) {
+      bd.add(this.add.image(x, ground, k).setOrigin(0.5, 1).setScale(sc).setTint(0x0c0d16));
+    }
+    // one lit window (the hearth Mara keeps) + a warm haze over the rooftops
+    const litX = W * 0.30 + 8, litY = ground - 52;
+    bd.add(this.add.rectangle(litX, litY, 9, 11, 0xffc36a, 1));
+    const lg = this.add.image(litX, litY, 'title_glow').setBlendMode(Phaser.BlendModes.ADD).setScale(0.9).setAlpha(0.7); bd.add(lg); this._lit.push(lg);
+    if (has('prop_tree_oak')) for (const [x, s] of [[W * 0.08, 1.9], [W * 0.17, 1.4], [W * 0.88, 1.8], [W * 0.97, 1.5], [W * 0.62, 1.2]]) {
+      bd.add(this.add.image(x, H + 10, 'prop_tree_oak').setOrigin(0.5, 1).setScale(s).setTint(0x06060a));
+    }
+    bd.add(this.add.rectangle(0, ground, W, H - ground, 0x06060a, 1).setOrigin(0, 0));
+    const haze = this.add.image(W / 2, H, 'title_glow').setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(W * 1.3, H * 0.5).setAlpha(0.35); bd.add(haze); this._lit.push(haze);
+    // embers rising from the village (the fire to come)
+    const em = this.add.particles(0, H + 6, 'title_ember', {
+      x: { min: 0, max: W }, lifespan: { min: 5000, max: 9000 }, frequency: 180,
+      speedY: { min: -38, max: -16 }, speedX: { min: -8, max: 12 }, scale: { start: 0.7, end: 0.15 },
+      alpha: { onEmit: () => 0, onUpdate: (p, k, t) => Math.sin(t * Math.PI) * 0.85 }, blendMode: 'ADD',
+    });
+    bd.add(em); this._embers = em;
+    this.events.on('update', (time) => {
+      for (const s of this._stars) if (s._tw && s.active) s.setAlpha(s._b * (0.55 + 0.45 * Math.sin(time / 700 + s._ph)));
+      for (const g of this._lit) if (g.active) g.setAlpha((g === haze ? 0.35 : 0.7) * (0.88 + 0.12 * Math.sin(time / 420)));
+      if (this._backdrop) this._backdrop.setAlpha(this._mode === 'menu' ? 1 : 0.45);
+    });
+  }
+
   // ---- S1: TITLE MENU --------------------------------------------------------
   _buildMenu() {
     this._clear();
     const cx = this._W / 2;
-    this._made.push(this.add.text(cx, this._H * 0.26, 'EMBERFALL', { fontFamily: 'Georgia, serif', fontSize: '64px', color: '#ffcf6a' }).setOrigin(0.5));
+    this._made.push(this.add.text(cx, this._H * 0.26, 'EMBERFALL', { fontFamily: 'Georgia, serif', fontSize: '64px', color: '#ffcf6a' }).setOrigin(0.5).setShadow(0, 0, '#ff7a1a', 18, false, true));
     this._made.push(this.add.text(cx, this._H * 0.26 + 56, 'a warm fire, and the cold truth beneath it', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#9a8f7a' }).setOrigin(0.5));
     this._items = [{ k: 'new', label: 'New Game' }];
     if (this.hasSave) this._items.push({ k: 'continue', label: 'Continue' });
     this._items.push({ k: 'settings', label: 'Settings' });
     this._sel = 0; this._rows = [];
     this._items.forEach((it, i) => {
-      const t = this.add.text(cx, this._H * 0.52 + i * 42, it.label, { fontFamily: 'monospace', fontSize: '22px', color: '#cfc3a8' }).setOrigin(0.5);
+      const t = this.add.text(cx, this._H * 0.52 + i * 42, it.label, { fontFamily: 'monospace', fontSize: '22px', color: '#cfc3a8', stroke: '#07060c', strokeThickness: 5 }).setOrigin(0.5);
       this._rows.push(t); this._made.push(t);
     });
     this._hint = this.add.text(cx, this._H - 36, '↑↓ choose · Enter select', { fontFamily: 'monospace', fontSize: '12px', color: '#6a6050' }).setOrigin(0.5);
