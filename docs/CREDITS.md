@@ -105,3 +105,9 @@ The verified, direct ways to support the creators whose work ships today:
 
 *Cross-links: ASSET-LEDGER.md (the gate map + the policy) · ART-LICENSE-NOTE.md (per-asset licence
 reasoning) · the bundled `Credits.txt` files (the full LPC per-tile roll). Doc-only.*
+
+## Village props — "[LPC] Medieval Village Decorations"
+- Compiled by bluecarrot16, from work by Lanea Zimmerman (Sharm), Eliza Wyatt (ElizaWy), Daniel Eddeland and other LPC contributors.
+- Licence: CC-BY 3.0 / CC-BY-SA 3.0 / GPL 3.0 / OGA-BY 3.0 / CC0 (per tile; the full per-tile list is in the pack's CREDITS-decorations-medieval.txt, kept in asset-library/_import-vet/intake/decoration_medieval/).
+- Source: https://opengameart.org/content/lpc-medieval-village-decorations
+- Used for: the well, scarecrow, hay bales, woodpile, wheelbarrow, chopping block and feed trough in Greenhollow.

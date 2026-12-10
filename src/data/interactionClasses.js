@@ -52,6 +52,9 @@ export const IX_CLASS = {
   prop_painting_falls: { solid: false }, prop_painting_hills: { solid: false }, prop_pot_rack: { solid: false },
   prop_forge_lit: { solid: true }, prop_smith_bench: { solid: true }, prop_grindstone: { solid: true }, prop_bellows: { solid: false },
   prop_shelf_dishes: { solid: true }, prop_shelf_goods: { solid: true }, prop_basket_cloth: { solid: true }, prop_bread_loaf: { solid: false }, prop_box_open: { solid: false },
+  // village life (solid scenery)
+  prop_v_well: { solid: true }, prop_v_scarecrow: { solid: true }, prop_v_hay_round: { solid: true }, prop_v_hay_pile: { solid: true },
+  prop_v_woodpile: { solid: true }, prop_v_wheelbarrow: { solid: true }, prop_v_chop_block: { solid: true }, prop_v_trough_hay: { solid: true },
   // cemetery markers (solid scenery)
   prop_grave_headstone: { solid: true }, prop_grave_cross: { solid: true }, prop_grave_woodcross: { solid: true },
   prop_grave_open: { solid: true }, prop_grave_large: { solid: true },

@@ -41,7 +41,7 @@ function depthBand() {
   const GLOOM = 0x6f7d6a, RIDGE = 0x9aa6b0, DEEP = 0x4f5e4a, MID = 0x7d8a72;
   let seed = 0x9e3779b1;
   const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return ((seed >>> 0) % 10000) / 10000; };
-  const clampX = (x) => Math.max(1, Math.min(50, x)), clampY = (y) => Math.max(2, Math.min(36, y));
+  const clampX = (x) => Math.max(1, Math.min(50, x)), clampY = (y) => Math.max(2, Math.min(38.4, y));
   const T = (key, tx, ty, scale, tint) => out.push({ key, tx: clampX(tx), ty: clampY(ty), solid: true, scale, tint, flip: rnd() < 0.5 });
   const U = (tx, ty, tint) => out.push({ key: 'prop_bush', tx: clampX(tx), ty: clampY(ty), solid: true, tint });   // solid undergrowth
   const nGap = (tx) => tx >= 23 && tx <= 28;   // N trailhead (road to the crossroads/peaks)
@@ -74,8 +74,10 @@ function depthBand() {
   edge(range(3, 36, 2), (ty, d) => [48 + d, ty], -1, undefined, 0.35, 1.4);
   // NORTH (foothill ridge, pine-heavy) — front at ty 4, outward = -y
   edge(range(3, 49, 2).filter((tx) => !nGap(tx)), (tx, d) => [tx, 4 - d], 1, RIDGE, 0.65, 1.2);
-  // SOUTH (meadow hedge, oak-heavy, shallow: the farm sits close) — front at ty 35, outward = +y, no inward bulge over the fields
-  edge(range(3, 49, 2), (tx, d) => [tx, 35 + Math.min(d, 1.2)], -1, undefined, 0.25, 0);
+  // SOUTH (meadow hedge, oak-heavy) — front at ty 35, outward = +y, no inward bulge. Behind the FARM (fields at
+  // tx 6-19, ty 33-36) the wood line steps back to ty 37.6 so the fields, fences + scarecrow stay in the open.
+  const farm = (tx) => tx >= 5 && tx <= 20;
+  edge(range(3, 49, 2), (tx, d) => [tx, (farm(Math.round(tx)) ? 37.6 : 35) + Math.min(d, 1.2) * (farm(Math.round(tx)) ? 0.6 : 1)], -1, undefined, 0.25, 0);
   // trailhead framing — a couple of trees lean in at the gap shoulders so the road CURVES into the wood
   T(pine, 22, 4, 0.9, RIDGE); T(oak, 29, 5, 0.9, RIDGE);   // N trailhead shoulders
   T(pine, 3, 15, 0.9, GLOOM); T(oak, 4, 21, 0.9, GLOOM);   // W trailhead shoulders
@@ -163,6 +165,15 @@ export const WORLD = {
     { key: 'prop_bush', tx: 14, ty: 34, solid: false }, { key: 'prop_bush', tx: 16, ty: 35, solid: false },
     // the orchard (a tended row of oaks by the farm)
     { key: 'prop_tree_oak', tx: 20, ty: 34, solid: true }, { key: 'prop_tree_oak', tx: 24, ty: 35, solid: true },
+
+    // ---- VILLAGE LIFE (RELEASE-PLAN-45 step 6): every district shows its WORK — water by the homes, firewood
+    //      by the smithy, harvest at the farm, feed by the hen pen. (Medieval Village Decorations, LPC) ----
+    { key: 'prop_v_well', tx: 38, ty: 19, solid: true },                                                      // the homes' well (the fountain is the plaza's)
+    { key: 'prop_v_woodpile', tx: 14, ty: 27, solid: true }, { key: 'prop_v_chop_block', tx: 15, ty: 28, solid: true },   // the smithy's fuel
+    { key: 'prop_v_scarecrow', tx: 12, ty: 34, solid: true },                                                 // the field's keeper
+    { key: 'prop_v_hay_round', tx: 19, ty: 31, solid: true }, { key: 'prop_v_hay_pile', tx: 20, ty: 32, solid: true },
+    { key: 'prop_v_wheelbarrow', tx: 18, ty: 33, solid: true },
+    { key: 'prop_v_trough_hay', tx: 9, ty: 28, solid: true },                                                 // feed by Henrietta's pen
 
     // ---- a few interior shade trees + SOLID undergrowth to channel movement ----
     { key: 'prop_tree_oak', tx: 33, ty: 14, solid: true }, { key: 'prop_tree_oak', tx: 16, ty: 22, solid: true },

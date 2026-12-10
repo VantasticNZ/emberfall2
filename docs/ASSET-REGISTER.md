@@ -11,11 +11,12 @@ verified or replaced before any public release.
 
 **Rule:** any pack with an anti-AI / no-generative-AI clause is banned (Mana Seed is the precedent).
 
-## 1. Packs (31)
+## 1. Packs (35)
 
 | Status | Pack | Type | Maker(s) | Licence | Credit required | Source | Where | Support the maker |
 |---|---|---|---|---|---|---|---|---|
 | IN GAME | LPC Revised (characters, terrain, structures, objects) | art: characters/terrain/buildings/props/icons | Eliza Wyatt (ElizaWy) + LPC contributors | OGA-BY 3.0 | yes | [link](https://github.com/ElizaWy/LPC) | `public/art/eliza, terrain, structures, furniture, icons` | [support](https://www.patreon.com/DeathsDarling) |
+| IN GAME | [LPC] Medieval Village Decorations | art: village props (well, hay, woodpile, scarecrow, stalls, lamps) | bluecarrot16 (compiler), Sharm, Eliza Wyatt, Daniel Eddeland + LPC contributors | CC-BY 3.0 / CC-BY-SA 3.0 / GPL 3.0 / OGA-BY 3.0 / CC0 (per tile) | yes | [link](https://opengameart.org/content/lpc-medieval-village-decorations) | `public/art/village (8 props); full sheet in _import-vet/intake/decoration_medieval` | [support](https://opengameart.org/users/bluecarrot16) |
 | IN GAME | Universal LPC plump head (Fazy) | art: character head | Stephen Challener (Redshrike) + LPC contributors | CC-BY-SA 3.0 / GPL 3.0 | yes | [link](https://opengameart.org/content/lpc-character-bases) | `public/art/eliza/head_plump` | [support](https://opengameart.org/users/redshrike) |
 | IN GAME | [LPC] Terrains (autotile atlas) | art: terrain transitions | bluecarrot16, Sharm, Daneeklu, Jetrel, Zabin, Hyptosis, C. Nilsson, Buko Studios et al. | CC-BY-SA 4.0/3.0, CC-BY 3.0, GPL 3.0 | yes | [link](https://opengameart.org/content/lpc-terrains) | `public/art/terrain` | [support](https://opengameart.org/users/bluecarrot16) |
 | IN GAME | LPC Base Assets + LPC house | art: tiles/buildings | Lanea Zimmerman (Sharm) | CC-BY-SA 3.0 / CC-BY 3.0 / GPL 3.0 | yes | [link](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) | `public/art/terrain` | [support](https://opengameart.org/users/sharm) |
@@ -47,7 +48,7 @@ verified or replaced before any public release.
 | MASTER | Universal LPC Spritesheet (full, 13,787 files with per-file authors) | art: characters/clothing/weapons | 100+ LPC artists — per-file in C:/GameAssets/lpc-full/CREDITS.csv | OGA-BY / CC-BY-SA / GPL (per file) | yes | [link](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator) | `C:/GameAssets/lpc-full` | — |
 | MASTER | LPC env haul (terrains, monsters, magic, eliza) | art: environment | see C:/GameAssets/_INDEX/lpc-env.md | CC-BY-SA / OGA-BY / GPL | yes | [link](https://opengameart.org) | `C:/GameAssets/lpc-env` | — |
 
-## 2. Makers to thank / support (32, from CREDITS.md)
+## 2. Makers to thank / support (33, from CREDITS.md)
 
 | Maker | Support / profile | Handle checked |
 |---|---|---|
@@ -71,6 +72,7 @@ verified or replaced before any public release.
 | CharlesGabriel | — | yes |
 | bagzie | <https://opengameart.org/users/bagzie> | NO — verify |
 | bluecarrot16 | — | yes |
+| Kenney | <https://kenney.nl/donate> | yes |
 | Kenney | — | yes |
 | SketchMan3 | <https://opengameart.org/users/sketchman3> | NO — verify |
 | Spring Spring | <https://opengameart.org/users/spring-spring> | NO — verify |

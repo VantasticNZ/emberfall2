@@ -262,6 +262,15 @@ export const PROPS = {
   prop_candle: { src: 'art/furniture/decor_candle.png', width: 10, height: 20, footprint: null }, // candlestick
   prop_pot_rack: { src: 'art/furniture/decor_pot_rack.png', width: 32, height: 27, footprint: null }, // hanging pots and pans (wall, flat)
   prop_bread_board: { src: 'art/furniture/decor_bread_board.png', width: 28, height: 12, footprint: null }, // bread board
+  // VILLAGE LIFE ([LPC] Medieval Village Decorations; scripts/build_village_kit.py; ledger public/art/village/)
+  prop_v_well: { src: 'art/village/well.png', width: 64, height: 95, footprint: null }, // roofed stone well with bucket
+  prop_v_scarecrow: { src: 'art/village/scarecrow.png', width: 32, height: 62, footprint: null }, // scarecrow in a red hat
+  prop_v_hay_round: { src: 'art/village/hay_round.png', width: 51, height: 55, footprint: null }, // round hay bale
+  prop_v_hay_pile: { src: 'art/village/hay_pile.png', width: 51, height: 45, footprint: null }, // loose hay pile
+  prop_v_woodpile: { src: 'art/village/woodpile.png', width: 52, height: 55, footprint: null }, // stacked firewood
+  prop_v_wheelbarrow: { src: 'art/village/wheelbarrow.png', width: 82, height: 62, footprint: null }, // wooden wheelbarrow
+  prop_v_chop_block: { src: 'art/village/chop_block.png', width: 22, height: 32, footprint: null }, // chopping stump with axe
+  prop_v_trough_hay: { src: 'art/village/trough_hay.png', width: 74, height: 40, footprint: null }, // feed trough full of hay
   prop_shelf_dishes: { src: 'art/furniture/decor_shelf_dishes.png', width: 32, height: 69, footprint: null }, // tall shelf stocked with crockery
   prop_shelf_goods: { src: 'art/furniture/decor_shelf_goods.png', width: 32, height: 69, footprint: null }, // tall shelf stocked with goods + books
   prop_basket_cloth: { src: 'art/furniture/decor_basket_cloth.png', width: 32, height: 38, footprint: null }, // basket of rolled cloth
