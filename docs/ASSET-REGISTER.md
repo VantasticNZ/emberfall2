@@ -93,9 +93,12 @@ verified or replaced before any public release.
 | adobe building set | 3 | credit.txt |
 | coast | 3 | NONE — check source page |
 | decoration_medieval | 15 | CREDITS-decorations-medieval.txt, ._CREDITS-decorations-medieval.txt |
+| livestock-brooss | 16 | NONE — check source page |
 | lpc-blacksmith | 5 | CREDITS-blacksmith.txt, ._CREDITS-blacksmith.txt |
+| lpc-city-outside | 7 | credits.txt |
 | lpc-colonial | 7 | CREDITS-colonial.txt, ._CREDITS-colonial.txt |
 | lpc-desert-ruins | 17 | CREDITS-desert-ruins.txt, CREDITS-terrain.txt, ._CREDITS-desert-ruins.txt |
+| lpc-farm-animals | 15 | NONE — check source page |
 | lpc-victorian-buildings | 11 | CREDITS-victorian.txt, ._CREDITS-victorian.txt |
 | LPC_cavern_ruins | 6 | credits.txt, credits.txt~ |
 | statues-fountains-0.6 | 24 | LICENSE-CC-BY-3.0.txt, LICENSE-CC-BY-SA-3.0.txt, LICENSE-CC0.txt, LICENSE-GPL-3.0.txt, README.txt |

@@ -1,0 +1,5 @@
+[LPC] City outside — Tuomo Untinen et al. (full per-tile credits in LPC_city_outside/credits.txt).
+Source: https://opengameart.org/content/lpc-city-outside   Downloaded 2026-12-11 (Van approved).
+Licence: CC-BY-SA 3.0 / GPL 2.0 / GPL 3.0. No anti-AI clause on the page. Attribution required (ship credits.txt).
+Fit: GOOD — LPC-consistent: market stalls, lamp posts, statues, obelisk, sun clock, banners, well, boats, roofs.
+Candidate for Saltbreak + later towns.

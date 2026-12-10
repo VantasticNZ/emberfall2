@@ -1,0 +1,4 @@
+LPC style farm animals — Daniel Eddeland (daneeklu); llama + pig additions per page credits.
+Source: https://opengameart.org/content/lpc-style-farm-animals   Downloaded 2026-12-11 (Van approved).
+Licence: CC-BY 3.0 (or later) / GPL 2.0. No anti-AI clause on the page. Attribution required.
+Fit: GOOD — LPC 32px, walk + eat cycles (chicken, cow, llama, pig, sheep). Candidate for the Greenhollow farm.

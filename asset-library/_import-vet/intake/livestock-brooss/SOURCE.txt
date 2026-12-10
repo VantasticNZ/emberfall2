@@ -1,0 +1,4 @@
+Livestock — brooss.
+Source: https://opengameart.org/content/livestock-0   Downloaded 2026-12-11 (Van approved).
+Licence: CC-BY 3.0 / CC-BY-SA 3.0 / GPL 2.0 / GPL 3.0. No anti-AI clause on the page.
+Fit: POOR — sprites are much smaller and simpler than the LPC 32px set. Reference only; not for the game.
