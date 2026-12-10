@@ -33,7 +33,7 @@ import { placeName } from '../data/placeNames.js';   // player-facing place name
 import { ITEM_ICONS } from './BootScene.js';   // item ids with an eliza-objects icon (buy/sell + inventory pictures)
 const ITEM_ICON_SET = new Set(ITEM_ICONS);
 const itemIconKey = (id) => (ITEM_ICON_SET.has(id) ? `icon_${id}` : null);   // texture key or null (name fallback)
-import { buildingDoorTrigger, doorTriggerAt } from '../systems/doorTrigger.js';
+import { buildingDoorTrigger, doorTriggerAt, DOOR_PX } from '../systems/doorTrigger.js';
 import { stageAt, travelProgress } from '../systems/repairPacing.js';
 import { stepObjective, objectiveSatisfied, objectiveArrowTarget } from '../systems/questObjective.js';
 import { searchContainer, cutObject, pushBlock, grantLoot, enterGate } from '../systems/Interactables.js';
@@ -47,7 +47,7 @@ import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR } from '
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
-import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox } from '../data/assets.js';
+import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
 import { TERRAIN } from '../data/terrainTiles.js';
 import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE } from '../data/quests/index.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
@@ -212,7 +212,7 @@ export class OverworldScene extends Phaser.Scene {
       // L3 — enter the cottage FROM its building door tile, so stepping back OUT lands at the cottage exterior
       // (not the boot spawn). The door system carved the threshold; stand the return there.
       const d = (this._buildingDoors || []).find((x) => x.to === 'mara_cottage');
-      const ret = d ? { x: d.tx * TILE + TILE / 2, y: (d.ty + 1) * TILE + TILE / 2 } : null;   // the walkable yard tile below the door
+      const ret = d ? { x: d.dcx, y: d.landY } : null;   // the ONE landing rule (right at the door, feet just past the walk-in zone)
       if (ret) { this.player.x = ret.x; this.player.y = ret.y; this.player.body.reset(ret.x, ret.y); }
       this._enterArea('mara_cottage', ret); this._objOn = true;
       // L4 — the cottage door stays shut until you've spoken with Mara (M1 engaged: no longer just 'available').
@@ -447,7 +447,10 @@ export class OverworldScene extends Phaser.Scene {
           const [bcx, bcy] = cidOf(doorWX, doorWY);
           const effState = this.save.getChunkFlag(bcx, bcy, 'door_broken_' + bdoor.to) ? 'broken' : bdoor.state;
           const vis = this._buildDoorVisual(doorWX, doorWY, dw.w * sc, dw.h * sc, effState, feetY + 1, d.doorArt);
-          const builtDoor = { tx: dCol, ty: dRow, dcx, dcy, doorWX, doorWY, doorBottomY, feetY, openW, stepOff: DOOR.DOORSTEP_OFFSET, ...bdoor, state: effState, opening: vis.opening, doorSpr: vis.doorSpr, lockSpr: vis.lockSpr };
+          // LANDING (Van 2026-12-11 "buildings quite far from doors"): you come out with your FEET just past the walk-in
+          // zone (so it can't re-fire) — right at the door, not 1.5 tiles out on the street.
+          const landY = doorBottomY + DOOR.DOORSTEP_OFFSET + DOOR_PX.REACH_OUT + 4 - (CHAR_FOOTPRINT.offY + CHAR_FOOTPRINT.h / 2);
+          const builtDoor = { landY, tx: dCol, ty: dRow, dcx, dcy, doorWX, doorWY, doorBottomY, feetY, openW, stepOff: DOOR.DOORSTEP_OFFSET, ...bdoor, state: effState, opening: vis.opening, doorSpr: vis.doorSpr, lockSpr: vis.lockSpr };
           this._buildingDoors.push(builtDoor);
           // DOOR ENTRY — two consistent affordances, both at the SAME standard reach (INTERACTION_RADIUS, the one
           // talk/interact distance): (1) walk onto the doorway tile facing it (genre walk-in, in _checkDoorWalk);
@@ -456,7 +459,7 @@ export class OverworldScene extends Phaser.Scene {
           if (effState === 'closed' || effState === 'locked') {
             Interaction.register({ x: dcx, y: dcy, prompt: 'Knock', onInteract: () => { if (!this._dlg && !this._areaT) this._openDoorChoice(builtDoor); } });
           } else {
-            Interaction.register({ x: dcx, y: dcy, prompt: bdoor.to ? `Enter${bdoor.owner ? " " + bdoor.owner + "'s" : ''}` : 'Enter', onInteract: () => { if (!this._dlg && !this._areaT) { this._openDoorVisual(builtDoor); this._enterArea(builtDoor.to, { x: dcx, y: dcy }); } } });   // EXIT lands on the doorway tile = DIRECTLY in front of the door (was dcy+TILE = a tile too far out)
+            Interaction.register({ x: dcx, y: dcy, prompt: bdoor.to ? `Enter${bdoor.owner ? " " + bdoor.owner + "'s" : ''}` : 'Enter', onInteract: () => { if (!this._dlg && !this._areaT) { this._openDoorVisual(builtDoor); this._enterArea(builtDoor.to, { x: dcx, y: landY }); } } });   // EXIT lands on the doorway tile = DIRECTLY in front of the door (was dcy+TILE = a tile too far out)
           }
         } else if (isSolid(p.key, p.solid)) {
           rect = this.add.rectangle(ccx, ccy, cw, ch, 0x000000, 0).setVisible(false);
@@ -807,7 +810,7 @@ export class OverworldScene extends Phaser.Scene {
         // in-range build while black, then the fade-in — the cost lands where a door cut is expected, never mid-walk.
         this.player.body.setVelocity(0, 0);
         const cam = this.cameras.main;
-        cam.fadeOut(DOOR.EXIT_FADE_MS, 0, 0, 0);
+        cam.fadeEffect.start(true, DOOR.EXIT_FADE_MS, 0, 0, 0, true);   // FORCE: a plain fadeOut is IGNORED while another fade runs → the completion never fired → exit hung
         cam.once('camerafadeoutcomplete', () => {
           if (ret) { this.player.x = ret.x; this.player.y = ret.y; }
           this._inInterior = false;
@@ -895,7 +898,7 @@ export class OverworldScene extends Phaser.Scene {
       {
         this._doorZone = t.door; this._doorFired = true; this._lastTile = { tx: ptx, ty: pty };
         if (t.action === 'prompt') this._openDoorChoice(t.door);
-        else { this._openDoorVisual(t.door); this._enterArea(t.door.to, { x: t.door.dcx, y: t.door.dcy }); }   // EXIT lands directly in front of the door (the doorway tile), not a tile further out
+        else { this._openDoorVisual(t.door); this._enterArea(t.door.to, { x: t.door.dcx, y: t.door.landY }); }   // EXIT lands directly in front of the door (the doorway tile), not a tile further out
         return;
       }
     }
@@ -1095,6 +1098,21 @@ export class OverworldScene extends Phaser.Scene {
     return false;
   }
 
+  // FRONT-WALL EXIT OPENING — the front wall is cut over the door tile: the outdoor path shows through it, plain
+  // jambs in the wall-cap colour either side, a soft shadow under the lintel and daylight spilling in on the floor.
+  // Real tile art (tile_path), no door slab.
+  _buildExitOpening(o) {
+    const x0 = o.x - TILE / 2, wallY = o.y + TILE / 2, D = DEPTH.FLOOR + 1.2;
+    const push = (g) => { g.setDepth(D); this._regionObjs.push(g); return g; };
+    push(this.add.tileSprite(x0 + 3, wallY, TILE - 6, TILE + 6, 'tile_path').setOrigin(0, 0));
+    const g = push(this.add.graphics());
+    for (let i = 0; i < 5; i++) g.fillStyle(0x000000, 0.34 - i * 0.065).fillRect(x0 + 3, wallY + i * 2, TILE - 6, 2);   // lintel shadow
+    g.fillStyle(0x2b1a10, 1).fillRect(x0, wallY, 4, TILE + 6).fillRect(x0 + TILE - 4, wallY, 4, TILE + 6);          // jambs
+    g.fillStyle(0x6b4a2c, 1).fillRect(x0 + 3, wallY, 1, TILE + 6).fillRect(x0 + TILE - 4, wallY, 1, TILE + 6);
+    const lp = push(this.add.graphics()); lp.setBlendMode(Phaser.BlendModes.ADD);
+    lp.fillStyle(0xffe6b0, 0.12).fillPoints([{ x: x0 + 3, y: wallY }, { x: x0 + TILE - 3, y: wallY }, { x: x0 + TILE + 14, y: wallY - TILE * 1.6 }, { x: x0 - 14, y: wallY - TILE * 1.6 }], true);
+  }
+
   _buildInteractable(o) {
     // DOORS — NEVER a free-standing prop_door on open ground (the "floating doors" bug). The walk-trigger
     // is data-driven (_checkDoorWalk); the VISUAL is: (a) the building's OWN painted door for an overworld
@@ -1103,7 +1121,8 @@ export class OverworldScene extends Phaser.Scene {
     // (it carries spriteDx/Dy from doorWallOffset → render the prop_door inside the wall).
     if (o.via === 'door') {
       const embedded = (o.spriteDx != null || o.spriteDy != null);
-      if (!o.marker && !embedded) return;                       // building entrance → invisible trigger (the building's door is the cue)
+      if (!o.marker && !embedded) return;
+      if (o.opening) { this._buildExitOpening(o); return; }                       // building entrance → invisible trigger (the building's door is the cue)
       const dk = o.marker || o.key, dd = PROPS[dk]; if (!dd) return;
       const dspr = this.add.sprite(o.x + (o.spriteDx || 0), o.y + (o.spriteDy || 0), dk).setOrigin(0.5, 0.5);
       if (o.scale) dspr.setScale(o.scale); if (o.tint != null) dspr.setTint(o.tint);
@@ -2135,7 +2154,7 @@ export class OverworldScene extends Phaser.Scene {
       this._emitNoise(d.dcx, d.dcy + TILE, GUARD_HEARING.FORCE_DOOR_PX * (d.breakStrength || 1), 'forcing a door'); }   // NOISE radiates from the walkable threshold → in-earshot guards come to investigate
     else if (mode === 'key') { if (d.key) this.inv.remove(d.key, 1); this._banner('The key turns; the door swings open.', 1400); }
     this._openDoorVisual(d);                              // the door VISIBLY opens (sprite swaps to the threshold)
-    const ret = { x: d.dcx, y: d.dcy };                  // EXIT lands directly in front of the door (the doorway tile)
+    const ret = { x: d.dcx, y: d.landY != null ? d.landY : d.dcy };                  // EXIT lands directly in front of the door (the doorway tile)
     this.time.delayedCall(DOOR.CHOICE_ENTER_REVEAL_MS, () => this._enterArea(d.to, ret));   // let the OPEN read before walking through
   }
   // ---- REACTIVITY: GUARD CONFRONT + FINE -------------------------------------------------------------

@@ -964,6 +964,18 @@ const tile = (px) => Math.round(px / TILE);
   else ok('gear-paper-doll: the Gear & Stats tab renders the actual player character (forge rig composite) beside the full WORN/HELD loadout + stats');
 }
 
+// 25b5) ROOM PLACEMENT RULES (Van 2026-12-11 "we need standard rules for placement so these don't need fixing
+//   later") — every interior goes through src/data/roomRules.js: wall-backed pieces on the back-wall row, hung items
+//   clear of windows + tall furniture, nothing tall in front of a window, every door on a wall, no door blocked.
+{
+  const { ROOM_SPEC_LIST } = await import('../src/data/worldmap.js');
+  const { roomViolations } = await import('../src/data/roomRules.js');
+  const bad = [];
+  for (const spec of ROOM_SPEC_LIST) for (const v of roomViolations(spec)) bad.push(`${spec.key}: ${v}`);
+  if (bad.length) fail('ROOM PLACEMENT RULES broken:' + bad.map((v) => '\n      ' + v).join(''));
+  else ok(`room-rules: ${ROOM_SPEC_LIST.length} interiors obey the placement rules (wall-backed on the wall, nothing over windows, doors on walls)`);
+}
+
 // 25b6) DOOR TRANSITION SNAP — exiting a building rebuilt ALL in-range regions synchronously (~250ms hitch). The
 //   transition now builds ONLY the landing region (primaryOnly) + pins _lastChunk so the next update frame doesn't
 //   immediately re-load every neighbour; neighbours stream in on the first chunk-cross. (Runtime TIMING is asserted
