@@ -30,27 +30,53 @@ const hedge = (tx, ty, n, vert = false) => Array.from({ length: n }, (_, i) => (
 // variation; night spots sit OUTSIDE buildings (in front), so seek-paths stay clear.
 const sched = (rows) => rows.map(([phase, tx, ty, d]) => ({ phase, tx, ty, do: d || 'idle' }));
 
-// BOUNDARY DEPTH BAND — 3 rows deep per edge with a scale/tint gradient (front big &
-// bright → back small & dark = receding silhouette) + undergrowth bushes; gaps at the
-// road TRAILHEADS (N to the peaks, W toward the marsh). Every prop stays in-bounds.
+// BOUNDARY DEPTH BAND (RELEASE-PLAN-45 step 6: an ORGANIC wood edge, not a planted hedge). The front row stays
+// SOLID + continuous (a tree every 2 tiles, the containment line) but every tree is jittered, sized and species-mixed
+// from a seeded hash; behind it 2-4 irregular back rows recede (smaller + darker); every few trees a CLUMP bulges
+// in toward the village with undergrowth, so the silhouette reads as woodland. Gaps at the road TRAILHEADS
+// (N to the peaks, W toward the marsh). Every prop stays in-bounds (tx 1..50, ty 2..36).
 function depthBand() {
   const out = [];
   const oak = 'prop_tree_oak', pine = 'prop_tree_pine';
-  const GLOOM = 0x6f7d6a, RIDGE = 0x9aa6b0, DEEP = 0x4f5e4a;
-  const T = (key, tx, ty, scale, tint) => out.push({ key, tx, ty, solid: true, scale, tint });
-  const U = (tx, ty, tint) => out.push({ key: 'prop_bush', tx, ty, solid: true, tint });   // solid undergrowth
+  const GLOOM = 0x6f7d6a, RIDGE = 0x9aa6b0, DEEP = 0x4f5e4a, MID = 0x7d8a72;
+  let seed = 0x9e3779b1;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return ((seed >>> 0) % 10000) / 10000; };
+  const clampX = (x) => Math.max(1, Math.min(50, x)), clampY = (y) => Math.max(2, Math.min(36, y));
+  const T = (key, tx, ty, scale, tint) => out.push({ key, tx: clampX(tx), ty: clampY(ty), solid: true, scale, tint, flip: rnd() < 0.5 });
+  const U = (tx, ty, tint) => out.push({ key: 'prop_bush', tx: clampX(tx), ty: clampY(ty), solid: true, tint });   // solid undergrowth
   const nGap = (tx) => tx >= 23 && tx <= 28;   // N trailhead (road to the crossroads/peaks)
   const wGap = (ty) => ty >= 16 && ty <= 20;   // W trailhead (toward the marsh)
-  for (let ty = 3; ty <= 36; ty += 2) {        // WEST (marsh-gloom) + EAST (open wood)
-    if (!wGap(ty)) { T(ty % 4 ? oak : pine, 3, ty, 1.0, GLOOM); T(pine, 2, Math.min(36, ty + 1), 0.8, GLOOM); T(oak, 1, ty, 0.62, DEEP); if (ty % 3 === 0) U(4, ty, GLOOM); }
-    T(ty % 4 ? pine : oak, 48, ty); T(pine, 49, Math.min(36, ty + 1), 0.8); T(oak, 50, ty, 0.62, DEEP); if (ty % 3 === 0) U(47, ty);
-  }
-  for (let tx = 3; tx <= 49; tx += 2) {        // NORTH (foothill ridge) + SOUTH (meadow hedge)
-    if (!nGap(tx)) { T(tx % 4 ? pine : oak, tx, 4, 1.0, RIDGE); T(pine, Math.min(49, tx + 1), 3, 0.8, RIDGE); T(oak, tx, 2, 0.62, DEEP); if (tx % 3 === 0) U(tx, 5, RIDGE); }
-    T(tx % 4 ? oak : pine, tx, 35, 1.0); if (tx % 3 === 0) U(tx, 36); T(oak, Math.min(49, tx + 1), 36, 0.7, DEEP);
-  }
-  // trailhead framing — a couple of trees lean in at the gap shoulders so the road
-  // CURVES into the wood (not a clean rectangular gap)
+  const pick = (pPine) => (rnd() < pPine ? pine : oak);
+  // one edge: `along` positions, `at(i, depth)` → [tx, ty] (depth 0 = front, + = outward), `inward` sign for bulges
+  const edge = (positions, at, inward, frontTint, pPine, bulgeMax) => {
+    for (const a of positions) {
+      const j = () => rnd() * 0.8 - 0.4;
+      // FRONT row: continuous, varied (0.88-1.18 scale)
+      let [x, y] = at(a, 0); T(pick(pPine), x + j(), y + j(), 0.88 + rnd() * 0.3, frontTint);
+      // BACK rows: 2-4 deep, receding (smaller + darker), irregular spacing
+      const depth = 2 + Math.floor(rnd() * 3);
+      for (let d = 1; d <= depth; d++) {
+        if (rnd() < 0.18) continue;   // a ragged back silhouette, not a block
+        [x, y] = at(a + (rnd() - 0.5), d * 0.9); T(pick(pPine + 0.15), x + j(), y + j(), 0.82 - d * 0.08 + rnd() * 0.1, d >= 2 ? DEEP : frontTint);
+      }
+      // CLUMP: every ~3rd position a tree + undergrowth steps IN toward the village (breaks the straight line)
+      if (rnd() < 0.34 && bulgeMax > 0) {
+        const b = 1 + rnd() * bulgeMax;
+        [x, y] = at(a + (rnd() - 0.5), -b); T(pick(pPine * 0.6), x, y, 0.8 + rnd() * 0.25, MID);
+        [x, y] = at(a + (rnd() < 0.5 ? -0.8 : 0.8), -b * 0.6); U(x, y, frontTint);
+      } else if (rnd() < 0.3) { [x, y] = at(a + 0.5, -1); U(x, y, frontTint); }
+    }
+  };
+  const range = (from, to, step) => { const r = []; for (let v = from; v <= to; v += step) r.push(v); return r; };
+  // WEST (marsh-gloom, pine-heavy) — front at tx 3, outward = -x
+  edge(range(3, 36, 2).filter((ty) => !wGap(ty)), (ty, d) => [3 - d, ty], 1, GLOOM, 0.55, 1.4);
+  // EAST (open wood, oak-heavy) — front at tx 48, outward = +x
+  edge(range(3, 36, 2), (ty, d) => [48 + d, ty], -1, undefined, 0.35, 1.4);
+  // NORTH (foothill ridge, pine-heavy) — front at ty 4, outward = -y
+  edge(range(3, 49, 2).filter((tx) => !nGap(tx)), (tx, d) => [tx, 4 - d], 1, RIDGE, 0.65, 1.2);
+  // SOUTH (meadow hedge, oak-heavy, shallow: the farm sits close) — front at ty 35, outward = +y, no inward bulge over the fields
+  edge(range(3, 49, 2), (tx, d) => [tx, 35 + Math.min(d, 1.2)], -1, undefined, 0.25, 0);
+  // trailhead framing — a couple of trees lean in at the gap shoulders so the road CURVES into the wood
   T(pine, 22, 4, 0.9, RIDGE); T(oak, 29, 5, 0.9, RIDGE);   // N trailhead shoulders
   T(pine, 3, 15, 0.9, GLOOM); T(oak, 4, 21, 0.9, GLOOM);   // W trailhead shoulders
   return out;
