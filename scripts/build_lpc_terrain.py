@@ -55,7 +55,7 @@ def crop_trim(img, box):
 
 print('props (final px):')
 oak  = crop_trim(trees, (320, 0, 416, 160))     # tall oak (canopy + trunk)
-pine = crop_trim(trees, (416, 352, 480, 512))   # tall pine
+pine = crop_trim(trees, (418, 352, 508, 512))   # tall pine — the whole tree (the old box ended at x=480 and sliced its right side off)
 bush = crop_trim(plants, (0, 0, 32, 32))        # round leafy bush
 sign = crop_trim(signs, (0, 0, 32, 32))         # wooden sign board
 save(oak,  'tree_oak.png')

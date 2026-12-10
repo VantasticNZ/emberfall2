@@ -793,7 +793,7 @@ export const TANKARD_F1 = interiorRegion({
   room: { floor: 'dark', wall: 'brown', panel: 'dark', windows: [5, 8] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 2, ty: 8, to: 'back', label: 'Leave (back outside)' }, { tx: 11, ty: 2, to: 'tankard_f2', label: 'Upstairs →', stairs: true }],
   furniture: [
-    { tx: 2, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 8, ty: 6, key: 'prop_table', solid: true, scale: 0.7 },
+    { tx: 2, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 8, ty: 6, key: 'prop_table', solid: true, scale: 0.7 },
     // a lived-in common room: the hearth rug, kegs + crockery behind the keeper, a painting between the windows
     { tx: 5, ty: 4, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 }, { tx: 7, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: -16 },
     { tx: 9, ty: 1, key: 'prop_barrel', solid: true }, { tx: 10, ty: 1, key: 'prop_barrel', solid: true }, { tx: 12, ty: 1, key: 'prop_shelf_dishes', solid: true },
@@ -982,7 +982,7 @@ export const MIREFEN_HUT = interiorRegion({
   key: 'mirefen_hut', otx: 490, oty: 560, W: 11, H: 9, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 7 },
   doors: [{ tx: 5, ty: 7, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 8, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 8, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 2, ty: 6, key: 'prop_bush', solid: false, scale: 0.6, tint: 0x6b7560 },
   ],
@@ -1034,7 +1034,7 @@ export const FENWICK_HOME = interiorRegion({
   key: 'fenwick_home', otx: 512, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 6 },
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
   ],
   npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Fenwick child', speed: 0, expression: 'happy', parts: MARSH_FOLK[3] }],
@@ -1113,7 +1113,7 @@ export const GH_HOME1 = interiorRegion({
   room: { floor: 'mid', wall: 'tan', panel: 'dark', windows: [4] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 3, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
     { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: 6 },
@@ -1126,7 +1126,7 @@ export const GH_HOME2 = interiorRegion({
   room: { floor: 'light', wall: 'cream', panel: 'dark', windows: [5] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 3, ty: 5, key: 'prop_rug_teal', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
     { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: 6 },
@@ -1144,7 +1144,7 @@ export const HOUSE_GENERIC = interiorRegion({   // v1 — cosy cottage
   key: 'house_generic', otx: 600, oty: 615, W: 10, H: 8, floor: 'stone', mapColor: 0x4e4636, groundTint: 0x6a5e4c, spawn: { tx: 5, ty: 6 },
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
   ],
   chests: [{ tx: 8, ty: 5, id: 'house_generic_chest', gold: 10, private: true }],
@@ -1162,7 +1162,7 @@ export const HOUSE_V3 = interiorRegion({   // v3 — humble / storeroom
   key: 'house_v3', otx: 612, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x504636, groundTint: 0x73654c, spawn: { tx: 5, ty: 6 },
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 2, ty: 5, key: 'prop_crate', solid: true }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 }, { tx: 7, ty: 5, key: 'prop_barrel', solid: true },
   ],
   chests: [{ tx: 4, ty: 1, id: 'house_v3_chest', gold: 9, private: true }],
@@ -1180,7 +1180,7 @@ export const HOUSE_V5 = interiorRegion({   // v5 — tidy / hearth-front
   key: 'house_v5', otx: 588, oty: 560, W: 10, H: 8, floor: 'stone', mapColor: 0x524a3a, groundTint: 0x70654e, spawn: { tx: 5, ty: 6 },
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 7, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 4, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 7, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 4, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 2, ty: 2, key: 'prop_cabinet', solid: true, scale: 0.85 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.6 },
   ],
   chests: [{ tx: 1, ty: 5, id: 'house_v5_chest', gold: 10, private: true }],
@@ -1264,7 +1264,7 @@ export const MARA_COTTAGE = interiorRegion({
     // back wall: the child's bed in the corner, the dresser, Mara's hearth, a tall clock + the pot rack by the hearth
     { tx: 1, ty: 2, key: 'prop_bed', solid: true, scale: 0.78, dx: 4 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },
-    { tx: 8, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.62 },
+    { tx: 8, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 9, ty: 1, key: 'prop_clock_tall', solid: true, scale: 0.9 },
     { tx: 6, ty: 1, key: 'prop_painting_falls', flat: true, dy: -40 },
     // the living middle: a rug under the table + chairs, bread on the board, the spinning wheel by the light

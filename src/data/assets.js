@@ -187,7 +187,7 @@ export const TILES = {
 export const PROPS = {
   prop_tree_oak:  { src: 'art/terrain/tree_oak.png',  width: 94, height: 125,
                     footprint: { w: 16, h: 8, offX: 0, offY: 58 } },
-  prop_tree_pine: { src: 'art/terrain/tree_pine.png', width: 60, height: 136,
+  prop_tree_pine: { src: 'art/terrain/tree_pine.png', width: 85, height: 136,
                     footprint: { w: 12, h: 8, offX: 0, offY: 64 } },
   prop_bush:      { src: 'art/terrain/bush.png', width: 32, height: 32,
                     footprint: { w: 22, h: 12, offX: 0, offY: 8 } },   // enables SOLID bushes (channel movement); non-solid placements stay passable
@@ -238,11 +238,11 @@ export const PROPS = {
   prop_bed:       { src: 'art/furniture/bed.png',       width: 46, height: 69, footprint: null }, // a single bed (homes / tavern upstairs)
   prop_table:     { src: 'art/furniture/table.png',     width: 96, height: 64,  footprint: null }, // a wooden table/bench (homes / shop counter / forge bench)
   prop_dresser:   { src: 'art/furniture/dresser.png',   width: 62, height: 40,  footprint: null }, // a dresser (homes)
-  prop_fireplace: { src: 'art/furniture/fireplace.png', width: 64, height: 96,  footprint: null }, // a hearth (homes / tavern)
+  prop_fireplace: { src: 'art/furniture/fireplace.png', width: 72, height: 70,  footprint: null }, // a hearth (homes / tavern)
   prop_cabinet:   { src: 'art/furniture/cabinet.png',   width: 32, height: 67,  footprint: null }, // a wardrobe/cabinet (home variety)
-  prop_crate:     { src: 'art/furniture/crate.png',     width: 31, height: 40,  footprint: null }, // a storage crate (shop/storeroom)
+  prop_crate:     { src: 'art/furniture/crate.png',     width: 24, height: 32,  footprint: null }, // a storage crate (shop/storeroom)
   prop_stool:     { src: 'art/furniture/stool.png',     width: 24, height: 32,  footprint: null }, // a bar stool (tavern)
-  prop_bench:     { src: 'art/furniture/bench.png',     width: 56, height: 28,  footprint: null }, // a padded bench (chapel pews)
+  prop_bench:     { src: 'art/furniture/bench.png',     width: 57, height: 22,  footprint: null }, // a padded bench (chapel pews)
   prop_shelf:     { src: 'art/furniture/shelf.png',     width: 32, height: 96,  footprint: null }, // a stocked shelf (shop)
   // HOMELY DECOR (ElizaWy LPC Objects, OGA-BY 3.0; scripts/build_decor_kit.py) — rugs/paintings place flat:true.
   prop_rug_rose: { src: 'art/furniture/decor_rug_rose.png', width: 160, height: 64, footprint: null }, // rose vine rug (floor, flat)
@@ -282,8 +282,8 @@ export const PROPS = {
   prop_bellows: { src: 'art/furniture/decor_bellows.png', width: 43, height: 20, footprint: null }, // bellows
 
   // CEMETERY markers (LPC Grave Markers Rework, bluecarrot16 — CC-BY-SA 3.0 / GPL 3.0) — the Lost Cemetery.
-  prop_grave_headstone: { src: 'art/furniture/grave_headstone.png', width: 32, height: 40, footprint: null }, // a rounded headstone
-  prop_grave_cross:     { src: 'art/furniture/grave_cross.png',     width: 32, height: 54, footprint: null }, // a stone cross
+  prop_grave_headstone: { src: 'art/furniture/grave_headstone.png', width: 31, height: 32, footprint: null }, // a rounded headstone
+  prop_grave_cross:     { src: 'art/furniture/grave_cross.png',     width: 24, height: 32, footprint: null }, // a stone cross
   prop_grave_woodcross: { src: 'art/furniture/grave_woodcross.png', width: 32, height: 50, footprint: null }, // a wooden cross on a mound
   prop_grave_open:      { src: 'art/furniture/grave_open.png',      width: 64, height: 96, footprint: null }, // a freshly-dug open grave
   prop_grave_large:     { src: 'art/furniture/grave_large.png',     width: 96, height: 96, footprint: null }, // a large ornate headstone (the founder's grave)
@@ -345,6 +345,9 @@ export function solidBox(key, d) {
       const bandH = Math.max(24, Math.min(oH, Math.round(oW * 0.5)));
       return baseAnchoredBand(bandH);
     }
+    if (oH > oW * 1.2 && oH > 40) {                         // TALL prop (well, scarecrow, clock, cabinet): in the 3/4
+      return baseAnchoredBand(Math.max(16, Math.round(oW * 0.6)));   // view its GROUND footprint is a base band — you can't
+    }                                                       // stand on its base, but can pass behind its roof/top
     return { w: oW, h: oH,                                  // COMPACT: FULL opaque silhouette
              offX: Math.round(cx), offY: Math.round((ob.y0 + ob.y1 + 1) / 2 - H / 2) };
   }
