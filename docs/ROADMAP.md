@@ -134,9 +134,9 @@ the two flagged inside it (combat dodge-roll visual; Spire boss art).
 |---|---|---|---|
 | **Lighthouse building** | Saltbreak (ST3, the point) | omitted; Holden in-town stand-in | commission/fetch a top-down lighthouse, or accept omitted |
 | **Boss sprites** (Drowned Guardian · Keep Sentinel · Tideward · Feverheart · **Warden**) | the named region/finale bosses | grant-at-entrance / generic monster stand-in | commission LPC humanoid bosses (the Warden gates the M19 finale feel) |
-| **Dodge-ROLL animation** | combat-feel (0.1) | logic works (i-frames+burst); visual = procedural squash | commission/fetch an LPC ground-roll per layer, or accept the squash |
+| ~~**Dodge-ROLL animation**~~ | combat-feel (0.1) | **DONE 2026-12-11**: a live-composite tumble (works for every outfit/weapon) | Van eye-judges the feel |
 | **Carry-pose style-match** | M2 hen carry | frames acquired (`asset-library/2d/lpc-carry`), not integrated | match/recolour to the ElizaWy rig + child variant (needs Van's eye) |
-| **Fat body** (Fazy) | the Fazy NPC | `muscular` stopgap (reads bigger, not fat) | commission an LPC fat body (~15 anim sheets), or accept the stopgap |
+| ~~**Fat body**~~ (Bazy) | the Bazy NPC | **DONE 2026-12-11**: `scripts/build_fat_body.py` derives a heavy build per frame | — |
 | **Proper child art** (kids) | the GH kids | scaled-down adults | fetch/commission ElizaWy child layers + a `child` variant |
 | **Music beds** | every region (0.2) | licence-UNVERIFIED placeholders | free-fetch licence-clean beds + ledger (mostly MAY), commission only if needed |
 
