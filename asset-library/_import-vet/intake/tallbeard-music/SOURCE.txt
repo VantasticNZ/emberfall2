@@ -1,0 +1,8 @@
+Music Loop Bundle — Abstraction (Ben Burnes / Tallbeard Studios).
+Source: https://tallbeard.itch.io/music-loop-bundle  (free download; zips: troubadeck, pre2023, 2026-q2, 2026-q3, song-browser)
+Downloaded 2026-12-11 with Van's OK. Licence: CC0 (see _LICENSE.txt). The "do not endorse NFT/AI use" line is a
+non-endorsement, not a licence term. Credit optional: "Abstraction" + link.
+The zips + extracted audio are NOT in git (size). picked/ holds the loops scripts/build_music.py reads:
+  Week 35 - Reverence ENDLESS.ogg, Patreon Challenge 01.ogg, Ludum Dare 32 05.ogg, Ludum Dare 38 07.ogg,
+  Week 26 - Seaside CORAL REEF.ogg  (+ spare alternates). Re-download the zips to rebuild.
+Troubadeck (54 acoustic loops, same arrangement, different chords) is a pool of spares for town/home variety.

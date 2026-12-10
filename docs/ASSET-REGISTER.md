@@ -11,7 +11,7 @@ verified or replaced before any public release.
 
 **Rule:** any pack with an anti-AI / no-generative-AI clause is banned (Mana Seed is the precedent).
 
-## 1. Packs (35)
+## 1. Packs (37)
 
 | Status | Pack | Type | Maker(s) | Licence | Credit required | Source | Where | Support the maker |
 |---|---|---|---|---|---|---|---|---|
@@ -31,7 +31,9 @@ verified or replaced before any public release.
 | IN GAME | Peasant Theme | audio: music | nihilocrat | CC0 | no (courtesy) | [link](https://opengameart.org) | `public/audio/music` | [support](https://opengameart.org/users/nihilocrat) |
 | IN GAME | Cave Theme | audio: music | Brandon Morris (Brandon75689) | CC0 | no (courtesy) | [link](https://opengameart.org) | `public/audio/music` | [support](https://opengameart.org/users/brandon75689) |
 | IN GAME | High Quality 16-bit Music ("Spirits Forest") | audio: music | HydroGene | Royalty-free, any use (readme) | no (courtesy) | [link](https://hydrogene.itch.io/high-quality-16-bit-music) | `public/audio/music/marsh.mp3` | [support](https://hydrogene.itch.io) |
-| UNVERIFIED | 8 music beds from Downloads (cemetery, dungeon, sacral, ember, coast, town, home, tavern) | audio: music | UNKNOWN | UNKNOWN | ? | ? | `public/audio/music/mus_*` | — |
+| IN GAME | Music Loop Bundle (Abstraction) | audio: music loops | Ben Burnes (Abstraction / Tallbeard Studios) | CC0 | optional | [link](https://tallbeard.itch.io/music-loop-bundle) | `public/audio/music/mus_sacral, cemetery, dungeon, ember, coast (scripts/build_music.py); spares in _import-vet/intake/tallbeard-music` | [support](https://patreon.com/ben_burnes) |
+| IN GAME | Medieval loops (The Bard's Tale, The Old Tower Inn, Minstrel Dance) | audio: music loops | RandomMind | CC0 | optional | [link](https://opengameart.org/users/randommind) | `public/audio/music/mus_home, tavern, town` | [support](https://opengameart.org/users/randommind) |
+| UNVERIFIED | 8 replaced music beds from Downloads (old cemetery/dungeon/sacral/ember/coast/town/home/tavern) | audio: music | UNKNOWN | UNKNOWN | ? | ? | `asset-library/_UNLICENSED-PENDING/music-replaced-2026-12 (not shipped)` | — |
 | VETTED | [LPC] Blacksmith Workshop | art: buildings | bluecarrot16 | OGA-BY 3.0, CC-BY 3.0+, GPL 2.0+ | yes | [link](http://opengameart.org/content/lpc-blacksmith) | `asset-library/2d/buildings/lpc-blacksmith` | [support](https://opengameart.org/users/bluecarrot16) |
 | VETTED | [LPC] Colonial Buildings | art: buildings | bluecarrot16, Sharm, TheraHedwig, Guido Bos | CC-BY-SA 3.0 / GPL 3.0 | yes | [link](https://opengameart.org/content/lpc-colonial-buildings) | `asset-library/2d/buildings/lpc-colonial` | [support](https://opengameart.org/users/bluecarrot16) |
 | VETTED | [LPC] Desert Ruins | art: buildings/ruins | bluecarrot16 (commissioned by Pierre Vigier) | OGA-BY 3.0+, CC-BY 3.0+, GPL 2.0+ | yes | [link](http://opengameart.org/content/lpc-desert-ruins) | `asset-library/2d/buildings/lpc-desert-ruins` | [support](https://opengameart.org/users/bluecarrot16) |
@@ -48,7 +50,7 @@ verified or replaced before any public release.
 | MASTER | Universal LPC Spritesheet (full, 13,787 files with per-file authors) | art: characters/clothing/weapons | 100+ LPC artists — per-file in C:/GameAssets/lpc-full/CREDITS.csv | OGA-BY / CC-BY-SA / GPL (per file) | yes | [link](https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator) | `C:/GameAssets/lpc-full` | — |
 | MASTER | LPC env haul (terrains, monsters, magic, eliza) | art: environment | see C:/GameAssets/_INDEX/lpc-env.md | CC-BY-SA / OGA-BY / GPL | yes | [link](https://opengameart.org) | `C:/GameAssets/lpc-env` | — |
 
-## 2. Makers to thank / support (33, from CREDITS.md)
+## 2. Makers to thank / support (35, from CREDITS.md)
 
 | Maker | Support / profile | Handle checked |
 |---|---|---|
@@ -78,10 +80,12 @@ verified or replaced before any public release.
 | Spring Spring | <https://opengameart.org/users/spring-spring> | NO — verify |
 | nihilocrat | — | yes |
 | Brandon Morris — "Brandon75689" / "Haeldb" | — | yes |
+| RandomMind | — | yes |
+| Abstraction (Ben Burnes / Tallbeard Studios) | — | yes |
 | sanderfrenken | — | yes |
 | Kenney | — | yes |
 | Roots (Tyler Olsen) | — | yes |
-| Tallbeard Studios | — | yes |
+| Not Jam | <https://not-jam.itch.io/not-jam-music-pack> | yes |
 | Eliza Wyatt (ElizaWy) | <https://www.patreon.com/DeathsDarling> | yes |
 | Kenney | <https://kenney.nl/donate> | yes |
 | OpenGameArt creators | — | yes |
@@ -101,7 +105,9 @@ verified or replaced before any public release.
 | lpc-farm-animals | 15 | NONE — check source page |
 | lpc-victorian-buildings | 11 | CREDITS-victorian.txt, ._CREDITS-victorian.txt |
 | LPC_cavern_ruins | 6 | credits.txt, credits.txt~ |
+| oga-medieval-music | 3 | NONE — check source page |
 | statues-fountains-0.6 | 24 | LICENSE-CC-BY-3.0.txt, LICENSE-CC-BY-SA-3.0.txt, LICENSE-CC0.txt, LICENSE-GPL-3.0.txt, README.txt |
+| tallbeard-music | 85 | _LICENSE.txt, _README.txt, _LICENSE.txt, _README.txt |
 
 ## 4. Shared library `D:\GameAssetLibrary` (other projects; rolled up by maker)
 

@@ -60,4 +60,4 @@ SFX levels. Claude lists what it noticed; Van plays and rules.
 | Village props | done, first pass | well, scarecrow, hay, woodpile, wheelbarrow, chopping block, trough; farm cleared of trees |
 | Village interior density/paths | open | to follow the level-layout skill |
 | M1 to M6 flow polish, audio, credits screen | open | RELEASE-PLAN-45 steps 6-9 |
-| Music licences (8 beds) | **blocker at SHIP=true** | verify warns; replace or confirm before public release |
+| Music licences (8 beds) | done | replaced with CC0 loops (RandomMind, Abstraction), levelled + seam-crossfaded by scripts/build_music.py; `SHIP=true npm run verify` passes. Mood fit needs Van's ears |

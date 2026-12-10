@@ -75,6 +75,11 @@
 - **Brandon Morris — "Brandon75689" / "Haeldb"** — "Cave Theme" (`cave themeb4.ogg`) — the Sundered
   Peaks stark/cold bed. **CC0 + OGA-BY 3.0** (dual-licensed; used here under **CC0**).
   <https://opengameart.org/content/cave-theme> · <https://opengameart.org/users/brandon75689>
+- **RandomMind** — "The Bard's Tale" (homes), "The Old Tower Inn" (tavern), "Minstrel Dance" (towns). **CC0**.
+  <https://opengameart.org/users/randommind> (credits appreciated; supports on Patreon)
+- **Abstraction (Ben Burnes / Tallbeard Studios)** — Music Loop Bundle: "Reverence" (chapel/spire), "Patreon
+  Challenge 01" (cemetery), "Ludum Dare 32 05" (dungeon), "Ludum Dare 38 07" (Emberwood), "Seaside" (coast). **CC0**.
+  <https://tallbeard.itch.io/music-loop-bundle> · <https://abstractionmusic.com/> (support: patreon.com/ben_burnes)
 
 ## LEGACY (in repo, NOT shipped on the map — kept for history)
 - **sanderfrenken** — Universal-LPC-Spritesheet generator (`public/art/lpc/`, superseded by ElizaWy).
@@ -87,9 +92,7 @@
   (`asset-library/2d/buildings/allacrost-stone/`). **CC-BY-SA 3.0**.
   <https://opengameart.org/content/stone-home-exterior-tileset>. ⚑ **C4-REJECTED** for use beside
   the flat ElizaWy hero (style clash); staged only. (Will need its own credit IF ever shipped.)
-- **Tallbeard Studios** / **Not Jam** — CC0 music loop bundles, **pending Van's download** (itch.io,
-  gated). <https://tallbeard.itch.io/music-loop-bundle> · <https://not-jam.itch.io/not-jam-music-pack>.
-  (To be credited here once a track ships.)
+- **Not Jam** — CC0 music pack, not downloaded. <https://not-jam.itch.io/not-jam-music-pack>.
 
 ---
 

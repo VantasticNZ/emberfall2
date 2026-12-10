@@ -15,3 +15,9 @@ public/art/lpc/weapon_longsword.png
 
 # screenshot tour output (regenerate with npm run tour)
 scripts/runtime/_tour/
+# large music sources (rebuild with scripts/build_music.py after re-downloading; see each SOURCE.txt)
+asset-library/_import-vet/intake/tallbeard-music/*.zip
+asset-library/_import-vet/intake/tallbeard-music/troubadeck/
+asset-library/_import-vet/intake/tallbeard-music/browser/
+asset-library/_import-vet/intake/tallbeard-music/picked/
+asset-library/_import-vet/intake/oga-medieval-music/*.wav
