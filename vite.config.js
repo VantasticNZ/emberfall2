@@ -14,18 +14,22 @@ function buildStamp() {
     } catch { /* not a git checkout — leave defaults */ }
     return { hash, time };
   };
+  let isServe = true;
   return {
     name: 'emberfall-build-stamp',
+    // The window.__BUILD__ stamp ships in every build (main.js uses it to detect stale clients), but the visible
+    // green label is dev-server only — a release build (vite build) shows no dev text.
+    configResolved(c) { isServe = c.command === 'serve'; },
     transformIndexHtml() {
       const { hash, time } = read();
       const label = `build ${hash}${time ? ' · ' + time.replace('_', ' ') : ''}`;
-      return [
+      const tags = [
         { tag: 'script', children: `window.__BUILD__=${JSON.stringify({ hash, time })};`, injectTo: 'head' },
         {
           tag: 'div',
           attrs: {
             id: 'build-stamp',
-            style: 'position:fixed;left:5px;bottom:4px;z-index:99999;font:10px/1.4 monospace;'
+            style: 'position:fixed;right:5px;bottom:4px;z-index:99999;font:10px/1.4 monospace;'
               + 'color:#8fe39a;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:3px;'
               + 'pointer-events:none;letter-spacing:.3px;user-select:none;',
           },
@@ -33,6 +37,7 @@ function buildStamp() {
           injectTo: 'body',
         },
       ];
+      return isServe ? tags : tags.slice(0, 1);
     },
   };
 }

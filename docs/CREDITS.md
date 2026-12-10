@@ -56,6 +56,10 @@
 - **bagzie** — LPC bat (extended). **CC-BY-SA 3.0 / GPL 3.0**. <https://opengameart.org/users/bagzie> *(verify handle)*
 - **bluecarrot16** — monster integration (see above).
 
+## UI — HUD + dialogue frames
+*(public/art/ui/)*
+- **Kenney** (kenney.nl) — "UI Pack - Pixel Adventure" panel + ring frames. **CC0**. **⭐ Support: <https://kenney.nl/donate>**
+
 ## AUDIO — SFX + ambient
 *(public/audio/ · public/audio/ui/ · public/audio/ambient/)*
 - **Kenney** (kenney.nl) — combat SFX (swing/hit/charge), UI/feedback SFX (Interface Sounds). **CC0**.
