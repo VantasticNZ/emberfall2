@@ -7,7 +7,7 @@ export const PLACE_NAMES = {
   tankard_f1: 'The Tankard',
   tankard_f2: 'The Tankard — Upstairs',
   gh_store: 'General Store',
-  gh_forge: "Bram's Forge",
+  gh_forge: 'The Forge',
   gh_home1: 'A Cottage',
   gh_home2: 'A Cottage',
   house_generic: 'The Manor',

@@ -1080,7 +1080,8 @@ export class OverworldScene extends Phaser.Scene {
     push(this.add.tileSprite(ox + TILE, oy + TILE, (W - 2) * TILE, (H - 2) * TILE, `int_floor_${rm.floor || 'mid'}`).setOrigin(0, 0));
     // back wall face: plaster from (oy - ROOM_WALL_PX + 8) down to oy + TILE, wainscot along its foot
     const wallTop = oy - ROOM_WALL_PX + 8, wallH = TILE + ROOM_WALL_PX - 8;
-    push(this.add.tileSprite(ox + TILE, wallTop, (W - 2) * TILE, wallH, `int_wall_${rm.wall || 'tan'}`).setOrigin(0, 0));
+    const wallFace = push(this.add.tileSprite(ox + TILE, wallTop, (W - 2) * TILE, wallH, `int_wall_${rm.wall || 'tan'}`).setOrigin(0, 0));
+    if (rm.wallTint != null) wallFace.setTint(rm.wallTint);   // e.g. the forge's soot-darkened plaster
     if (rm.panel) push(this.add.tileSprite(ox + TILE, oy + TILE - 30, (W - 2) * TILE, 30, `int_panel_${rm.panel}`).setOrigin(0, 0));
     const g = push(this.add.graphics());
     // windows on the back wall + a warm light pool on the floor beneath each

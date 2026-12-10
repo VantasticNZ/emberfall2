@@ -262,6 +262,15 @@ export const PROPS = {
   prop_candle: { src: 'art/furniture/decor_candle.png', width: 10, height: 20, footprint: null }, // candlestick
   prop_pot_rack: { src: 'art/furniture/decor_pot_rack.png', width: 32, height: 27, footprint: null }, // hanging pots and pans (wall, flat)
   prop_bread_board: { src: 'art/furniture/decor_bread_board.png', width: 28, height: 12, footprint: null }, // bread board
+  prop_shelf_dishes: { src: 'art/furniture/decor_shelf_dishes.png', width: 32, height: 69, footprint: null }, // tall shelf stocked with crockery
+  prop_shelf_goods: { src: 'art/furniture/decor_shelf_goods.png', width: 32, height: 69, footprint: null }, // tall shelf stocked with goods + books
+  prop_basket_cloth: { src: 'art/furniture/decor_basket_cloth.png', width: 32, height: 38, footprint: null }, // basket of rolled cloth
+  prop_bread_loaf: { src: 'art/furniture/decor_bread_loaf.png', width: 22, height: 20, footprint: null }, // loaf of bread
+  prop_box_open: { src: 'art/furniture/decor_box_open.png', width: 28, height: 22, footprint: null }, // open goods box
+  prop_forge_lit: { src: 'art/furniture/decor_forge_lit.png', width: 128, height: 116, footprint: null }, // lit round smithing hearth (Bram's forge)
+  prop_smith_bench: { src: 'art/furniture/decor_smith_bench.png', width: 61, height: 64, footprint: null }, // smith workbench with hammers + tongs
+  prop_grindstone: { src: 'art/furniture/decor_grindstone.png', width: 32, height: 30, footprint: null }, // grindstone
+  prop_bellows: { src: 'art/furniture/decor_bellows.png', width: 43, height: 20, footprint: null }, // bellows
 
   // CEMETERY markers (LPC Grave Markers Rework, bluecarrot16 — CC-BY-SA 3.0 / GPL 3.0) — the Lost Cemetery.
   prop_grave_headstone: { src: 'art/furniture/grave_headstone.png', width: 32, height: 40, footprint: null }, // a rounded headstone

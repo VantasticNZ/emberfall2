@@ -28,6 +28,15 @@ CROPS = {
     'vase_flowers':  ('Small Items/Flowers.png', (128, 64, 160, 96), 'potted leafy plant (floor)'),
     'candle':        ('Small Items/Lighting, Table.png', (128, 0, 160, 32), 'candlestick'),
     'pot_rack':      ('Small Items/Kitchen Clutter A.png', (160, 32, 192, 64), 'hanging pots and pans (wall, flat)'),
+    'forge_lit':     ('Furniture/Smithing/Forge A.png', (256, 128, 384, 256), "lit round smithing hearth (Bram's forge)"),
+    'smith_bench':   ('Furniture/Smithing/Workbench, Smith.png', (64, 0, 128, 64), 'smith workbench with hammers + tongs'),
+    'grindstone':    ('Furniture/Smithing/Grindstone.png', (0, 32, 32, 64), 'grindstone'),
+    'bellows':       ('Furniture/Smithing/Bellows.png', (0, 64, 64, 96), 'bellows'),
+    'shelf_dishes':  ('Furniture/Cabinet.png', (32, 96, 64, 176), 'tall shelf stocked with crockery'),
+    'shelf_goods':   ('Furniture/Cabinet.png', (64, 96, 96, 176), 'tall shelf stocked with goods + books'),
+    'basket_cloth':  ('Small Items/Fabric/Fabric Baskets.png', (0, 16, 32, 64), 'basket of rolled cloth'),
+    'bread_loaf':    ('Small Items/Food/Bread A.png', (64, 0, 96, 32), 'loaf of bread'),
+    'box_open':      ('Small Items/Boxes.png', (32, 0, 64, 32), 'open goods box'),
     'bread_board':   ('Small Items/Kitchen Clutter A.png', (0, 64, 32, 96), 'bread board'),
 }
 

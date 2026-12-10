@@ -50,6 +50,8 @@ export const IX_CLASS = {
   prop_vase_flowers: { solid: true }, prop_candle: { solid: false }, prop_bread_board: { solid: false },
   prop_rug_rose: { solid: false }, prop_rug_teal: { solid: false },
   prop_painting_falls: { solid: false }, prop_painting_hills: { solid: false }, prop_pot_rack: { solid: false },
+  prop_forge_lit: { solid: true }, prop_smith_bench: { solid: true }, prop_grindstone: { solid: true }, prop_bellows: { solid: false },
+  prop_shelf_dishes: { solid: true }, prop_shelf_goods: { solid: true }, prop_basket_cloth: { solid: true }, prop_bread_loaf: { solid: false }, prop_box_open: { solid: false },
   // cemetery markers (solid scenery)
   prop_grave_headstone: { solid: true }, prop_grave_cross: { solid: true }, prop_grave_woodcross: { solid: true },
   prop_grave_open: { solid: true }, prop_grave_large: { solid: true },

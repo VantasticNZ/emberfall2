@@ -790,9 +790,14 @@ const KEEP_SMITH = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_g
 // The Copper Tankard — floor 1 (front room) + floor 2 (rooms upstairs). And a 2-floor test dungeon.
 export const TANKARD_F1 = interiorRegion({
   key: 'tankard_f1', otx: 520, oty: 520, W: 14, H: 10, floor: 'dirt', mapColor: 0x6b4a2e, spawn: { tx: 3, ty: 8 },
+  room: { floor: 'dark', wall: 'brown', panel: 'dark', windows: [5, 8] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 2, ty: 8, to: 'back', label: 'Leave (back outside)' }, { tx: 11, ty: 2, to: 'tankard_f2', label: 'Upstairs →', stairs: true }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 8, ty: 6, key: 'prop_table', solid: true, scale: 0.7 },
+    { tx: 2, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 8, ty: 6, key: 'prop_table', solid: true, scale: 0.7 },
+    // a lived-in common room: the hearth rug, kegs + crockery behind the keeper, a painting between the windows
+    { tx: 5, ty: 4, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 }, { tx: 7, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: -16 },
+    { tx: 9, ty: 1, key: 'prop_barrel', solid: true }, { tx: 10, ty: 1, key: 'prop_barrel', solid: true }, { tx: 12, ty: 1, key: 'prop_shelf_dishes', solid: true },
+    { tx: 7, ty: 6, key: 'prop_chair_side', solid: true }, { tx: 1, ty: 4, key: 'prop_plant_fern', solid: true, dx: 4 },
     { tx: 11, ty: 5, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 12, ty: 7, key: 'prop_barrel', solid: true }, { tx: 4, ty: 5, key: 'prop_stool', solid: true }, { tx: 6, ty: 5, key: 'prop_stool', solid: true },
   ],
   npcs: [{ tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: KEEP_OLD, greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
@@ -800,6 +805,7 @@ export const TANKARD_F1 = interiorRegion({
 });
 export const TANKARD_F2 = interiorRegion({
   key: 'tankard_f2', otx: 590, oty: 520, W: 14, H: 10, floor: 'dirt', mapColor: 0x7a5638, spawn: { tx: 11, ty: 2 },
+  room: { floor: 'mid', wall: 'tan', panel: 'dark', windows: [4, 7] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 10, ty: 2, to: 'back', label: 'Downstairs ↓', stairs: true }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 5, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 8, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 },
@@ -1054,21 +1060,32 @@ export const WORLD_LAYOUT = [CITY_SALTBREAK, TOWN_STONEREACH, TOWN_MIREFEN, VILL
 // at the spawn, furniture wall-hugging so the body walks the room (navGates-validated, interiors.test).
 export const GH_FORGE = interiorRegion({
   key: 'gh_forge', otx: 440, oty: 615, W: 12, H: 9, floor: 'dirt', mapColor: 0x4a3a2e, spawn: { tx: 6, ty: 7 },
+  room: { floor: 'dark', wall: 'slate', windows: [6], cap: 0x1c1a1e, capHi: 0x4a4650, wallTint: 0x9a96a6 },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 6, ty: 7, to: 'back', label: 'Leave the forge' }],
   furniture: [
-    { tx: 2, ty: 1, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 9, ty: 2, key: 'prop_shelf', solid: true, scale: 0.7 }, { tx: 4, ty: 3, key: 'prop_anvil', solid: true, scale: 1.3 },
+    // the working heart: a LIT hearth against the back wall with its bellows, the anvil in front of it
+    { tx: 3, ty: 1, key: 'prop_forge_lit', solid: true, scale: 0.6 }, { tx: 5, ty: 1, key: 'prop_bellows', dx: -6, dy: -2 },
+    { tx: 4, ty: 3, key: 'prop_anvil', solid: true, scale: 1.3 }, { tx: 2, ty: 3, key: 'prop_grindstone', solid: true },
+    // the trade wall: the smith's bench of tools + the stocked shelf
+    { tx: 8, ty: 1, key: 'prop_smith_bench', solid: true, scale: 0.8 }, { tx: 10, ty: 1, key: 'prop_shelf', solid: true, scale: 0.7 },
     { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },
-    { tx: 8, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
+    { tx: 10, ty: 3, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
   ],
   npcs: [{ tx: 6, ty: 2, facing: 'down', name: 'Smith', speed: 0, expression: 'neutral', parts: KEEP_SMITH, shop: 'hodge_forge', greeting: ['The smith wipes soot from his hands. "Steel is honest work. What do you need?"'] }],
   chests: [{ tx: 9, ty: 5, id: 'gh_forge_chest', gold: 25 }],
 });
 export const GH_STORE = interiorRegion({
   key: 'gh_store', otx: 470, oty: 615, W: 12, H: 9, floor: 'dirt', mapColor: 0x5a4a32, spawn: { tx: 6, ty: 7 },
+  room: { floor: 'light', wall: 'cream', panel: 'dark', windows: [5, 7] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 6, ty: 7, to: 'back', label: 'Leave the store' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_shelf', solid: true, scale: 0.7 }, { tx: 3, ty: 2, key: 'prop_shelf', solid: true, scale: 0.7 }, { tx: 9, ty: 2, key: 'prop_shelf', solid: true, scale: 0.7 },
-    { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.8 }, { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_crate', solid: true },
+    // the back wall is all STOCK: crockery + goods shelves either side of the windows
+    { tx: 1, ty: 1, key: 'prop_shelf_dishes', solid: true, dx: 4 }, { tx: 2, ty: 1, key: 'prop_shelf_goods', solid: true, dx: 4 },
+    { tx: 3, ty: 1, key: 'prop_shelf_dishes', solid: true, dx: 4 }, { tx: 9, ty: 1, key: 'prop_shelf_goods', solid: true },
+    { tx: 10, ty: 1, key: 'prop_shelf_dishes', solid: true },
+    // the counter with goods on it (the keeper stands behind it)
+    { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.8 }, { tx: 4, ty: 4, key: 'prop_bread_loaf', dx: 10, dy: -22 },
+    { tx: 6, ty: 4, key: 'prop_box_open', dx: 0, dy: -22 }, { tx: 2, ty: 3, key: 'prop_basket_cloth', solid: true }, { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_crate', solid: true },
     { tx: 8, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },   // stock: sacks/goods so Pem's store reads stocked, not bare
   ],
   npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Shopkeeper', speed: 0, expression: 'happy', parts: KEEP_OLD, shop: 'pem_store', greeting: ['"Mind the shelves — coin first, then the goods."'] }],
@@ -1076,31 +1093,43 @@ export const GH_STORE = interiorRegion({
 });
 export const GH_CHAPEL = interiorRegion({
   key: 'gh_chapel', otx: 500, oty: 615, W: 11, H: 12, floor: 'dirt', mapColor: 0x4a4658, spawn: { tx: 5, ty: 10 },
+  room: { floor: 'pale', wall: 'cream', panel: 'cream', windows: [2, 8], cap: 0x2a2630, capHi: 0x5c5668 },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 5, ty: 10, to: 'back', label: 'Leave the chapel' }],
   furniture: [
     { tx: 5, ty: 2, key: 'prop_altar', solid: true },
-    { tx: 2, ty: 5, key: 'prop_bench', solid: true, scale: 0.9 }, { tx: 7, ty: 5, key: 'prop_bench', solid: true, scale: 0.9 },
-    { tx: 2, ty: 7, key: 'prop_bench', solid: true, scale: 0.9 }, { tx: 7, ty: 7, key: 'prop_bench', solid: true, scale: 0.9 },
+    // the sanctuary: candles flank the shrine, potted trees in the corners (a kept, quiet place)
+    { tx: 3, ty: 2, key: 'prop_end_table', solid: true }, { tx: 3, ty: 2, key: 'prop_candle', dy: -16 },
+    { tx: 7, ty: 2, key: 'prop_end_table', solid: true }, { tx: 7, ty: 2, key: 'prop_candle', dy: -16 },
+    { tx: 1, ty: 1, key: 'prop_plant_tree', solid: true, dx: 4 }, { tx: 9, ty: 1, key: 'prop_plant_tree', solid: true, dx: -4 },
+    // pews, stained to dark wood (the padded-bench art tinted so the rows read as one timber, not cushions)
+    { tx: 2, ty: 5, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 }, { tx: 7, ty: 5, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 },
+    { tx: 2, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 }, { tx: 7, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 },
   ],
   npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Chaplain', speed: 0, expression: 'sad', parts: KEEP_OLD, greeting: ['The chaplain bows. "Light keep you. Sit, if your heart is heavy."'] }],
   chests: [{ tx: 9, ty: 9, id: 'gh_chapel_chest', gold: 15 }],
 });
 export const GH_HOME1 = interiorRegion({
   key: 'gh_home1', otx: 530, oty: 615, W: 10, H: 8, floor: 'dirt', mapColor: 0x5a4636, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'mid', wall: 'tan', panel: 'dark', windows: [4] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
+    { tx: 3, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
+    { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: 6 },
   ],
   npcs: [{ tx: 4, ty: 3, facing: 'down', name: 'Resident', speed: 0, expression: 'neutral', parts: KEEP_FEM, greeting: ['"Oh — a visitor. Mind the mess."'] }],
   chests: [{ tx: 8, ty: 5, id: 'gh_home1_chest', gold: 18 }],
 });
 export const GH_HOME2 = interiorRegion({
   key: 'gh_home2', otx: 560, oty: 615, W: 10, H: 8, floor: 'dirt', mapColor: 0x4e4a38, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'light', wall: 'cream', panel: 'dark', windows: [5] },   // built room (RELEASE-PLAN-45)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.6 },
+    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.6 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
+    { tx: 3, ty: 5, key: 'prop_rug_teal', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
+    { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: 6 },
   ],
   chests: [{ tx: 8, ty: 5, id: 'gh_home2_chest', gold: 16 }],
 });
