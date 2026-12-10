@@ -33,7 +33,7 @@ import { placeName } from '../data/placeNames.js';   // player-facing place name
 import { ITEM_ICONS } from './BootScene.js';   // item ids with an eliza-objects icon (buy/sell + inventory pictures)
 const ITEM_ICON_SET = new Set(ITEM_ICONS);
 const itemIconKey = (id) => (ITEM_ICON_SET.has(id) ? `icon_${id}` : null);   // texture key or null (name fallback)
-import { buildingDoorTrigger } from '../systems/doorTrigger.js';
+import { buildingDoorTrigger, doorTriggerAt } from '../systems/doorTrigger.js';
 import { stageAt, travelProgress } from '../systems/repairPacing.js';
 import { stepObjective, objectiveSatisfied, objectiveArrowTarget } from '../systems/questObjective.js';
 import { searchContainer, cutObject, pushBlock, grantLoot, enterGate } from '../systems/Interactables.js';
@@ -153,7 +153,18 @@ export class OverworldScene extends Phaser.Scene {
     // resolution is the whole mechanism (conservative). The group's membership updates as regions stream.
     this.npcSolids = this.physics.add.group();
     this.physics.add.collider(this.player, this.npcSolids);
-    this.physics.add.collider(this.npcSolids, this.npcSolids);
+    // NPC↔NPC: both bodies are non-pushable (so the player can't shove them), and Arcade never separates two
+    // non-pushables — they stacked (Van 2026-12-11 "npcs stand over each other"). A SOFT separation instead:
+    // each overlapping pair is eased apart along the shallower axis, half each. NPCs also collide with the
+    // static solids (walls, furniture, buildings) — before, they walked straight through them.
+    this.physics.add.overlap(this.npcSolids, this.npcSolids, (a, b) => {
+      if (a === b) return; const A = a.body, B = b.body;
+      const ox = Math.min(A.right, B.right) - Math.max(A.left, B.left), oy = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+      if (ox <= 0 || oy <= 0) return;
+      if (ox < oy) { const d = (A.center.x < B.center.x ? -1 : 1) * Math.min(ox / 2 + 0.5, 2); a.x += d; b.x -= d; }
+      else { const d = (A.center.y < B.center.y ? -1 : 1) * Math.min(oy / 2 + 0.5, 2); a.y += d; b.y -= d; }
+    });
+    this.physics.add.collider(this.npcSolids, this.solids);
     this.combat = new EnemyController(this, { solids: this.solids, onPlayerHit: (dmg, info) => this._onPlayerHit(dmg, info), onPlayerRecoil: (dmg) => this._onPlayerRecoil(dmg) });
     this._buildCombatUI();
     this._blockArcG = this.add.graphics().setDepth(DEPTH.OVERLAY);
@@ -282,12 +293,92 @@ export class OverworldScene extends Phaser.Scene {
     Interaction.reset();
     this.npcLife = new NpcLife(this);
     for (const R of list) this._buildRegion(R);
+    this.region = regionAt(this.player.x, this.player.y);
+    this._unembedNpcs();
     this.npcLife.setPhase(this.tod.phase());
     // one day-phase in real ms (4 phases per day) — the joiner works the door for this long (or until a phase
     // change, if the day cycle is running). A forced door is mended across a day-phase, not a fixed 5s timer.
     this._phaseMs = (DAY_LENGTH / RATE / 4) * 1000;
     if (!this._todWired) { this._todWired = true; this.tod.onPhaseChange((p) => { this.npcLife.setPhase(p); this._repairOnPhaseChange(); }); }
     this.region = regionAt(this.player.x, this.player.y);
+  }
+
+  // NPC WALK GRID (errands — NpcLife._startErrand): a 16px grid over the primary region, a cell blocked when an
+  // NPC's feet box there would overlap a static solid. BFS paths (4-way), compressed to every 3rd cell. `spots` =
+  // the places villagers walk to: every building doorstep + the well / fountain / notice board fronts.
+  _npcNavGrid() {
+    const R = this.region; if (!R || R.interior || !R.bounds) return null;
+    const G = 16, ox = R.bounds.x, oy = R.bounds.y, cols = Math.ceil(R.bounds.w / G), rows = Math.ceil(R.bounds.h / G);
+    const rects = this.solids.getChildren().map((o) => o.body).filter(Boolean).map((b) => [b.left, b.top, b.right, b.bottom]);
+    const blocked = new Uint8Array(cols * rows);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x = ox + c * G + G / 2, y = oy + r * G + G / 2, l = x - 9, rt = x + 9, t = y - 6, b = y + 6;
+      for (const q of rects) if (l < q[2] && rt > q[0] && t < q[3] && b > q[1]) { blocked[r * cols + c] = 1; break; }
+    }
+    const cell = (x, y) => [Math.floor((x - ox) / G), Math.floor((y - oy) / G)];
+    const free = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && !blocked[r * cols + c];
+    const nearestFree = (c, r) => { if (free(c, r)) return [c, r]; for (let d = 1; d <= 3; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) if (free(c + i, r + j)) return [c + i, r + j]; return null; };
+    const path = (x0, y0, x1, y1) => {
+      const s = nearestFree(...cell(x0, y0)), g = nearestFree(...cell(x1, y1)); if (!s || !g) return null;
+      const prev = new Int32Array(cols * rows).fill(-2), q = [s[1] * cols + s[0]]; prev[q[0]] = -1; const gk = g[1] * cols + g[0];
+      for (let h = 0; h < q.length && prev[gk] === -2; h++) {
+        const k = q[h], c = k % cols, r = (k / cols) | 0;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nc = c + dc, nr = r + dr; if (!free(nc, nr)) continue; const nk = nr * cols + nc; if (prev[nk] !== -2) continue; prev[nk] = k; q.push(nk); }
+      }
+      if (prev[gk] === -2) return null;
+      const out = []; for (let k = gk; k >= 0; k = prev[k]) out.push({ x: ox + (k % cols) * G + G / 2, y: oy + ((k / cols) | 0) * G + G / 2 });
+      out.reverse(); return out.filter((_, i) => i % 3 === 2 || i === out.length - 1);
+    };
+    const spots = (this._buildingDoors || []).map((d) => ({ x: d.dcx, y: d.dcy + 20 }));
+    for (const p of (R.props || [])) if (/fountain|v_well|notice|board/.test(p.key) && p.x != null) spots.push({ x: p.x, y: p.y + 56 });
+    // nearest free point to (x,y) in FEET space → returned in the same space (callers pass/receive feet).
+    const nearestPoint = (x, y) => { const c = nearestFree(...cell(x, y)); return c ? { x: ox + c[0] * G + G / 2, y: oy + c[1] * G + G / 2 } : null; };
+    return { path, spots, nearestPoint, isFree: (x, y) => free(...cell(x, y)) };
+  }
+
+  // PLACEMENT RULE — an NPC never stands inside a solid (Van 2026-12-11). Any NPC whose feet box overlaps a
+  // static solid after a region build is moved to the nearest free cell (NpcLife applies the same rule to
+  // every schedule post it walks to). Interiors are skipped (rooms are hand-placed + gate-checked).
+  _unembedNpcs() {
+    const nav = this._npcNavGrid(); if (!nav) return;
+    const rs = this.solids.getChildren().map((o) => o.body).filter(Boolean);
+    for (const n of this.npcSolids.getChildren()) {
+      const b = n.body; if (!rs.some((q) => b.left < q.right - 1 && b.right > q.left + 1 && b.top < q.bottom - 1 && b.bottom > q.top + 1)) continue;
+      const p = nav.nearestPoint(b.center.x, b.center.y); if (!p) continue;
+      n.body.reset(n.x + (p.x - b.center.x), n.y + (p.y - b.center.y));
+    }
+  }
+
+  // CHORE PUFFS for NpcLife work beats — one shared emitter per chore, a 2px generated speck (FX, not art).
+  _choreFx(act) {
+    if (!this.textures.exists('fx_speck')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2); g.generateTexture('fx_speck', 2, 2); g.destroy(); }
+    this._choreEmitters ||= {};
+    if (this._choreEmitters[act]) return this._choreEmitters[act];
+    const tint = act === 'hammer' ? [0xffd27a, 0xff9a3c, 0xfff2c0] : act === 'chop' ? [0x8a5a32, 0xb07a48, 0xd8b07a] : [0x6b4a2e, 0x86603c, 0x4e3520];
+    const e = this.add.particles(0, 0, 'fx_speck', {
+      emitting: false, lifespan: act === 'hammer' ? 260 : 420, speed: { min: 30, max: act === 'hammer' ? 90 : 60 },
+      angle: { min: 200, max: 340 }, gravityY: 260, scale: { start: 1, end: 0.4 }, tint, alpha: { start: 1, end: 0 },
+    });
+    this._choreEmitters[act] = e; return e;
+  }
+
+  // GREYBOX DRESSING (Van 2026-12-11 "very blank area off to right") — an unbuilt route region is corridors cut
+  // into a SOLID fill of invisible per-tile walls, drawn as bare grass. Until its art pass, fill those walls with
+  // a seeded, dense WOODLAND (visual only — the walls are already solid) so the walls read as forest and the
+  // corridors as paths. Cleared 1 tile back from every corridor so trees never overhang a walkable tile.
+  _dressGreybox(R) {
+    const w = R.nav.walkable, W = R.widthTiles, H = R.heightTiles, ox = R.origin.x, oy = R.origin.y;
+    let a = 0; for (const ch of R.key) a = (a * 31 + ch.charCodeAt(0)) | 0;
+    const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const nearWalk = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (w[ty + j] && w[ty + j][tx + i]) return true; return false; };
+    for (let ty = 1; ty < H; ty += 2) for (let tx = (ty >> 1) % 2; tx < W; tx += 2) {
+      if (nearWalk(tx, ty) || nearWalk(tx, ty + 1)) continue;
+      const r = rnd(), key = r < 0.42 ? 'prop_tree_pine' : r < 0.84 ? 'prop_tree_oak' : 'prop_bush';
+      const x = ox + tx * TILE + TILE / 2 + (rnd() - 0.5) * 22, y = oy + (ty + 1) * TILE + (rnd() - 0.5) * 14;
+      const spr = this.add.sprite(x, y, key).setOrigin(0.5, 0.85).setScale(key === 'prop_bush' ? 1 : 0.85 + rnd() * 0.3).setFlipX(rnd() < 0.5);
+      if (key !== 'prop_bush') spr.setTint(0xffffff - Math.floor(rnd() * 3) * 0x0a0a0a);
+      DepthSort.trackProp(spr, solidBox(key, PROPS[key])); this._regionObjs.push(spr);
+    }
   }
 
   // build ONE region's content into the SHARED state (objs / npcLife / combat).
@@ -297,6 +388,7 @@ export class OverworldScene extends Phaser.Scene {
     if (R.cliffWalls) this._buildRegionCliffs(R);   // continuous cliff faces (QUALITY-SPEC C1)
     this._buildRegionWater(R);
     this._buildRegionDecals(R);
+    if (R.greybox && R.nav) this._dressGreybox(R);
     // CHANNEL COLLIDERS — invisible static tile-rects (decoupled from prop footprints so
     // walls have no vertical seams the hero slips through). Used by the WEST_BELT route.
     for (const c of (R.colliders || [])) {
@@ -341,18 +433,21 @@ export class OverworldScene extends Phaser.Scene {
           const dCol = Math.round((doorWX - TILE / 2) / TILE), dRow = Math.floor(stepY / TILE);   // dRow = the tile CONTAINING the doorstep (trigger + seal)
           const bandL = ccx - cw / 2, bandR = ccx + cw / 2;
           const mkSolid = (x0, x1) => { if (x1 - x0 < 4) return; const r = this.add.rectangle((x0 + x1) / 2, ccy, x1 - x0, ch, 0x000000, 0).setVisible(false); this.physics.add.existing(r, true); this.solids.add(r); this._regionObjs.push(r); };
-          mkSolid(bandL, dCol * TILE); mkSolid((dCol + 1) * TILE, bandR);   // tile-aligned solids flanking the door column
+          // the walkable gap is CENTRED ON THE PAINTED DOOR (was tile-snapped: up to half a tile off the art, so you
+          // hit an invisible wall at the painted opening — Van 2026-12-11 "door triggers off"). Never narrower than 24px.
+          const openW = Math.max(24, dw.w * sc), gapL = doorWX - openW / 2, gapR = doorWX + openW / 2;
+          mkSolid(bandL, gapL); mkSolid(gapR, bandR);
           // SEAL the door column ABOVE the doorway tile — the column was open the FULL building height, so you
           // walked straight UP THROUGH the building and out the back (the entry-latency bug). Now only the
           // doorway tile (dRow) is walkable: you step ONTO it (trigger fires) but can't cross the footprint.
-          { const sealTop = ccy - ch / 2, sealBot = dRow * TILE; if (sealBot - sealTop > 4) { const sr = this.add.rectangle(dCol * TILE + TILE / 2, (sealTop + sealBot) / 2, TILE, sealBot - sealTop, 0x000000, 0).setVisible(false); this.physics.add.existing(sr, true); this.solids.add(sr); this._regionObjs.push(sr); } }
-          const dcx = dCol * TILE + TILE / 2, dcy = stepY;   // dcx = door column centre; dcy = the EXACT doorstep (door-art-derived, identical step for every building)
+          { const sealTop = ccy - ch / 2, sealBot = doorBottomY - 6; if (sealBot - sealTop > 4) { const sr = this.add.rectangle(doorWX, (sealTop + sealBot) / 2, openW, sealBot - sealTop, 0x000000, 0).setVisible(false); this.physics.add.existing(sr, true); this.solids.add(sr); this._regionObjs.push(sr); } }
+          const dcx = doorWX, dcy = stepY;   // land centred on the PAINTED door   // dcx = door column centre; dcy = the EXACT doorstep (door-art-derived, identical step for every building)
           // THE MIX + BROKEN persistence: open/none → dark threshold only (always-open); closed/locked → a
           // door sprite (the building's `doorArt`); a door BROKEN earlier (saved) stays broken on re-entry.
           const [bcx, bcy] = cidOf(doorWX, doorWY);
           const effState = this.save.getChunkFlag(bcx, bcy, 'door_broken_' + bdoor.to) ? 'broken' : bdoor.state;
           const vis = this._buildDoorVisual(doorWX, doorWY, dw.w * sc, dw.h * sc, effState, feetY + 1, d.doorArt);
-          const builtDoor = { tx: dCol, ty: dRow, dcx, dcy, doorWX, doorWY, doorBottomY, feetY, ...bdoor, state: effState, opening: vis.opening, doorSpr: vis.doorSpr, lockSpr: vis.lockSpr };
+          const builtDoor = { tx: dCol, ty: dRow, dcx, dcy, doorWX, doorWY, doorBottomY, feetY, openW, stepOff: DOOR.DOORSTEP_OFFSET, ...bdoor, state: effState, opening: vis.opening, doorSpr: vis.doorSpr, lockSpr: vis.lockSpr };
           this._buildingDoors.push(builtDoor);
           // DOOR ENTRY — two consistent affordances, both at the SAME standard reach (INTERACTION_RADIUS, the one
           // talk/interact distance): (1) walk onto the doorway tile facing it (genre walk-in, in _checkDoorWalk);
@@ -704,9 +799,23 @@ export class OverworldScene extends Phaser.Scene {
     if (to === '__gendungeon' || to === '__gencave') { to = this._generateAndInject(to === '__gencave' ? 'cave' : 'dungeon'); if (!to) { this._areaT = false; return; } }
     if (to === 'back') {
       const ret = (this._areaStack || []).pop();
-      if (ret) { this.player.x = ret.x; this.player.y = ret.y; this._inInterior = !!ret.interior; }
-      else this._inInterior = false;
       this._sfx('sfx_door_close', 0.5);                              // the door shuts behind you (WS3)
+      if (!(ret && ret.interior)) {
+        // STEPPING OUT TO THE OVERWORLD (Van 2026-12-11 "weird lag getting in and out of doors sometimes"): the old
+        // snappy swap built ONLY the landing region, so the neighbours were torn down + rebuilt in ONE frame on your
+        // first chunk-cross outside = a 140-450ms freeze a step after the door. Now: a short fade to black, the FULL
+        // in-range build while black, then the fade-in — the cost lands where a door cut is expected, never mid-walk.
+        this.player.body.setVelocity(0, 0);
+        const cam = this.cameras.main;
+        cam.fadeOut(DOOR.EXIT_FADE_MS, 0, 0, 0);
+        cam.once('camerafadeoutcomplete', () => {
+          if (ret) { this.player.x = ret.x; this.player.y = ret.y; }
+          this._inInterior = false;
+          this._finishAreaSwap(true);
+        });
+        return;
+      }
+      this.player.x = ret.x; this.player.y = ret.y; this._inInterior = true;
     } else {
       const R = REGIONS.find((r) => r.key === to && r.interior);
       if (!R || !R.spawn) { this._areaT = false; return; }
@@ -725,9 +834,15 @@ export class OverworldScene extends Phaser.Scene {
         this.player.x += dx * TILE; this.player.y += dy * TILE;
       }
     }
+    this._finishAreaSwap(false);
+  }
+
+  // the swap proper (shared by every door direction). fullBuild = build EVERY in-range region now (the exit-to-
+  // overworld path, done under the black fade) instead of only the landing region (interiors: isolated anyway).
+  _finishAreaSwap(fullBuild) {
     this.player.body.reset(this.player.x, this.player.y);
     this._lastTile = { tx: Math.floor(this.player.x / TILE), ty: Math.floor(this.player.y / TILE) };  // WALK-THROUGH: spawn ON the door tile → don't re-fire until the player steps OFF then back ON
-    this._unloadAllRegions(); this._maybeToggleRegion(true, true); this._restream(true);   // primaryOnly: build only the landing region for a SNAPPY swap (neighbours stream in on the first chunk-cross)
+    this._unloadAllRegions(); this._maybeToggleRegion(true, !fullBuild); this._restream(true);   // primaryOnly: build only the landing region for a SNAPPY swap (neighbours stream in on the first chunk-cross)
     { const [cx, cy] = cidOf(this.player.x, this.player.y); this._lastChunk = `${cx},${cy}`; }   // pin the chunk so the next update frame doesn't immediately re-load ALL neighbours (which would undo the snappy swap)
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this._setInteriorView(this._inInterior);
@@ -771,10 +886,14 @@ export class OverworldScene extends Phaser.Scene {
     // arrival that then faces the door still enters (the item-3 facing gate used to consume here, which
     // stranded the player on a threshold they could no longer enter = the all-buildings regression). Walking
     // PAST (facing along the wall while crossing) stays 'wait' the whole time → never fires.
-    if (!this._doorFired) {
-      const t = buildingDoorTrigger(this._buildingDoors, ptx, pty, this.player.facing, T);
-      if (t.action === 'enter' || t.action === 'prompt') {
-        this._doorFired = true; this._lastTile = { tx: ptx, ty: pty };
+    // PIXEL-PRECISE walk-in: the player's FEET against the PAINTED doorway (doorTriggerAt). Fires once per entry
+    // into a door's zone (rising edge); leaving the zone re-arms it.
+    const pb = this.player.body;
+    const t = doorTriggerAt(this._buildingDoors, pb ? pb.center.x : this.player.x, pb ? pb.bottom : this.player.y, this.player.facing);
+    if (t.action === 'none') this._doorZone = null;
+    if (t.door && this._doorZone !== t.door && (t.action === 'enter' || t.action === 'prompt')) {
+      {
+        this._doorZone = t.door; this._doorFired = true; this._lastTile = { tx: ptx, ty: pty };
         if (t.action === 'prompt') this._openDoorChoice(t.door);
         else { this._openDoorVisual(t.door); this._enterArea(t.door.to, { x: t.door.dcx, y: t.door.dcy }); }   // EXIT lands directly in front of the door (the doorway tile), not a tile further out
         return;
@@ -2519,8 +2638,19 @@ export class OverworldScene extends Phaser.Scene {
     // an un-loaded region's footprint keeps belt scatter so the border isn't bare grass.
     const r = regionAt(ox + CHUNK_PX / 2, oy + CHUNK_PX / 2);
     const overRegion = r && (this._activeRegions || []).includes(r);   // suppress under ANY loaded region (both near a border)
+    // GREYBOX regions (unbuilt routes: Coast/Emberwood…) have NO art — their non-path tiles are invisible solid
+    // walls on bare grass (Van 2026-12-11 "very blank area off to the right"). Keep the belt woodland there and
+    // clear it only off the walkable corridors (+1 tile), so the walls read as forest and the paths as paths.
+    const grey = overRegion && r.greybox && r.nav ? r : null;
+    const keep = (x, y) => {
+      if (!overRegion) return true; if (!grey) return false;
+      const tx = Math.floor((x - grey.origin.x) / TILE), ty = Math.floor((y - grey.origin.y) / TILE), w = grey.nav.walkable;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (w[ty + j] && w[ty + j][tx + i]) return false;
+      return true;
+    };
     let pi = 0;
-    if (!overRegion) for (const p of data.props) {
+    for (const p of data.props) {
+      if (!keep(p.x, p.y)) continue;
       let spr = c.props[pi++]; if (!spr) { spr = this.add.sprite(0, 0, p.key).setOrigin(0.5, 0.85); c.props.push(spr); }
       const d = PROPS[p.key] || {};
       spr.setTexture(p.key).setPosition(p.x, p.y).setScale(p.scale || 1).setFlipX(!!p.flip).setVisible(true).setActive(true);
@@ -2529,7 +2659,8 @@ export class OverworldScene extends Phaser.Scene {
     for (; pi < c.props.length; pi++) { c.props[pi].setVisible(false).setActive(false); DepthSort.untrack(c.props[pi]); }
     // belt DECALS — FLOOR-pinned ground dressing (flowers/tufts), never occlude actors
     let di = 0;
-    if (!overRegion) for (const dc of (data.decals || [])) {
+    for (const dc of (data.decals || [])) {
+      if (!keep(dc.x, dc.y)) continue;
       let img = c.decals[di++]; if (!img) { img = this.add.image(0, 0, dc.key).setOrigin(0.5, 1).setDepth(DEPTH.FLOOR + 2); c.decals.push(img); }
       img.setTexture(dc.key).setPosition(dc.x, dc.y).setVisible(true).setActive(true);
     }

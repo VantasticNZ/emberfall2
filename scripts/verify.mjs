@@ -334,7 +334,8 @@ const tile = (px) => Math.round(px / TILE);
   // its OPAQUE PIXELS (OPAQUE_BOUNDS), not the PNG frame. HORIZONTAL = the opaque silhouette WIDTH
   // (matches the visible left/right edges) for EVERY solid; the collider sits INSIDE the silhouette
   // (no padding overhang = no invisible wall) with its BOTTOM at the visible base. VERTICAL by class:
-  // compact (rocks) cover the FULL height; buildings use a BASE GROUND BAND (walk behind the roof);
+  // compact (rocks) cover the FULL height; TALL props (well/scarecrow/fountain: taller than 1.2x their width)
+  // and buildings use a BASE GROUND BAND (walk behind the top);
   // trees a narrow trunk band. A frame-padding collider, or a full-height-front building, FAILS here.
   const T = 3; // px tolerance
   const BUILDING = /forge|house|paneled|structure|hall|keep|cottage|tower|manor/;
@@ -363,7 +364,11 @@ const tile = (px) => Math.round(px / TILE);
     if (!/tree/.test(p.key) && (Math.abs(cL - oL) > T || Math.abs(cR - oR) > T))
       offenders.push(`'${p.key}' collider width ≠ opaque silhouette (L/R Δ>${T}px) — would clip the sides`);
     // (4) VERTICAL: compact = full height; building = base band (NOT full-height front, so you walk behind)
-    if (!/tree/.test(p.key) && !BUILDING.test(p.key)) {
+    const oHt = oB - oT, oWd = oR - oL, TALL = oHt > oWd * 1.2 && oHt > 40;   // tall prop (well/scarecrow/fountain): base band, walk behind its top
+    if (!/tree/.test(p.key) && !BUILDING.test(p.key) && TALL) {
+      if (cT < oT + 4) offenders.push(`tall '${p.key}' collider is full-height — should be a BASE BAND (you walk behind its top, never stand on its base)`);
+      if (b.h < 16) offenders.push(`tall '${p.key}' base band ${b.h}px too thin (tunnel risk)`);
+    } else if (!/tree/.test(p.key) && !BUILDING.test(p.key)) {
       if (Math.abs(cT - oT) > T) offenders.push(`compact '${p.key}' collider top ${cT|0} ≠ opaque top ${oT} — should be solid full-height`);
     } else if (BUILDING.test(p.key)) {
       if (cT < oT + 4) offenders.push(`building '${p.key}' collider is full-height (top ${cT|0} ≈ opaque top ${oT}) — should be a BASE BAND so you walk behind the roof`);
@@ -967,7 +972,11 @@ const tile = (px) => Math.round(px / TILE);
   const offenders = [];
   const ow = readFileSync(join(ROOT, 'src/scenes/OverworldScene.js'), 'utf8');
   if (!/_maybeToggleRegion\(immediate = false, primaryOnly = false\)/.test(ow)) offenders.push('_maybeToggleRegion lost its primaryOnly param');
-  if (!/_maybeToggleRegion\(true, true\)/.test(ow)) offenders.push('_enterArea no longer uses the primaryOnly snappy-swap (would rebuild ALL neighbours synchronously)');
+  // 2026-12-11: the landing-only swap just DEFERRED the rebuild to the first step outside (a 140-450ms freeze
+  // mid-walk = Van's "weird lag at doors"). Stepping OUT to the overworld now fades to black and does the FULL
+  // in-range build while black; interiors keep the landing-only swap. Guard both halves.
+  if (!/_maybeToggleRegion\(true, !fullBuild\)/.test(ow)) offenders.push('_finishAreaSwap no longer chooses landing-only vs full build');
+  if (!/camerafadeoutcomplete[\s\S]{0,200}_finishAreaSwap\(true\)/.test(ow)) offenders.push('exit-to-overworld no longer does the full region build UNDER the fade (the freeze moves back to mid-walk)');
   if (!/this\._lastChunk = `\$\{cx\},\$\{cy\}`/.test(ow)) offenders.push('_enterArea does not pin _lastChunk after a transition (the next update frame would re-load all neighbours, undoing the snap)');
   if (offenders.length) fail('DOOR-TRANSITION snap broken:' + offenders.map((v) => '\n      ' + v).join(''));
   else ok('door-transition-snap: a building exit builds only the landing region (primaryOnly) + pins the chunk — neighbours stream on approach, no ~250ms full-overworld rebuild hitch');

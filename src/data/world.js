@@ -98,7 +98,7 @@ export const WORLD = {
       // the MAIN ROAD (packed brown dirt) — curves N→plaza and S→farm
       { set: 'road', rects: [[24, 5, 3, 7], [20, 18, 5, 4], [22, 22, 5, 4], [24, 26, 5, 5], [22, 30, 7, 3]] },
       // LANES (light tan dirt) — to the homes district (E), the smithy (W), the farm
-      { set: 'dirt', rects: [[27, 20, 7, 2], [33, 22, 9, 2], [40, 24, 7, 2], [12, 17, 7, 2], [8, 20, 5, 4], [14, 31, 7, 2]] },
+      { set: 'dirt', rects: [[27, 20, 7, 2], [33, 22, 9, 2], [40, 24, 7, 2], [12, 17, 7, 2], [8, 20, 5, 4], [12, 31, 10, 2]] },
       // a worn DESIRE-PATH (a 1-wide shortcut plaza→homes lane)
       { set: 'dirt', rects: [[29, 15, 1, 6]] },
       // FARM fields — SOIL (autotiled into the grass), fenced below
@@ -171,7 +171,7 @@ export const WORLD = {
     { key: 'prop_v_well', tx: 38, ty: 19, solid: true },                                                      // the homes' well (the fountain is the plaza's)
     { key: 'prop_v_woodpile', tx: 14, ty: 27, solid: true }, { key: 'prop_v_chop_block', tx: 15, ty: 28, solid: true },   // the smithy's fuel
     { key: 'prop_v_scarecrow', tx: 12, ty: 34, solid: true },                                                 // the field's keeper
-    { key: 'prop_v_hay_round', tx: 19, ty: 31, solid: true }, { key: 'prop_v_hay_pile', tx: 20, ty: 32, solid: true },
+    { key: 'prop_v_hay_round', tx: 17, ty: 29, solid: true }, { key: 'prop_v_hay_pile', tx: 19, ty: 29.4, solid: true },   // beside the farm lane, NOT on it (they sealed the homestead's only path — Van 2026-12-11)
     { key: 'prop_v_wheelbarrow', tx: 18, ty: 33, solid: true },
     { key: 'prop_v_trough_hay', tx: 9, ty: 28, solid: true },                                                 // feed by Henrietta's pen
 

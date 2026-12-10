@@ -62,6 +62,7 @@ export const DOOR = Object.freeze({
   // 16px ≈ half a tile, the gap the cottage already had + reads right; CHAR_FOOTPRINT.offY (26) below that keeps
   // the avatar's feet past the building feet-line so it renders IN FRONT of the wall, not behind it.
   DOORSTEP_OFFSET: 16,           // [PLAY-JUDGED] px below the painted door bottom where the avatar stands
+  EXIT_FADE_MS: 120,             // [TUNE] fade-to-black on stepping OUT to the overworld; the full region build happens while black
 });
 
 // COMBAT tuning (Stage 2a — the first fight). One place to tune feel; the scene
@@ -134,6 +135,9 @@ export const NPC_LIFE = Object.freeze({
   IDLE_GLANCE_MAX_S: 9.5,
   SWING_MIN_S: 2.0,      // [TUNE] a work chore (hammer/chop/till) replays its swing this..max apart
   SWING_MAX_S: 3.6,
+  WORK_BREAK_MIN_S: 4.0,  // [TUNE] after a burst of work beats a worker straightens up + looks about this..max
+  WORK_BREAK_MAX_S: 10.0,
+  ERRAND_CHANCE: 0.55,     // [TUNE] × the NPC's own errand bias (0.25-0.65) = chance a wander becomes a pathed errand
   // MOTION BUDGET (a plaza that reads ALIVE-but-CALM, not a field of statues nor a swarm):
   WANDER_RADIUS_PX: 72,  // a free (idle) NPC takes short PURPOSEFUL hops within this of its post
   WANDER_PAUSE_MIN_S: 2.6,// after a hop it pauses (idles) for [min,max]s before the next — staggered per NPC (raised: calmer)

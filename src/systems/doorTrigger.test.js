@@ -58,3 +58,22 @@ for (const o of orient) {
 }
 
 console.log('buildingDoorTrigger: open enters, closed/locked prompt, walk-past waits, off-axis recovers, all 4 orientations ✓');
+
+// ── doorTriggerAt: PIXEL-PRECISE walk-in against the painted opening (Van 2026-12-11) ──
+import { doorTriggerAt, DOOR_PX } from './doorTrigger.js';
+{
+  // painted door: centre x 330 (deliberately OFF the 32px grid), opening 28 wide, bottom edge at y 300, doorstep 16 below
+  const pd = (state) => ({ doorWX: 330, doorWY: 276, doorBottomY: 300, openW: 28, stepOff: 16, state });
+  const at = (x, y, f = 'up', s = 'open') => doorTriggerAt([pd(s)], x, y, f).action;
+  assert.equal(at(330, 310), 'enter', 'feet on the doorstep, centred on the PAINTED door, facing up → enter');
+  assert.equal(at(330 - 14, 305), 'enter', 'feet at the left edge of the opening → enter');
+  assert.equal(at(330 + 14, 305), 'enter', 'feet at the right edge of the opening → enter');
+  assert.equal(at(330 - 20, 305), 'none', 'feet beside the opening (on the wall) → none (no off-axis entry)');
+  assert.equal(at(330, 300 + 16 + DOOR_PX.REACH_OUT + 2), 'none', 'a step too far out → not yet (no early trigger)');
+  assert.equal(at(330, 300 + 16 + DOOR_PX.REACH_OUT - 1), 'enter', 'just reaching the doorstep → enter (no late trigger)');
+  assert.equal(at(330, 310, 'right'), 'wait', 'walking past along the wall → wait, never enter');
+  assert.equal(at(330, 310, 'up', 'closed'), 'prompt', 'closed door → knock/try prompt');
+  // the OLD tile trigger would have matched a feet point a whole tile lower and half a tile to the side:
+  assert.equal(at(330 + 16, 300 + 40), 'none', 'the old 2-tile grid zone no longer fires from a tile out and half a tile off');
+  console.log('doorTriggerAt: fires on the painted doorstep only — no early, late or sideways entry ✓');
+}

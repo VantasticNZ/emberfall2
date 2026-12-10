@@ -57,6 +57,8 @@ export class NpcLife {
       // TIME-based cadence (item 5): each NPC re-rolls its own next glance/swing, so they never alias into unison.
       nextGlance: rng() * NPC_LIFE.IDLE_GLANCE_MAX_S,         // staggered first glance
       nextSwing: rng() * NPC_LIFE.SWING_MAX_S,                // staggered first work-swing
+      beatsLeft: 2 + ((rng() * 3) | 0),                        // WORK RHYTHM: a burst of beats, then a breather
+      errandBias: 0.25 + rng() * 0.4,                          // some villagers run more errands than others
     });
   }
   has() { return this.movers.length > 0; }
@@ -81,6 +83,10 @@ export class NpcLife {
       if (!e) continue;                                        // partial schedule: keep previous
       const j = NPC_LIFE.TARGET_JITTER_PX;
       m.target = { x: e.tx * TILE + TILE / 2 + (m.rng() * 2 - 1) * j, y: e.ty * TILE + TILE / 2 + (m.rng() * 2 - 1) * j };
+      { // PLACEMENT RULE: a schedule post inside a solid is moved to the nearest free spot (feet space, +26 = feet)
+        const nav = this._nav || (this._nav = this.scene && this.scene._npcNavGrid ? this.scene._npcNavGrid() : null);
+        if (nav && !nav.isFree(m.target.x, m.target.y + 26)) { const p = nav.nearestPoint(m.target.x, m.target.y + 26); if (p) m.target = { x: p.x, y: p.y - 26 }; }
+      }
       m.post = { x: m.target.x, y: m.target.y };               // wander around the new phase post, not the spawn
       m.wandering = false;
       m.act = e.do || 'idle';
@@ -104,7 +110,12 @@ export class NpcLife {
       if (m.delay > 0) { m.delay -= dt; this._activity(m, now); continue; }   // not departed yet — keep puttering
       // WALKING to a target (a schedule post OR a wander hop)?
       if (m.target) {
-        if (Math.hypot(m.target.x - npc.x, m.target.y - npc.y) > 12) { this._seek(m, m.target.x, m.target.y, dt); continue; }
+        if (Math.hypot(m.target.x - npc.x, m.target.y - npc.y) > 12) {
+          if (m.path && (m.legT = (m.legT || 0) + dt) > 4) { m.path = null; m.target = null; m.wandering = false; m.wanderUntil = now + 2; continue; }   // hopelessly blocked → give up the errand
+          this._seek(m, m.target.x, m.target.y, dt); continue;
+        }
+        if (m.path && m.path.length) { const n = m.path.shift(); m.target = { x: n.x, y: n.y }; m.legT = 0; continue; }   // next waypoint on the errand path
+        if (m.path) { m.path = null; m.post = { x: npc.x, y: npc.y }; }   // errand done → this spot is the new post
         m.target = null; m.stuck = 0;                          // arrived
         if (m.wandering) { m.wandering = false; m.wanderUntil = now + this._wanderPause(m); }   // finished a hop → pause here
       }
@@ -126,6 +137,9 @@ export class NpcLife {
     const M = NPC_LIFE; return (M.WANDER_PAUSE_MIN_S + m.rng() * (M.WANDER_PAUSE_MAX_S - M.WANDER_PAUSE_MIN_S)) * m.tt.pause;
   }
   _startWander(m) {
+    // ERRANDS (Van 2026-12-11 "npcs need walking paths"): now and then a free villager walks a real PATH to a
+    // village spot (a doorstep, the well, the fountain) instead of a short hop, and settles there as its new post.
+    if (m.rng() < m.errandBias * NPC_LIFE.ERRAND_CHANCE && this._startErrand(m)) return;
     const r = NPC_LIFE.WANDER_RADIUS_PX, a = m.rng() * Math.PI * 2, rad = (0.4 + 0.6 * m.rng()) * r;
     m.target = { x: m.post.x + Math.cos(a) * rad, y: m.post.y + Math.sin(a) * rad };
     m.wandering = true;
@@ -162,8 +176,22 @@ export class NpcLife {
     const npc = m.npc; Movement.stop(npc);
     const M = NPC_LIFE;
     switch (m.act) {
-      case 'hammer': case 'chop': case 'till':                  // work chores → the slash/swing reads as work
-        if (now >= m.nextSwing) { m.nextSwing = now + this._roll(M.SWING_MIN_S, M.SWING_MAX_S, m); if (npc.action) npc.action('attack'); }
+      case 'hammer': case 'chop': case 'till':
+        // WORK RHYTHM (Van 2026-12-11 "npcs punch the air, all at the same time"): the old loop replayed the COMBAT
+        // slash every 2-3.6s with no tool in hand. Now: a burst of 2-4 short WORK BEATS (a lean into the work + a
+        // chore-specific puff — sparks / wood chips / soil) ~1s apart, then a BREATHER (stand, look about) of
+        // 4-10s. Per-NPC seeded, so no two workers share a rhythm. (Real tool-swing anims = an art-pipeline gap.)
+        if (now >= m.nextSwing) {
+          if (m.beatsLeft > 0) {
+            m.beatsLeft--; this._workBeat(m);
+            m.nextSwing = now + (0.8 + m.rng() * 0.6) * m.tt.pause;
+          } else {
+            m.beatsLeft = 2 + ((m.rng() * 3) | 0);
+            m.nextSwing = now + this._roll(M.WORK_BREAK_MIN_S, M.WORK_BREAK_MAX_S, m);
+            npc.facing = ['left', 'right', 'down'][(m.rng() * 3) | 0]; npc.setState('idle');   // straighten up, look about
+            m.workFacing = null;
+          }
+        }
         break;
       case 'sweep': case 'tend': case 'chat':
         if (now >= m.nextGlance) { m.nextGlance = now + this._roll(M.GLANCE_MIN_S, M.GLANCE_MAX_S, m); npc.facing = ['left', 'right', 'down', 'up'][(m.rng() * 4) | 0]; npc.setState('idle'); }
@@ -174,6 +202,34 @@ export class NpcLife {
         if (now >= m.nextGlance) { m.nextGlance = now + this._roll(M.IDLE_GLANCE_MIN_S, M.IDLE_GLANCE_MAX_S, m); npc.facing = ['left', 'right', 'down'][(m.rng() * 3) | 0]; npc.setState('idle'); }
     }
   }
+  // one WORK BEAT: face the work, lean in 2px (layers only — the body/collider never moves) + a chore puff.
+  _workBeat(m) {
+    const npc = m.npc, sc = this.scene;
+    if (!m.workFacing) m.workFacing = npc.facing === 'up' ? 'up' : (m.rng() < 0.5 ? 'left' : 'right');
+    npc.facing = m.workFacing; npc.setState('idle');
+    if (sc && sc.tweens && npc.list) {
+      for (const spr of npc.list) { sc.tweens.killTweensOf(spr); spr.y = spr._baseY || 0; }
+      sc.tweens.add({ targets: npc.list, y: '+=2', duration: 110, yoyo: true, ease: 'Quad.easeOut', onComplete: () => { for (const spr of npc.list) spr.y = spr._baseY || 0; } });
+    }
+    const fx = sc && sc._choreFx && sc._choreFx(m.act);
+    if (fx) {
+      const dx = m.workFacing === 'left' ? -14 : m.workFacing === 'right' ? 14 : 0, dy = m.workFacing === 'up' ? -6 : 14;
+      fx.setDepth(npc.y + 40); fx.explode(m.act === 'till' ? 5 : 4, npc.x + dx, npc.y + dy);
+    }
+  }
+
+  // ERRAND: BFS a path over the scene's walk grid (built lazily from the static solids) to a village spot.
+  _startErrand(m) {
+    const nav = this._nav || (this._nav = this.scene && this.scene._npcNavGrid ? this.scene._npcNavGrid() : null);
+    if (!nav || !nav.spots.length) return false;
+    const npc = m.npc, spot = nav.spots[(m.rng() * nav.spots.length) | 0];
+    if (Math.hypot(spot.x - npc.x, spot.y - npc.y) < 96) return false;
+    const path = nav.path(npc.x, npc.y + 26, spot.x + (m.rng() - 0.5) * 24, spot.y + 26);   // feet-space
+    if (!path || path.length < 2) return false;
+    m.path = path.map((p) => ({ x: p.x, y: p.y - 26 })); m.target = m.path.shift(); m.wandering = true; m.stuck = 0; m.legT = 0;
+    return true;
+  }
+
   // a per-NPC random interval in [min,max]s, scaled by tempo (an ambler lingers longer between glances).
   _roll(min, max, m) { return (min + m.rng() * (max - min)) * m.tt.pause; }
 

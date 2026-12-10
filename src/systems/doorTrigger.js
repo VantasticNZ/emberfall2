@@ -34,3 +34,26 @@ export function buildingDoorTrigger(doors, ptx, pty, facing, TILE) {
   }
   return { door: null, action: 'none' };
 }
+
+// =============================================================================
+// doorTriggerAt — PIXEL-PRECISE walk-in (Van 2026-12-11: "door entry triggers way too early or late or just
+// off"). The tile version above fires anywhere in a 2-tile, grid-snapped zone — up to a tile early and up to
+// half a tile sideways of the PAINTED door. This one tests the player's FEET point against the painted
+// opening itself: within the opening's width (doorWX ± openW/2), and from the doorway's bottom edge out to
+// the doorstep (doorBottomY − REACH_IN .. doorBottomY + doorstep + REACH_OUT), facing into the door.
+// Doors need { doorWX, doorWY, doorBottomY, openW, stepOff, state }. Same actions as above.
+// =============================================================================
+export const DOOR_PX = Object.freeze({ REACH_IN: 4, REACH_OUT: 6, SIDE_SLACK: 2 });
+
+export function doorTriggerAt(doors, fx, fy, facing) {
+  for (const d of (doors || [])) {
+    if (d.openW == null || d.doorBottomY == null) continue;
+    const half = d.openW / 2 + DOOR_PX.SIDE_SLACK;
+    if (Math.abs(fx - d.doorWX) > half) continue;
+    if (fy < d.doorBottomY - DOOR_PX.REACH_IN || fy > d.doorBottomY + d.stepOff + DOOR_PX.REACH_OUT) continue;
+    if (facing !== 'up') return { door: d, action: 'wait' };            // building doors face the street: you walk UP into them
+    const open = !(d.state === 'closed' || d.state === 'locked');
+    return { door: d, action: open ? 'enter' : 'prompt' };
+  }
+  return { door: null, action: 'none' };
+}
