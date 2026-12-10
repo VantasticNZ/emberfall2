@@ -102,6 +102,23 @@ Rules (into BUILD-RULES when built):
 6. **Art budget for landmarks:** free LPC-only (some landmarks become compositions of existing pieces), or
    commission 3–5 hero landmarks (tower, giant tree, lighthouse) as the one paid art spend?
 
+### 6a. Decided (Claude, under Van's 2026-12-11 delegation: "use your best judgement for now and keep building")
+Each is reversible; Van can overrule any of them and the plan adjusts.
+1. **Scale: 2–4 min between neighbouring towns.** Density beats distance (the ALttP/Minish reference); a small,
+   packed world is finishable and testable. Distances can grow later by inserting wild chunks between towns.
+2. **Danger: graded by distance from the road.** The road and town outskirts are safe; the wilds hold enemies
+   that grow tougher the further you stray; landmark POIs may hold a set fight. The child arc stays enemy-free.
+3. **Fast travel: earned.** Waystones attune on first visit (so the network fills in as you explore) but only
+   become usable once the player earns the waystone charm early in Act 2 — matches the world bible.
+4. **Tiled: yes in principle**, JSON output only in the repo. Installing it is a download on Van's machine, so
+   until Van installs it the wild chunks stay authored as data in `src/data/` (same output shape, so nothing is
+   lost when Tiled arrives).
+5. **Naughty path: graduated.** Mischief (pranks, petty theft, freeing animals) through childhood and the early
+   wilds; real villainy (bandit alliance, betrayal) only as an adult, as its own content line that feeds the
+   existing dark-ending deeds (e.g. `T-lean`). No new karma axes.
+6. **Landmark art: free LPC/CC0 plus pieces drawn in code**, composed from the library. A paid commission is a
+   spending decision and stays Van's — say the word and it becomes the one paid art line.
+
 ## 7. Recommended first step
 **W0 + W1 together, scoped to the north and west of Greenhollow.** It removes the streaming freeze (a bug today),
 proves the POI kit, the converter and the gates, and makes the opening 45 minutes feel like a world rather
