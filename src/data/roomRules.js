@@ -19,7 +19,7 @@ import { PROPS } from './assets.js';
 
 const T = 32;
 export const ROOM_RULES = Object.freeze({
-  WALL_BACKED: /fireplace|shelf|clock|dresser|bookcase|wardrobe|cabinet|stove|oven/,
+  WALL_BACKED: /fireplace|forge|shelf|clock|dresser|bookcase|wardrobe|cabinet|stove|oven/,
   HUNG: /painting|mirror|banner|tapestry/,
   BACK_DEPTH: 14,          // px from the back-wall foot to a wall-backed piece's base (its visual depth)
   WINDOW_HALF: 13,         // half the drawn window width (window_arch 32px × 0.78)
@@ -39,7 +39,8 @@ export function normalizeRoom(spec) {
   // a hung piece also keeps clear of the wall-backed furniture standing against that wall (hearth, shelves, clock)
   const backed = (spec.furniture || []).filter((f) => ROOM_RULES.WALL_BACKED.test(f.key) && f.ty === 1 && ((PROPS[f.key] && PROPS[f.key].height) || T) * (f.scale || 1) > 44)   // low pieces (a dresser) may have a painting above them
     .map((f) => { const h = widthOf(f) / 2 + 2; return [centreX(f) - h, centreX(f) + h]; });
-  const busy = [...wins, ...backed];
+  const doorsBack = (spec.doors || []).filter((d) => d.ty === 1).map((d) => [d.tx * T - 2, d.tx * T + T + 2]);   // a door in the back wall is wall space too
+  const busy = [...wins, ...backed, ...doorsBack];
   return (spec.furniture || []).map((f0) => {
     const f = { ...f0 };
     if (room && ROOM_RULES.WALL_BACKED.test(f.key) && f.ty === 1 && f.dy == null) f.dy = -(T - ROOM_RULES.BACK_DEPTH);   // built rooms only: they have a drawn back wall to stand against

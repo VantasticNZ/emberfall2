@@ -27,7 +27,7 @@ export class Character extends Phaser.GameObjects.Container {
     scene.physics.add.existing(this);
 
     this.facing = opts.facing || 'down';
-    this.moveSpeed = opts.speed || 90;
+    this.moveSpeed = opts.speed ?? 90;   // ?? : an explicit 0 is a fixture, not 'unset'
     this.runSpeed = opts.runSpeed || Math.round((opts.speed || 90) * 1.7);
     this.actState = 'idle';
     this.expression = opts.expression || 'neutral'; // shown on the head when idle

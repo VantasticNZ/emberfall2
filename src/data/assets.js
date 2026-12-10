@@ -75,10 +75,15 @@ const Z = {
 // =============================================================================
 export const PARTS = {
   body_ivory:    { slot: 'body',  label: 'Body',  layers: [{ tex: 'body', z: Z.body }] },
+  // HEAVY BUILD (scripts/build_fat_body.py): the eliza body + its below-the-neck clothes, torso widened per frame
+  // with one shared belly profile so the layers stay locked through walk/attack. Use the *_fat parts TOGETHER.
+  body_fat:      { slot: 'body',  label: 'Body',  layers: [{ tex: 'body_fat', z: Z.body }] },
+  pants_black_fat: { slot: 'legs', label: 'Pants', layers: [{ tex: 'pants_fat', z: Z.legs }] },
+  shoes_brown_fat: { slot: 'feet', label: 'Shoes', layers: [{ tex: 'shoes_fat', z: Z.shoes }] },
   head_ivory:    { slot: 'head',  label: 'Head',  layers: [{ tex: 'head', z: Z.head, expressive: true }] },
   // FETCH: a PLUMP/jowly head (ULPC male_plump, CC-BY-SA/GPL, same ivory skin) for heavier-reading NPCs like
-  // Fazy Lastard — sits ~2px higher than the eliza head, so oy:2 reseats it onto the body's neck. Non-expressive.
-  head_plump:    { slot: 'head',  label: 'Head',  layers: [{ tex: 'head_plump', z: Z.head, oy: 2 }] },
+  // Bazy Lastard — sits ~2px higher than the eliza head, so oy:2 reseats it onto the body's neck. Non-expressive.
+  head_plump:    { slot: 'head',  label: 'Head',  layers: [{ tex: 'head_plump', z: Z.head }] },   // oy 0: at oy 2 the jowls poked out under the hair (Van 2026-12-11 'someone stuck under him')
   brows_chestnut:{ slot: 'brows', label: 'Brows', layers: [{ tex: 'eyebrows', z: Z.brows }] },
   hair_chestnut: { slot: 'hair',  label: 'Hair',  layers: [{ tex: 'hair', z: Z.hair }] }, // hero — full "Natural"
   shirt_blue:    { slot: 'torso', label: 'Shirt', layers: [{ tex: 'shirt', z: Z.torso }] },
@@ -145,6 +150,7 @@ export const PARTS = {
   shirt_teal:   { slot: 'torso', label: 'Shirt', layers: [{ tex: 'shirt_teal', z: Z.torso }] },
   shirt_amber:  { slot: 'torso', label: 'Shirt', layers: [{ tex: 'shirt_amber', z: Z.torso }] },
   shirt_maroon: { slot: 'torso', label: 'Shirt', layers: [{ tex: 'shirt_maroon', z: Z.torso }] },
+  shirt_maroon_fat: { slot: 'torso', label: 'Shirt', layers: [{ tex: 'shirt_maroon_fat', z: Z.torso }] },
 
   // Equipment (Gate M). ElizaWy weapons are COMBAT props — the swing is a 128px
   // oversize sheet (the blade extends past the body); a layer with `states`
@@ -218,7 +224,7 @@ export const PROPS = {
                     footprint: { w: 144, h: 116, offX: 0, offY: 22 }, doorway: { cx: 42, cy: 24, w: 26, h: 48 }, doorArt: 'prop_door_panel', signAnchor: { cx: -8, cy: -18 } },     // porch doorway, RIGHT
   prop_fountain:  { src: 'art/structures/fountain.png', width: 64, height: 96,          // the village well/fountain
                     footprint: { w: 46, h: 16, offX: 0, offY: 34 } },
-  prop_barrel:    { src: 'art/structures/barrel.png', width: 32, height: 32,            // scenery
+  prop_barrel:    { src: 'art/structures/barrel.png', width: 28, height: 37,            // scenery
                     footprint: { w: 22, h: 10, offX: 0, offY: 10 } },
   prop_fence:     { src: 'art/structures/fence_h.png', width: 32, height: 32,           // a tileable fence segment
                     footprint: { w: 32, h: 8, offX: 0, offY: 10 } },
@@ -276,7 +282,7 @@ export const PROPS = {
   prop_basket_cloth: { src: 'art/furniture/decor_basket_cloth.png', width: 32, height: 38, footprint: null }, // basket of rolled cloth
   prop_bread_loaf: { src: 'art/furniture/decor_bread_loaf.png', width: 22, height: 20, footprint: null }, // loaf of bread
   prop_box_open: { src: 'art/furniture/decor_box_open.png', width: 28, height: 22, footprint: null }, // open goods box
-  prop_forge_lit: { src: 'art/furniture/decor_forge_lit.png', width: 128, height: 116, footprint: null }, // lit round smithing hearth (Bram's forge)
+  prop_forge_lit: { src: 'art/furniture/decor_forge_lit.png', width: 128, height: 201, footprint: null }, // lit round smithing hearth (Bram's forge)
   prop_smith_bench: { src: 'art/furniture/decor_smith_bench.png', width: 61, height: 64, footprint: null }, // smith workbench with hammers + tongs
   prop_grindstone: { src: 'art/furniture/decor_grindstone.png', width: 32, height: 30, footprint: null }, // grindstone
   prop_bellows: { src: 'art/furniture/decor_bellows.png', width: 43, height: 20, footprint: null }, // bellows

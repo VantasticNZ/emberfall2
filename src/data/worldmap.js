@@ -9,7 +9,9 @@
 // =============================================================================
 
 import { WORLD } from './world.js';
-import { normalizeRoom } from './roomRules.js';
+import { normalizeRoom, ROOM_RULES } from './roomRules.js';
+import { OPAQUE_BOUNDS } from './opaqueBounds.js';
+import { PROPS } from './assets.js';
 import { MARSH } from './marsh.js';
 import { PEAKS } from './peaks.js';
 
@@ -766,7 +768,25 @@ function interiorRegion(spec) {
     // BASE-ANCHORED (oy:1): the prop sits ON tile (f.tx,f.ty) and grows UP, so tall items never clip the
     // back wall or split. The carved/solid tile is the BASE (f.ty) — the front face the player bumps.
     props.push({ key: f.key, x: wx + (f.dx || 0), y: wy + TILE / 2 + (f.dy || 0), solid: false, scale: f.scale || 1, tint: f.tint, oy: 1, flat: !!f.flat });
-    if (f.solid) { walkable[f.ty][f.tx] = 0; colliders.push({ x: wx, y: wy, w: TILE, h: TILE }); }
+    if (f.solid) {
+      // COLLIDER FROM THE SPRITE (BUILD-RULES B4; Van 2026-12-11 "collision that doesn't make sense"): was a fixed
+      // 1×1 tile whatever the piece — you walked through half a table and bumped air beside a stool. Now: the
+      // OPAQUE width (scaled) × a ground-depth band (≤ 22px) whose bottom is the piece's base. Nav carves every
+      // tile it covers so routes still validate.
+      const ob = OPAQUE_BOUNDS[f.key], d = PROPS[f.key], sc = f.scale || 1;
+      let cw = TILE, ch = TILE, cx = wx + (f.dx || 0), cb = wy + TILE / 2 + (f.dy || 0);
+      if (ob && d) {
+        cw = Math.max(12, (ob.x1 - ob.x0 + 1) * sc); ch = Math.max(12, Math.min(22, (ob.y1 - ob.y0 + 1) * sc));
+        cx = wx + (f.dx || 0) + (((ob.x0 + ob.x1 + 1) / 2) - d.width / 2) * sc;
+        cb = wy + TILE / 2 + (f.dy || 0) - (d.height - 1 - ob.y1) * sc;     // base = the lowest opaque row
+      }
+      // a wall-backed piece on the back row keeps that WHOLE row tile solid (no squeeze-strip between it and row 2)
+      if (ROOM_RULES.WALL_BACKED.test(f.key) && f.ty === 1) { cb = wy + TILE / 2; ch = TILE; }
+      colliders.push({ x: cx, y: cb - ch / 2, w: cw, h: ch });
+      const tx0 = Math.floor((cx - cw / 2 + 1) / TILE), tx1 = Math.floor((cx + cw / 2 - 1) / TILE), ty0 = Math.floor((cb - ch + 1) / TILE), ty1 = Math.floor((cb - 1) / TILE);
+      walkable[f.ty][f.tx] = 0;
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (walkable[ty] && tx > 0 && tx < W - 1 && ty > 0 && ty < H - 1) walkable[ty][tx] = 0;
+    }
   }
   // FRONT-WALL EXIT in a built room = an OPENING (Van 2026-12-11 "maybe just an opening from inside coming out"):
   // no door slab poking out of the wall — the wall is cut and you see the path outside (OverworldScene._buildExitOpening).
@@ -803,7 +823,7 @@ export const TANKARD_F1 = interiorRegion({
   furniture: [
     { tx: 2, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 8, ty: 6, key: 'prop_table', solid: true, scale: 0.7 },
     // a lived-in common room: the hearth rug, kegs + crockery behind the keeper, a painting between the windows
-    { tx: 5, ty: 4, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 }, { tx: 7, ty: 1, key: 'prop_painting_hills', flat: true, dy: -42, dx: -16 },
+    { tx: 5, ty: 4, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 }, { tx: 7, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: -16 },
     { tx: 9, ty: 1, key: 'prop_barrel', solid: true }, { tx: 10, ty: 1, key: 'prop_barrel', solid: true }, { tx: 12, ty: 1, key: 'prop_shelf_dishes', solid: true },
     { tx: 7, ty: 6, key: 'prop_chair_side', solid: true }, { tx: 1, ty: 4, key: 'prop_plant_fern', solid: true, dx: 4 },
     { tx: 11, ty: 5, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 12, ty: 7, key: 'prop_barrel', solid: true }, { tx: 4, ty: 5, key: 'prop_stool', solid: true }, { tx: 6, ty: 5, key: 'prop_stool', solid: true },
@@ -1077,7 +1097,7 @@ export const GH_FORGE = interiorRegion({
     // the trade wall: the smith's bench of tools + the stocked shelf
     { tx: 8, ty: 1, key: 'prop_smith_bench', solid: true, scale: 0.8 }, { tx: 10, ty: 1, key: 'prop_shelf', solid: true, scale: 0.7 },
     { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },
-    { tx: 10, ty: 3, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
+    { tx: 10, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
   ],
   npcs: [{ tx: 6, ty: 2, facing: 'down', name: 'Smith', speed: 0, expression: 'neutral', parts: KEEP_SMITH, shop: 'hodge_forge', greeting: ['The smith wipes soot from his hands. "Steel is honest work. What do you need?"'] }],
   chests: [{ tx: 9, ty: 5, id: 'gh_forge_chest', gold: 25 }],

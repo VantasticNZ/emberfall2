@@ -799,6 +799,7 @@ export class OverworldScene extends Phaser.Scene {
       this._sfx('sfx_deny', 0.5); this._banner(this._exitBlock.msg, 2000); return;
     }
     if (this._areaT) return; this._areaT = true;                     // debounce mid-transition
+    const tok = this._areaTok = (this._areaTok || 0) + 1;            // a deferred exit swap is dropped if another area change superseded it
     if (to === '__gendungeon' || to === '__gencave') { to = this._generateAndInject(to === '__gencave' ? 'cave' : 'dungeon'); if (!to) { this._areaT = false; return; } }
     if (to === 'back') {
       const ret = (this._areaStack || []).pop();
@@ -812,6 +813,7 @@ export class OverworldScene extends Phaser.Scene {
         const cam = this.cameras.main;
         cam.fadeEffect.start(true, DOOR.EXIT_FADE_MS, 0, 0, 0, true);   // FORCE: a plain fadeOut is IGNORED while another fade runs → the completion never fired → exit hung
         cam.once('camerafadeoutcomplete', () => {
+          if (tok !== this._areaTok) return;                          // superseded by a later _enterArea → stale swap, drop it
           if (ret) { this.player.x = ret.x; this.player.y = ret.y; }
           this._inInterior = false;
           this._finishAreaSwap(true);
@@ -1015,7 +1017,7 @@ export class OverworldScene extends Phaser.Scene {
     // AGE-VARIANT (sys 3/5) — the town the CHILD sees vs the ADULT's. childOnly NPCs (Bram, the playmate kids)
     // are gone after the fire/time-skip; adultOnly NPCs (the slice cast who arrive/grow up) aren't there yet.
     if (this.isChild && n.adultOnly) return; if (!this.isChild && n.childOnly) return;
-    const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed || 70 });
+    const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed ?? 70 });   // ?? not ||: speed 0 means a FIXTURE (keeper, Bazy) — || turned it into 70 and they walked in place
     npc.name = n.name || '';   // tag the built sprite with its NPC name (age-variant proof + debugging)
     this.add.existing(npc); npc.body.setImmovable(false);
     // SOLID to the player + each other (item 1). pushable=false → a bump blocks, never shoves them away.
@@ -1124,12 +1126,17 @@ export class OverworldScene extends Phaser.Scene {
       if (!o.marker && !embedded) return;
       if (o.opening) { this._buildExitOpening(o); return; }                       // building entrance → invisible trigger (the building's door is the cue)
       const dk = o.marker || o.key, dd = PROPS[dk]; if (!dd) return;
-      const dspr = this.add.sprite(o.x + (o.spriteDx || 0), o.y + (o.spriteDy || 0), dk).setOrigin(0.5, 0.5);
+      // BACK-WALL door (stairs / inner rooms): set IN the wall — its bottom on the wall foot (the door tile's top
+      // edge), not standing proud on the floor (Van 2026-12-11 "tavern door still off"). BUILD-RULES C5.
+      const backWall = o.spriteDy != null && o.spriteDy < 0;
+      const dy = backWall ? (-TILE / 2 + 2) - (dd.height / 2) : (o.spriteDy || 0);
+      const dspr = this.add.sprite(o.x + (o.spriteDx || 0), o.y + dy, dk).setOrigin(0.5, 0.5);
       if (o.scale) dspr.setScale(o.scale); if (o.tint != null) dspr.setTint(o.tint);
-      const db = solidBox(dk, dd); DepthSort.trackProp(dspr, db); this._regionObjs.push(dspr);
+      const db = solidBox(dk, dd); if (!backWall) DepthSort.trackProp(dspr, db); this._regionObjs.push(dspr);
       // STAIRS (a floor-change link, not a building exit): read as a stairwell — stone-tint + a step-band
       // overlay so it's visually distinct from the wooden exit door. (FLAG: a dedicated stairs sprite is better.)
-      if (o.stairs) { dspr.setTint(0x8a8f9c); const step = this.add.rectangle(o.x, o.y + 4, TILE * 0.8, 5, 0xbfc4cc).setStrokeStyle(1, 0x5a5e66).setDepth((dspr.depth || 0) + 0.1); this._regionObjs.push(step); }
+      if (backWall) dspr.setDepth(DEPTH.FLOOR + 1.3);   // part of the wall: always behind actors standing in front of it
+      // (stairs read via the door + its 'Upstairs' prompt; the old grey step slab looked like debris — removed)
       return;
     }
     const d = PROPS[o.key]; if (!d) return;

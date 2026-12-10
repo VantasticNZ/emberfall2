@@ -16,7 +16,9 @@ import { ensureServer, launch, boot, press, hold, frames, evalGame, pixels, shot
 async function toOverworld(page) {
   await press(page, 'ENTER', 8);                      // menu → char-select
   await press(page, 'ENTER', 8);                      // char-select → intro cards
-  for (let i = 0; i < 12; i++) {                      // skip the cards (Enter advances each)
+  // skip the cards (Enter advances each). Loop on the OUTCOME with a time budget, not a fixed press count —
+  // under CPU load the cards fade slower and 12 presses ran out before the game started (T5 flake, 2026-12-11).
+  for (let i = 0, t0 = Date.now(); i < 40 && Date.now() - t0 < 20000; i++) {
     if (await evalGame(page, () => window.__EMBER.scene.isActive('Overworld'))) break;
     await press(page, 'ENTER', 6);
   }
@@ -45,9 +47,19 @@ async function walkOnto(page, getTarget, maxBursts = 12) {
   }
   return await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { px: s.player.x, py: s.player.y, inInt: !!s._inInterior }; });
 }
+// the exit to the overworld is ASYNC since 2026-12-11 (fade → full build under black → swap; BUILD-RULES C4):
+// wait for the swap instead of counting frames.
+async function waitOut(page) {
+  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 4000, polling: 50 }).catch(() => {});
+}
+async function leaveInterior(page) {
+  await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); });
+  await waitOut(page);
+}
 async function toGH(page) {
   await toOverworld(page);
   await evalGame(page, () => { const sc = window.__EMBER.scene.getScene('Overworld'); sc._exitBlock = null; sc._areaT = false; if (sc._inInterior) sc._enterArea('back'); });
+  await waitOut(page);
   await frames(page, 12);
 }
 // Reach the GH3 ORCHARD-DEN arena as the ADULT (the den is the adult path): leave any interior, age up + arm the
@@ -56,9 +68,9 @@ async function toGH(page) {
 // the fight itself (T16) is driven with REAL keys.
 async function toDen(page) {
   await toOverworld(page);
+  await leaveInterior(page);
   await evalGame(page, () => {
     const s = window.__EMBER.scene.getScene('Overworld');
-    s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back');
     s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;
     if (!s.player.equippedIn('weapon')) s.player.equip('sword');
     // Force GH3 ACTIVE (what ARMS the den) — start()/complete() only step from available/active, which a fast-
@@ -120,7 +132,7 @@ const TESTS = [
   async function t3_punch_visible(page, R) {
     await toOverworld(page);
     // be on the open overworld (leave the cottage) as a child, unarmed
-    await evalGame(page, () => { const sc = window.__EMBER.scene.getScene('Overworld'); sc._exitBlock = null; sc._areaT = false; if (sc._inInterior) sc._enterArea('back'); });
+    await leaveInterior(page);
     await frames(page, 8);
     const armed = await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld').player.equippedIn('weapon'));
     await page.keyboard.press('j');   // REAL punch (fires on keydown)
@@ -154,9 +166,9 @@ const TESTS = [
     // onInteract the E key fires (the headless Interaction *spatial* resolution is flaky; it works live for Van,
     // and is not the false-pass class T4 guards). Then pick "Look over his wares" with a REAL E key (the dialogue
     // confirm IS E), so the openshop fires from inside the real keypress handler and the rendered shop is asserted.
+    await leaveInterior(page);
     const setup = await evalGame(page, () => {
       const sc = window.__EMBER.scene.getScene('Overworld');
-      sc._exitBlock = null; sc._areaT = false; if (sc._inInterior) sc._enterArea('back');
       const b = (sc.region && sc.region.npcs || []).find((n) => n.name === 'Bram');
       if (!b) return { ok: false };
       sc._npcInteract(b);
@@ -213,7 +225,7 @@ const TESTS = [
       const d = await evalGame(page, (to) => {
         const sc = window.__EMBER.scene.getScene('Overworld');
         const x = (sc._buildingDoors || []).find((b) => b.to === to); if (!x) return null;
-        return { dcx: x.dcx, dcy: Math.round(x.dcy), doorBottomY: Math.round(x.doorBottomY), feetY: Math.round(x.feetY) };
+        return { dcx: x.dcx, dcy: Math.round(x.dcy), landY: Math.round(x.landY), doorBottomY: Math.round(x.doorBottomY), feetY: Math.round(x.feetY) };
       }, to);
       if (!d) { R.check(`[${label}] door present in GH`, false, `${to} not found`); return; }
       // (a) THE RULE: doorstep is exactly DOORSTEP_OFFSET (16px) below the painted door bottom — same every building
@@ -227,7 +239,7 @@ const TESTS = [
       await frames(page, 12);   // let the chunk-change region rebuild settle (door re-registers)
       let entered = false;
       for (let i = 0; i < 25 && !entered; i++) {
-        await evalGame(page, (d) => { const s = window.__EMBER.scene.getScene('Overworld'); const T = 32; if (s._inInterior) return; s.player.x = d.dcx; s.player.y = d.dcy; s.player.facing = 'up'; s.player.body.reset(s.player.x, s.player.y); s._lastTile = { tx: Math.floor(d.dcx / T), ty: Math.floor(d.dcy / T) + 1 }; s._doorFired = false; s._areaT = false; }, d);
+        await evalGame(page, (d) => { const s = window.__EMBER.scene.getScene('Overworld'); const T = 32; if (s._inInterior) return; s.player.x = d.dcx; s.player.y = d.doorBottomY + 10 - 30; s.player.facing = 'up'; s.player.body.reset(s.player.x, s.player.y); s._doorZone = null; s._doorFired = false; s._areaT = false; }, d);   // feet 10px into the painted doorway zone (doorTriggerAt; the old tile doorstep is outside it)
         await frames(page, 3);
         entered = await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._inInterior);
       }
@@ -240,17 +252,23 @@ const TESTS = [
       // the avatar is left facing 'up' (toward the door it just popped onto), which would re-fire the building door;
       // real play exits facing 'down' (you walked down out the back), so set facing='down' to match — then it reads
       // 'wait', never re-enters (the genuine real-play behaviour). py is the real rendered landing y.
+      // 2026-12-11: the exit to the overworld now fades to black and swaps when the fade completes (the full region
+      // build happens under black — BUILD-RULES C4), so wait for the swap instead of reading synchronously.
+      await evalGame(page, () => {
+        const s = window.__EMBER.scene.getScene('Overworld');
+        s._exitBlock = null; s._areaT = false; s.player.facing = 'down';
+        s._enterArea('back');                                   // the real exit: fade → pop returnPos → land at the door
+      });
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 4000, polling: 50 }).catch(() => {});
       const out = await evalGame(page, (d) => {
         const s = window.__EMBER.scene.getScene('Overworld');
-        s._exitBlock = null; s._areaT = false;
-        s._enterArea('back');                                   // the real exit: pop returnPos → land on the doorstep
-        s.player.facing = 'down'; s._doorFired = true; s.player.body.reset(s.player.x, s.player.y);
         return { inInt: !!s._inInterior, py: Math.round(s.player.y), feetY: d.feetY, FOOT: 26 };
       }, d);
       await frames(page, 8);
       await shot(page, `door-${label.replace(/\s/g, '')}.png`);
       // EXACT: the pop restores the pushed doorstep, so the rendered landing must equal the doorstep (within rounding)
-      R.check(`[${label}] exit lands the avatar ON the doorstep (rendered y == the door-art doorstep)`, !out.inInt && Math.abs(out.py - d.dcy) <= 2, `landed y=${out.py} vs doorstep ${d.dcy}`);
+      // BUILD-RULES C2: one landing rule — feet just past the walk-in zone, right at the door (was the doorstep 46px out)
+      R.check(`[${label}] exit lands the avatar AT the door (the one landY rule)`, !out.inInt && Math.abs(out.py - d.landY) <= 2, `landed y=${out.py} vs landY ${d.landY}`);
       R.check(`[${label}] avatar renders IN FRONT of the building (feet past the building feet-line)`, !out.inInt && (out.py + out.FOOT) > out.feetY, `feet=${out.py + out.FOOT} vs buildingFeet=${out.feetY}`);
       // (d) NOT AFAR: now back in GH, a real E from 3 tiles below the doorstep must NOT enter (entry is tight at the door)
       await evalGame(page, (d) => { const s = window.__EMBER.scene.getScene('Overworld'); s.player.x = d.dcx; s.player.y = d.dcy + 96; s.player.facing = 'up'; s.player.body.reset(s.player.x, s.player.y); s._areaT = false; s._doorFired = false; }, d);
@@ -348,7 +366,8 @@ const TESTS = [
   // a room edge off-screen → the same containment check FAILS (so the fit zoom is doing real work).
   async function t11_interior_fit_zoom(page, R) {
     const read = async (to) => {
-      await evalGame(page, (to) => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); s._areaT = false; s._enterArea(to); }, to);
+      await leaveInterior(page);
+      await evalGame(page, (to) => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; s._areaT = false; s._enterArea(to); }, to);
       await frames(page, 8);   // let the camera preRender recompute worldView for the new zoom/viewport/scroll
       return evalGame(page, () => {
         const s = window.__EMBER.scene.getScene('Overworld');
@@ -366,7 +385,8 @@ const TESTS = [
     }
     // NEGATIVE: force the old fixed 2.0 in the large tavern → a room edge must fall off-screen (proves fit is needed)
     await toGH(page);
-    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); s._areaT = false; s._enterArea('tankard_f1'); s.cameras.main.setZoom(2.0); });
+    await leaveInterior(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; s._areaT = false; s._enterArea('tankard_f1'); s.cameras.main.setZoom(2.0); });
     await frames(page, 8);
     const neg = await evalGame(page, () => {
       const s = window.__EMBER.scene.getScene('Overworld');
@@ -383,7 +403,8 @@ const TESTS = [
   // SHIELD's pixels. Unequipping both returns the doll to the plain idle (proves removal).
   async function t12_gear_on_doll(page, R) {
     await toOverworld(page);
-    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = true; if (s._inInterior) s._enterArea('back'); s.inv.add('wooden_sword'); s.inv.add('iron_shield'); });
+    await leaveInterior(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = true; s.inv.add('wooden_sword'); s.inv.add('iron_shield'); });
     await frames(page, 4);
     const setLoad = async (w, sh) => {
       await evalGame(page, (o) => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('weapon'); s.inv.unequip('shield'); if (o.w) s.inv.equip('wooden_sword'); if (o.sh) s.inv.equip('iron_shield'); s._syncEquipVisual(); if (!s._menuOpen) s._openMenu(); s._menuTab = 1; s._renderMenu(); }, { w, sh });
@@ -440,7 +461,8 @@ const TESTS = [
   // the market shop is wired with stock, and the Harbourmaster makes M13 live-reachable (Coast quests now loaded).
   async function t14_saltbreak(page, R) {
     await toOverworld(page);
-    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); s._areaT = false; s._enterArea('city_saltbreak'); });
+    await leaveInterior(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; s._areaT = false; s._enterArea('city_saltbreak'); });
     await frames(page, 14);
     const town = await evalGame(page, () => {
       const s = window.__EMBER.scene.getScene('Overworld'), r = s.region;
@@ -470,6 +492,7 @@ const TESTS = [
     await frames(page, 10);
     const inside = await evalGame(page, () => ({ region: window.__EMBER.scene.getScene('Overworld').region.key }));
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._areaT = false; s._enterArea('back'); });
+    await waitOut(page);
     await frames(page, 10);
     const back = await evalGame(page, () => ({ region: window.__EMBER.scene.getScene('Overworld').region.key }));
     R.check('[saltbreak] a building ENTERS its interior and EXITS back to the town', inside.region === toInterior && back.region === 'city_saltbreak', `entered=${inside.region} (want ${toInterior}) back=${back.region}`);

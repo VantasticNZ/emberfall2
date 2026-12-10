@@ -17,7 +17,7 @@ const BRAM = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 
 const HODGE = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_amber', 'pants_brown', 'shoes_brown'];
 const TAM = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_ginger', 'shirt_red', 'pants_brown', 'shoes_brown'];
 const PHIL = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_teal', 'pants_black', 'shoes_brown'];
-const FATLEY = ['body_ivory', 'head_plump', 'brows_chestnut', 'hair_chestnut', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'];   // plump/jowly head (fetch) — reads heavier; body fat variant still a miss (muscular/commission)
+const FATLEY = ['body_fat', 'head_plump', 'brows_chestnut', 'hair_chestnut', 'shirt_maroon_fat', 'pants_black_fat', 'shoes_brown_fat'];   // heavy build (build_fat_body.py); no beard — the grey beard under chestnut hair read as a MASK (Van 2026-12-11)   // plump/jowly head (fetch) — reads heavier; body fat variant still a miss (muscular/commission)
 const PEM = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'];
 const GUARD = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_black', 'shoes_brown', 'helm_kettle'];   // town guard — kettle helm (ElizaWy, OGA-BY) over the head
 
@@ -350,7 +350,7 @@ export const WORLD = {
       greetByPurity: {
         pure: ['*she studies you a moment longer than is comfortable* The Flame favours you — I can see its mark, clear as a brand. The Oracles could use a soul that burns so clean. ...Remember you came back to us.'],
         corrupt: ['*her composure does not waver, but her eyes go cool and measuring* Something has dimmed in you since the west road. I read the Flame for a living, child — and the Flame does not trust what you have become. Nor, quite, do I.'] } },
-    { tx: 30, ty: 18, facing: 'down', name: 'Fazy Lastard', tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
+    { tx: 30, ty: 18, facing: 'down', name: 'Bazy Lastard', tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
       greeting: ['*hic* Oi. You. ...nah, later. Me back\'s gone.'],
       schedule: sched([['dawn', 30, 18, 'idle'], ['day', 30, 18, 'chat'], ['dusk', 30, 18, 'chat'], ['night', 29, 18, 'idle']]) },   // the drunk never leaves the tavern
     // PEM is NOT placed here. Per LORE-CANON + SG2 ("PEM WOZ ERE"), Pem is a LATE-GAME reveal — an elusive
@@ -365,7 +365,7 @@ export const WORLD = {
       bark: 'Last one to the chapel\'s a rotten egg!',
       schedule: sched([['dawn', 23, 17, 'idle'], ['day', 18, 20, 'chat'], ['dusk', 17, 19, 'chat'], ['night', 34, 25, 'sleep']]) },   // item 4: plays the SW plaza edge by day (off the fountain), the cottage at night
     { tx: 27, ty: 17, facing: 'down', name: 'Wisp', childOnly: true, tempo: 'ambler', speed: 74, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_blue', 'child_head', 'child_hair_natural'],   // L1: clothed child + seated child hair (was a "mini-Mara")
-      greeting: ["Are you a knight? You walk like a knight.", "Old Fazy Lastard sleeps in the tavern. Mum says don't grow up like him."],
+      greeting: ["Are you a knight? You walk like a knight.", "Old Bazy Lastard sleeps in the tavern. Mum says don't grow up like him."],
       bark: '*humming a little tune*',
       schedule: sched([['dawn', 27, 17, 'idle'], ['day', 31, 21, 'chat'], ['dusk', 30, 19, 'idle'], ['night', 34, 25, 'sleep']]) },   // item 4: plays the SE plaza edge by day (off Tam + the fountain)
     // THE GUARD PAIR (role: patrol route + post). Garrick walks a patrol (phase positions); Bess holds the

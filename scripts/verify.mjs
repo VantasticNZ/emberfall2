@@ -988,7 +988,7 @@ const tile = (px) => Math.round(px / TILE);
   // mid-walk = Van's "weird lag at doors"). Stepping OUT to the overworld now fades to black and does the FULL
   // in-range build while black; interiors keep the landing-only swap. Guard both halves.
   if (!/_maybeToggleRegion\(true, !fullBuild\)/.test(ow)) offenders.push('_finishAreaSwap no longer chooses landing-only vs full build');
-  if (!/camerafadeoutcomplete[\s\S]{0,200}_finishAreaSwap\(true\)/.test(ow)) offenders.push('exit-to-overworld no longer does the full region build UNDER the fade (the freeze moves back to mid-walk)');
+  if (!/camerafadeoutcomplete[\s\S]{0,500}_finishAreaSwap\(true\)/.test(ow)) offenders.push('exit-to-overworld no longer does the full region build UNDER the fade (the freeze moves back to mid-walk)');
   if (!/this\._lastChunk = `\$\{cx\},\$\{cy\}`/.test(ow)) offenders.push('_enterArea does not pin _lastChunk after a transition (the next update frame would re-load all neighbours, undoing the snap)');
   if (offenders.length) fail('DOOR-TRANSITION snap broken:' + offenders.map((v) => '\n      ' + v).join(''));
   else ok('door-transition-snap: a building exit builds only the landing region (primaryOnly) + pins the chunk — neighbours stream on approach, no ~250ms full-overworld rebuild hitch');

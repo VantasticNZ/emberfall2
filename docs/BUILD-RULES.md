@@ -1,0 +1,95 @@
+# EMBERFALL 2 — BUILD RULES (the learned-rules ledger)
+
+**Why this file exists (Van, 2026-12-11):** "make sure rules and learnings are persistent across the game, so we
+learn from what we have done and future building is better quality." Every time a report from Van exposes a CLASS
+of bug, the lesson becomes a RULE here, and each rule names **what enforces it**: a code path every instance
+goes through, a verify gate, or (when neither is possible yet) an eyes-on check. A rule with no enforcer is a wish.
+
+**How to use it:**
+- **Before building** anything visual, a room, a region, an NPC or a door, read the section for it.
+- **When Van reports a problem**, find the rule it broke. If none covers it, ADD one (with its enforcer) in the
+  same commit as the fix. Log the report in `FEEDBACK-LEDGER.md` as usual.
+- Rules are **append-mostly**. Change a rule only with a dated note saying why.
+
+Status: **ENFORCED** (code or gate makes violation impossible or a build failure) ·
+**CHECKED** (a tool reports it; a person must look) · **MANUAL** (eyes-on only; needs an enforcer).
+
+---
+
+## A. Sprites and art crops
+
+| # | Rule | Enforcer | Status | Learned from |
+|---|---|---|---|---|
+| A1 | A prop sprite is ONE whole object: cut from its source by **connected opaque component** (or a hand-checked box), never a blind tile-grid crop. No sliced edges, no neighbour fragments. | `scripts/build_furniture_fix.py` pattern; `scripts/audit_prop_crops.py` (edge-carry-on + fragment scan, contact sheet `_tmp/prop_contact.png`) | CHECKED | 2026-12-11 half fireplaces, crate-with-a-bit-of-crate, half pines, half barrels |
+| A2 | After ANY new or changed prop PNG: run `node scripts/build_opaque_bounds.mjs` (colliders and depth come from the opaque pixels) and look at the crop audit's red frames. | `collision-matches-visual-mass` gate (needs the bounds) | ENFORCED (bounds) / CHECKED (crop) | 2026-12-11 opaqueBounds covered 15 of 76 props |
+| A3 | One art family per scene. LPC/Eliza 32 px only. A Kenney tile upscaled to fit is not LPC. | `docs/STYLE-GUIDE.md`, ASSET-LEDGER | MANUAL | 2026-12-11 Kenney barrel |
+| A4 | A multi-part object (forge = hearth + hood + chimney) is composed WHOLE. The sheet's parts are found before shipping half of it. | build script per object | MANUAL | 2026-12-11 "forge missing a top" |
+
+**A6 (characters).** A layered character is checked as a COMPOSITE in all 4 facings before shipping: no layer
+pokes out from under another (cross-rig heads especially), and no accessory reads as something else (a grey
+beard under brown hair = a mask). Body variants (e.g. `*_fat`) are DERIVED per frame with one shared transform
+across every below-the-neck layer, never hand-shifted per layer. Enforcer: eyes-on composite sheet
+(`scripts/build_fat_body.py` pattern). Learned: Bazy 2026-12-11.
+
+## B. Collision
+
+| # | Rule | Enforcer | Status | Learned from |
+|---|---|---|---|---|
+| B1 | Every solid's collider comes from its opaque pixels: compact props full silhouette; TALL props (h > 1.2 w) and buildings a base band (walk behind the top, never stand on the base); trees a trunk band. | `solidBox()` + `collision-matches-visual-mass` gate | ENFORCED | 2026-12-11 standing on the well |
+| B2 | NPCs collide with solids AND separate from each other (soft separation; both bodies are non-pushable, so Arcade alone never separates them). | `OverworldScene` npcSolids colliders | ENFORCED | 2026-12-11 NPCs stacked |
+| B3 | No NPC spawn or schedule post inside a solid: snapped to the nearest free cell at build and at every phase retarget. | `_unembedNpcs()` + NpcLife.setPhase | ENFORCED | 2026-12-11 villagers inside walls/barrels |
+| B4 | Interior furniture collides on its SPRITE footprint (opaque width × a ≤22px base band), not a fixed one tile; a wall-backed piece keeps its whole back-row tile solid. | interiorRegion furniture colliders + interiors body-walk test | ENFORCED | 2026-12-11 "collision that doesn't make sense" |
+
+## C. Doors and transitions
+
+| # | Rule | Enforcer | Status | Learned from |
+|---|---|---|---|---|
+| C1 | Walk-in fires on the player's FEET against the PAINTED doorway (±2 px), facing in. Never a grid zone. | `doorTriggerAt` + unit tests | ENFORCED | 2026-12-11 doors early/late/off |
+| C2 | Coming out, you land with your feet just past the walk-in zone, centred on the door: ONE `landY` used by every return path. | `builtDoor.landY` | ENFORCED | 2026-12-11 "far from doors" |
+| C3 | Every building door has a walkable APPROACH from the street: a lane under it, nothing solid on the lane. | `navGates` reachability + eyes-on | CHECKED | 2026-12-11 homestead sealed by hay |
+| C4 | Heavy rebuilds happen under black (fade-out, build, fade-in), never mid-walk. Fades are FORCED (a plain fadeOut is ignored while another fade runs). | `_finishAreaSwap` + `door-transition` gate | ENFORCED | 2026-12-11 door lag; mid-fade exit hang |
+| C5 | A built room's front exit is an OPENING (wall cut, outside visible), not a door slab. Back-wall doors (stairs) sit IN the wall with their bottom on the wall foot, and count as wall space for hung items. | `_buildExitOpening`, back-wall door placement, roomRules busy spans | ENFORCED | 2026-12-11 "doors in walls don't look right" |
+
+## D. Room layout (interiors)
+
+All enforced by `src/data/roomRules.js` (every room is built through `normalizeRoom`) and the verify `room-rules` gate.
+
+| # | Rule | Status |
+|---|---|---|
+| D1 | Wall-backed pieces (fireplace, shelf, clock, dresser, cabinet, bookcase, wardrobe, stove) stand on the back-wall row, pulled against the wall in built rooms. | ENFORCED |
+| D2 | Hung items (painting, mirror, banner) never overlap a window or a tall wall-backed piece; they slide to the nearest clear span. | ENFORCED |
+| D3 | Nothing tall stands in front of a window. | ENFORCED |
+| D4 | Every door/stairs touches a wall; no door tile or its approach is blocked. | ENFORCED |
+| D5 | (Older gate) furniture never clips side/front walls or another piece; door zones stay clear. | ENFORCED (`furniture-non-collision`) |
+
+## E. World and regions
+
+| # | Rule | Enforcer | Status | Learned from |
+|---|---|---|---|---|
+| E1 | No visible blank ground: an unbuilt (greybox) region gets the woodland fill on its wall tiles until its art pass. | `_dressGreybox` | ENFORCED | 2026-12-11 "very blank area off to the right" |
+| E2 | Region crossings must not freeze. (Open world still rebuilds all regions at once: see DEFERRED "incremental region streaming".) | — | MANUAL (deferred engine item) | 2026-12-11 |
+
+## F. NPC life
+
+| # | Rule | Enforcer | Status | Learned from |
+|---|---|---|---|---|
+| F1 | Never play a combat animation as a chore. Work = bursts of work beats + breathers, seeded per NPC. | NpcLife `_workBeat` | ENFORCED | 2026-12-11 punching the air |
+| F2 | Every timed NPC behaviour is per-NPC seeded + re-rolled per occurrence (nothing in unison). | NpcLife rng | ENFORCED | 2026-06 + 2026-12-11 |
+| F3 | Free villagers run pathed errands between real places; posted NPCs (keepers, quest-givers) stay findable. | NpcLife `_startErrand` + `posted` | ENFORCED | 2026-12-11 "need walking paths" |
+| F4 | A speed-0 / posted NPC never walks in place: a seek that makes no progress gives up and settles. | NpcLife stuck give-up | ENFORCED (batch 3) | 2026-12-11 tavern keeper stuck |
+
+## H. Code habits (bugs that hid in one character)
+
+| # | Rule | Enforcer | Learned from |
+|---|---|---|---|
+| H1 | A numeric default uses `??`, never `\|\|`: `speed: n.speed ?? 70`. `0 \|\| 70` is 70, so every speed-0 fixture (keeper, Bazy) became a walker that walked in place. | review + NpcLife `_isFree` (speed 0 never wanders) | 2026-12-11 tavern keeper |
+| H2 | Anything deferred to a callback (fade complete, timer) carries a TOKEN and drops itself if a later action superseded it. | `_areaTok` in `_enterArea` | 2026-12-11 async exit race |
+| H3 | When behaviour becomes async, update the harness to WAIT for the outcome (`waitOut`), never count frames. | `scripts/runtime/tests.mjs` | 2026-12-11 stale door test |
+
+## G. Process
+
+| # | Rule | Enforcer |
+|---|---|---|
+| G1 | Verify in Van's exact state (cleared save, full reload, the build he loads). A test-harness artefact is not a game bug, and the reverse. | PROCESS-RETRO #10 |
+| G2 | Never run the runtime harness or tour while editing `src/` (Vite reloads; the run is invalid). | habit |
+| G3 | A green gate that contradicts Van's eyes means the GATE is wrong: fix the gate, and add the rule here. | CLAUDE.md HARD RULE 11 |

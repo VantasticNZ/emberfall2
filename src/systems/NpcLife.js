@@ -48,7 +48,7 @@ export class NpcLife {
     const rng = mulberry32(seed);
     const tt = TEMPOS[tempo] || TEMPOS.normal;
     // persistent per-NPC speed: base × (1 ± SPEED_VAR) × tempo. Movement.drive reads moveSpeed.
-    npc.moveSpeed = (npc.moveSpeed || npc.speed || 70) * (1 + (rng() * 2 - 1) * NPC_LIFE.SPEED_VAR) * tt.speed * NPC_LIFE.WALK_SPEED_SCALE;
+    npc.moveSpeed = (npc.moveSpeed ?? npc.speed ?? 70) * (1 + (rng() * 2 - 1) * NPC_LIFE.SPEED_VAR) * tt.speed * NPC_LIFE.WALK_SPEED_SCALE;
     this.movers.push({
       npc, schedule, rng, tt, target: null, act: 'idle', stuck: 0,
       delay: 0, turnLock: 0,
@@ -129,6 +129,7 @@ export class NpcLife {
 
   // MOTION BUDGET — a "free" NPC is an idle stroller (not a guard, not mid-chore); these wander + count to the cap.
   _isFree(m) {
+    if (!(m.npc.moveSpeed > 0)) return false;                               // speed 0 = a fixture (keeper, Bazy): never wanders (it walked IN PLACE)
     if (m.npc.getData && m.npc.getData('role') === 'guard') return false;   // guards hold / patrol their post
     if (m.npc.getData && m.npc.getData('posted')) return false;             // shopkeepers / quest-givers stay at their spot (so the player can find them)
     return !NpcLife.POSTED.has(m.act);                          // idle/default = free; sweep/hammer/etc. stay put
@@ -164,7 +165,17 @@ export class NpcLife {
     m.turnLock -= dt;
     const want = Math.abs(ux) > Math.abs(uy) ? (ux > 0 ? 'right' : 'left') : (uy > 0 ? 'down' : 'up');
     if (want !== npc.facing && m.turnLock <= 0) { npc.facing = want; m.turnLock = NPC_LIFE.TURN_COOLDOWN_S * (0.6 + m.rng() * 0.8); }
+    if (!(spd > 0)) { Movement.stop(npc); m.target = null; m.path = null; return; }   // can't move → don't play a walk on the spot
     npc.setState('walk', spd);
+    // NO-PROGRESS GIVE-UP (BUILD-RULES F4): if the distance to the target hasn't shrunk by 4px in 3s, the NPC is
+    // pinned (furniture, a crowd) — settle here instead of walking in place forever.
+    const dist = len;
+    const goal = `${tx | 0},${ty | 0}`; if (m.bestFor !== goal) { m.bestFor = goal; m.bestD = null; m.noProg = 0; }   // a new target resets the progress watch
+    if (m.bestD == null || dist < m.bestD - 4) { m.bestD = dist; m.noProg = 0; }
+    else if ((m.noProg = (m.noProg || 0) + dt) > 3) {
+      m.target = null; m.path = null; m.bestD = null; m.noProg = 0; m.wandering = false;
+      m.post = { x: npc.x, y: npc.y }; m.wanderUntil = (this._clock || 0) + this._wanderPause(m); Movement.stop(npc); npc.setState('idle'); return;
+    }
     // unstick: blocked but not arrived -> skirt the obstacle for a beat
     if (Math.hypot(npc.body.velocity.x, npc.body.velocity.y) < 6) { if (++m.stuck > 35) { npc.body.setVelocity(uy * spd, -ux * spd); m.stuck = 16; } }
     else m.stuck = 0;
