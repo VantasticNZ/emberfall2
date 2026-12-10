@@ -43,6 +43,13 @@ export const IX_CLASS = {
   prop_table: { solid: true }, prop_dresser: { solid: true }, prop_fireplace: { solid: true },
   prop_cabinet: { solid: true }, prop_crate: { solid: true },
   prop_stool: { solid: true }, prop_bench: { solid: true }, prop_shelf: { solid: true },
+  // homely decor (scripts/build_decor_kit.py): standing pieces solid; flat rugs/wall art never block
+  prop_chair_wood: { solid: true }, prop_chair_side: { solid: true }, prop_plant_fern: { solid: true },
+  prop_plant_tree: { solid: true }, prop_plant_pot: { solid: true }, prop_clock_tall: { solid: true },
+  prop_basket_round: { solid: true }, prop_basket_low: { solid: true }, prop_end_table: { solid: true },
+  prop_vase_flowers: { solid: true }, prop_candle: { solid: false }, prop_bread_board: { solid: false },
+  prop_rug_rose: { solid: false }, prop_rug_teal: { solid: false },
+  prop_painting_falls: { solid: false }, prop_painting_hills: { solid: false }, prop_pot_rack: { solid: false },
   // cemetery markers (solid scenery)
   prop_grave_headstone: { solid: true }, prop_grave_cross: { solid: true }, prop_grave_woodcross: { solid: true },
   prop_grave_open: { solid: true }, prop_grave_large: { solid: true },

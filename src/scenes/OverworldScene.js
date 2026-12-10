@@ -28,6 +28,7 @@ import { TimeOfDay } from '../systems/TimeOfDay.js';
 import { Inventory } from '../systems/Inventory.js';
 import { NpcLife } from '../systems/NpcLife.js';
 import { Interaction } from '../systems/Interaction.js';
+import { placeName } from '../data/placeNames.js';   // player-facing place names for the area banner
 import { ITEM_ICONS } from './BootScene.js';   // item ids with an eliza-objects icon (buy/sell + inventory pictures)
 const ITEM_ICON_SET = new Set(ITEM_ICONS);
 const itemIconKey = (id) => (ITEM_ICON_SET.has(id) ? `icon_${id}` : null);   // texture key or null (name fallback)
@@ -71,7 +72,8 @@ const CUT_REGROW_MS = 180000;   // a cut bush regrows only after you LEAVE the a
 // top-left + minimap/quests top-right (TOP band, RIGHT margin) and the controls help bar at the very BOTTOM.
 // Interiors INSET the world viewport into the area these bands leave free, so the HUD never overlaps the room
 // (the room frames inside; the dark border carries the HUD). The layout gate asserts these bands stay clear.
-const HUD_SAFE = { top: 138, right: 198, bottom: 30 };
+const HUD_SAFE = { top: 66, right: 0, bottom: 0 };
+const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its top tile row (camera reveals it)   // RELEASE-PLAN-45: compact HUD → rooms frame under a slim top band
 // PAPER-DOLL (Gear & Stats) — the doll canvas is sized to the 128px weapon frame so a held sword draws uncropped
 // (the body is 64px; the weapon/swing frame is 128px, sharing the same centre as the in-world rig). The weapon +
 // shield art lives ONLY in the slash (__attack) sheet — no idle/held frame — so when gear is worn the whole doll
@@ -173,7 +175,12 @@ export class OverworldScene extends Phaser.Scene {
 
     this.auto = false; this._autoT = 0; this._lastSaveMs = 0; this._lastLoadMs = 0; this._resetPerf();
     this._buildWorldHud();
-    this._helpText = this.add.text(8, this.scale.height - 18, 'WASD move · SHIFT run · E talk · J attack · Space dodge · C block · M map · T quests · H hide HUD · B/Q close · Esc menu · F5/F9 save/load · F8 fresh game', { fontFamily: 'monospace', fontSize: '10px', color: '#9fb89a', backgroundColor: '#000a', padding: { x: 4, y: 2 } }).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 10);   // ALWAYS at the very bottom (anchored to viewport height; reflowed on resize) — never mid-screen
+    this._helpText = this.add.text(8, this.scale.height - 18, 'WASD move · Shift run · E talk · J attack · Space dodge · C block · M map · T quest note · H hide HUD · Esc menu · F1 show this', { fontFamily: 'monospace', fontSize: '10px', color: '#9fb89a', backgroundColor: '#000a', padding: { x: 4, y: 2 } }).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 10);   // ALWAYS at the very bottom (anchored to viewport height; reflowed on resize) — never mid-screen
+    // RELEASE-PLAN-45: the controls strip is a first-minute aid, not permanent chrome — it fades after 25 s and
+    // F1 brings it back for 8 s (the full list also lives in the Esc menu's controls/options).
+    this._helpFade = () => { if (this._helpText) this.tweens.add({ targets: this._helpText, alpha: 0, duration: 1200 }); };
+    this._helpTimer = this.time.delayedCall(25000, this._helpFade);
+    this.input.keyboard.on('keydown-F1', (e) => { if (e && e.preventDefault) e.preventDefault(); if (!this._helpText) return; this.tweens.killTweensOf(this._helpText); this._helpText.setAlpha(1); if (this._helpTimer) this._helpTimer.remove(); this._helpTimer = this.time.delayedCall(8000, this._helpFade); });
 
     this._restream(true);
     this._maybeToggleRegion(true);
@@ -383,7 +390,8 @@ export class OverworldScene extends Phaser.Scene {
       // READABLE (signs/notice boards/waystones) — press-E to read the placement's `text`. Consistent
       // in every region; no more walk-through-can't-read white squares.
       if (ic.readable && p.text) Interaction.register({ x: p.x, y: p.y + 8, prompt: 'Read the sign', onInteract: () => this._startGreeting('', Array.isArray(p.text) ? p.text : [p.text]) });
-      DepthSort.trackProp(spr, b);   // y-sort by the FEET (opaque base) — the one game-wide rule
+      // FLAT decor (rugs on the floor, paintings/curtains on a wall) never occludes actors: pinned to the floor layer.
+      if (p.flat) spr.setDepth(DEPTH.FLOOR + 2); else DepthSort.trackProp(spr, b);   // y-sort by the FEET (opaque base) — the one game-wide rule
       this._regionObjs.push(spr);
     }
     this._clearDoorwayThresholds();   // UNIFORM: guarantee every building's doorway tile is walkable (clear any scattered rock/prop that landed on a threshold) — no building un-enterable due to placement
@@ -720,7 +728,9 @@ export class OverworldScene extends Phaser.Scene {
     { const [cx, cy] = cidOf(this.player.x, this.player.y); this._lastChunk = `${cx},${cy}`; }   // pin the chunk so the next update frame doesn't immediately re-load ALL neighbours (which would undo the snappy swap)
     this.cameras.main.centerOn(this.player.x, this.player.y);
     this._setInteriorView(this._inInterior);
-    this._banner(this._inInterior ? (this.region ? 'Entered ' + this.region.key : 'Inside') : 'Back outside', 1100);
+    // Player-facing place name (never the raw region key); outdoors needs no banner — the fade + the world say it.
+    if (this._inInterior && this.region) this._banner(placeName(this.region.key), 1400);
+    this.cameras.main.fadeIn(240, 0, 0, 0);   // soft cut on every door swap — also hides the region stream-in pop
     this.time.delayedCall(DOOR.AREA_DEBOUNCE_MS, () => { this._areaT = false; });
   }
 
@@ -821,9 +831,11 @@ export class OverworldScene extends Phaser.Scene {
   // Clamp + zoom-to-fill the main camera for the ACTIVE interior (or restore the overworld). Reads the
   // region's own bounds (interiorRegion declares `bounds` + `interior:true`), so it applies to ALL interiors.
   _applyInteriorCamera(on) {
-    const cam = this.cameras.main, b = this.region && this.region.bounds;
+    const cam = this.cameras.main; let b = this.region && this.region.bounds;
     const vw = this.scale.width, vh = this.scale.height;
     if (on && this.region && this.region.interior && b) {
+      const extra = this.region.room ? ROOM_WALL_PX : 0;   // a built room shows its back wall above the top row
+      if (extra) b = { x: b.x, y: b.y - extra, w: b.w, h: b.h + extra };
       // INSET the world viewport into the HUD-free safe area (HUD_SAFE) so the room frames inside it and the
       // stats panel / minimap / quests / help bar sit on the dark border — never over the room. Systemic: every
       // interior, any window size. The cover-zoom uses the inset dims so the room still fills the framed area.
@@ -837,6 +849,9 @@ export class OverworldScene extends Phaser.Scene {
       const zoom = Math.min(INTERIOR_ZOOM_MAX, Math.max(INTERIOR_ZOOM_MIN, fit));
       cam.setZoom(zoom);
       cam.setBounds(b.x, b.y, b.w, b.h);
+      // CENTRE a room smaller than the framed area (it used to hug the left edge once the right HUD margin went).
+      const rw = Math.min(iw, Math.round(b.w * zoom)), rh = Math.min(ih, Math.round(b.h * zoom));
+      cam.setViewport(Math.round((iw - rw) / 2), HUD_SAFE.top + Math.round((ih - rh) / 2), rw, rh);
     } else {
       cam.setViewport(0, 0, vw, vh);   // full screen outdoors
       cam.setZoom(WORLD_ZOOM);
@@ -1053,7 +1068,48 @@ export class OverworldScene extends Phaser.Scene {
   // Autotiled FEATHERED terrain: a RenderTexture over the village holding only the
   // per-cell corner-transition tiles, so each overlay (gravel plaza / dirt road /
   // soil field) interpenetrates the per-chunk grass base — kills the flat tint-step.
+  // ROOM — a built interior (RELEASE-PLAN-45 step 3). Plank floor, a 2-tile back wall (plaster + wainscot) rising
+  // ABOVE the room's top row, dark wall caps on the sides + front, arched windows with a soft light pool, and a
+  // contact shadow along the wall foot. All on the FLOOR layer (actors + furniture draw over it). The camera
+  // reveals the extra wall height via ROOM_WALL_PX (_applyInteriorCamera).
+  _buildRoom(R) {
+    const rm = R.room, W = R.widthTiles, H = R.heightTiles, ox = R.origin.x, oy = R.origin.y, D = DEPTH.FLOOR + 1;
+    const push = (o) => { o.setDepth(D); this._regionObjs.push(o); return o; };
+    const capC = rm.cap ?? 0x2b1a10, capHi = rm.capHi ?? 0x6b4a2c;
+    // floor: the inner (W-2)x(H-2) area, tiled planks
+    push(this.add.tileSprite(ox + TILE, oy + TILE, (W - 2) * TILE, (H - 2) * TILE, `int_floor_${rm.floor || 'mid'}`).setOrigin(0, 0));
+    // back wall face: plaster from (oy - ROOM_WALL_PX + 8) down to oy + TILE, wainscot along its foot
+    const wallTop = oy - ROOM_WALL_PX + 8, wallH = TILE + ROOM_WALL_PX - 8;
+    push(this.add.tileSprite(ox + TILE, wallTop, (W - 2) * TILE, wallH, `int_wall_${rm.wall || 'tan'}`).setOrigin(0, 0));
+    if (rm.panel) push(this.add.tileSprite(ox + TILE, oy + TILE - 30, (W - 2) * TILE, 30, `int_panel_${rm.panel}`).setOrigin(0, 0));
+    const g = push(this.add.graphics());
+    // windows on the back wall + a warm light pool on the floor beneath each
+    for (const wx of (rm.windows || [])) {
+      const cx = ox + wx * TILE + TILE / 2;
+      push(this.add.image(cx, oy + TILE - 6, 'int_window').setOrigin(0.5, 1).setScale(0.78));
+      // daylight in the panes (the source glass is near-black = night): an additive sky wash over the glass
+      const sky = push(this.add.graphics()); sky.setBlendMode(Phaser.BlendModes.ADD);
+      sky.fillStyle(0x9cc4e8, 0.55).fillRect(cx - 9, oy + TILE - 6 - 58, 18, 54);
+      const lp = push(this.add.graphics()); lp.setBlendMode(Phaser.BlendModes.ADD);
+      lp.fillStyle(0xffe2a0, 0.10).fillPoints([{ x: cx - 12, y: oy + TILE }, { x: cx + 12, y: oy + TILE }, { x: cx + 30, y: oy + TILE * 3.2 }, { x: cx - 30, y: oy + TILE * 3.2 }], true);
+    }
+    // contact shadow where the floor meets the wall
+    for (let i = 0; i < 6; i++) g.fillStyle(0x000000, 0.22 - i * 0.035).fillRect(ox + TILE, oy + TILE + i * 2, (W - 2) * TILE, 2);
+    // wall caps (seen from above): top band over the wall, side columns, front row
+    g.fillStyle(capC, 1);
+    g.fillRect(ox, wallTop - 10, W * TILE, 10);                                   // top cap
+    g.fillRect(ox, wallTop - 10, TILE, H * TILE + ROOM_WALL_PX + 2);               // left
+    g.fillRect(ox + (W - 1) * TILE, wallTop - 10, TILE, H * TILE + ROOM_WALL_PX + 2);   // right
+    g.fillRect(ox, oy + (H - 1) * TILE, W * TILE, TILE);                           // front
+    g.fillStyle(capHi, 1);
+    g.fillRect(ox + TILE - 2, wallTop, 2, wallH + (H - 2) * TILE);                 // inner edge highlights
+    g.fillRect(ox + (W - 1) * TILE, wallTop, 2, wallH + (H - 2) * TILE);
+    g.fillRect(ox + TILE - 2, oy + (H - 1) * TILE, (W - 2) * TILE + 4, 2);
+    g.fillRect(ox, wallTop - 10, W * TILE, 2);
+  }
+
   _buildRegionTerrain(R) {
+    if (R.room) this._buildRoom(R);
     if (!R.terrain) return;
     const W = R.widthTiles, H = R.heightTiles;
     const rt = this.add.renderTexture(R.origin.x, R.origin.y, W * TILE, H * TILE).setOrigin(0, 0).setDepth(DEPTH.FLOOR + 1);
@@ -2562,45 +2618,44 @@ export class OverworldScene extends Phaser.Scene {
     const add = (o) => { this.hud2.add(o); return o; };
     if (this.playerHpUI) this.playerHpUI.setVisible(false);   // HP lives in the stats panel now
 
-    // STATS panel (top-left)
-    const sx = 8, sy = 8, sw = 244, sh = 130;
-    add(this.add.rectangle(sx, sy, sw, sh, 0x10131c, 0.85).setOrigin(0, 0).setStrokeStyle(2, 0x7fa86a, 0.9).setScrollFactor(0).setDepth(OD));
-    add(txt(sx + 10, sy + 7, 'HP', 12, '#9aa3b5'));
-    this._sHpBg = add(this.add.rectangle(sx + 42, sy + 14, 152, 11, 0x3a1418, 1).setOrigin(0, 0.5).setScrollFactor(0).setDepth(OD));
-    this._sHpFill = add(this.add.rectangle(sx + 42, sy + 14, 152, 11, 0x5fcf6a, 1).setOrigin(0, 0.5).setScrollFactor(0).setDepth(OD));
-    this._sHpTxt = add(txt(sx + 200, sy + 8, '', 11, '#f3ecff'));
-    add(txt(sx + 10, sy + 28, 'MP', 12, '#6b6275'));
-    add(this.add.rectangle(sx + 42, sy + 35, 152, 11, 0x1c2230, 1).setOrigin(0, 0.5).setScrollFactor(0).setDepth(OD));
-    add(txt(sx + 48, sy + 30, 'reserved (no mana system yet)', 9, '#6b6275'));
-    this._sGold = add(txt(sx + 10, sy + 50, '', 13, '#ffe08a'));
+    // STATS (top-left) — RELEASE-PLAN-45 step 2: a compact wooden 9-slice plate (Kenney UI, CC0) with HEARTS,
+    // coins and the time of day. Morality/Purity are NOT on screen during play (the dilemma is lived, never
+    // scored) — the Esc menu's Stats tab still lists them. No placeholder rows (the old "MP reserved" line is gone).
+    const ink = { stroke: '#2a1608', strokeThickness: 3 };
+    const sx = 8, sy = 8, sw = 184, sh = 50;
+    add(this.add.nineslice(sx, sy, 'ui_panel_wood', null, sw, sh, 9, 9, 9, 9).setOrigin(0, 0).setScrollFactor(0).setDepth(OD));
+    this._hearts = add(this.add.graphics().setScrollFactor(0).setDepth(OD));
+    this._hearts.setPosition(sx + 11, sy + 9); this._heartsKey = null;
+    this._sHpFill = { width: 0, fillColor: 0 }; this._sHpTxt = { setText() {} };   // legacy handles (HP reads from inv)
+    const coin = add(this.add.graphics().setScrollFactor(0).setDepth(OD)); coin.setPosition(sx + 17, sy + 36);
+    coin.fillStyle(0x6a3c0c, 1).fillCircle(0, 0, 6).fillStyle(0xf2b630, 1).fillCircle(0, 0, 5).fillStyle(0xffe27a, 1).fillCircle(-1, -1, 3).fillStyle(0xfff6c8, 1).fillRect(-2, -3, 1, 2);
+    this._sGold = add(txt(sx + 27, sy + 28, '', 12, '#ffe08a', ink));
     // TIME-OF-DAY indicator: a small sun/moon icon + phase label + day number, tied to the live TimeOfDay clock.
     this._sTimeIcon = add(this.add.graphics().setScrollFactor(0).setDepth(OD));
-    this._sTimeIcon.setPosition(sx + 126, sy + 57);
-    this._sTime = add(txt(sx + 138, sy + 50, '', 13, '#bcd6ff'));
-    this._timePanelBg = 0x10131c; this._timePhaseShown = null;
-    this._sMor = add(txt(sx + 10, sy + 74, '', 12, '#9fe6a0'));
-    this._sPur = add(txt(sx + 10, sy + 94, '', 12, '#c7b6ff'));
+    this._sTimeIcon.setPosition(sx + 88, sy + 36);
+    this._sTime = add(txt(sx + 100, sy + 28, '', 12, '#f3e6c8', ink));
+    this._timePanelBg = 0x8a5a2b; this._timePhaseShown = null;
+    this._sMor = { setText() {} }; this._sPur = { setText() {} };   // off-screen by design (see above)
 
     // MINIMAP (top-right) — the WHOLE WORLD, scaled; regions marked + player dot
     const mmW = 168, mmH = Math.round(mmW * WORLD_PX / WORLD_PX), mmx = W - mmW - 10, mmy = 10;
     this._mm = { x: mmx, y: mmy, w: mmW, h: mmH, scale: mmW / WORLD_PX };
-    add(this.add.rectangle(mmx - 2, mmy - 2, mmW + 4, mmH + 4, 0x10141c, 0.85).setOrigin(0, 0).setStrokeStyle(2, 0x7fa86a, 0.9).setScrollFactor(0).setDepth(OD));
-    this._mmG = add(this.add.graphics().setScrollFactor(0).setDepth(OD));
+    // HIDDEN by default (RELEASE-PLAN-45): at whole-world scale it was a lone dot in a void. M / O opens the full map.
+    this._mmG = add(this.add.graphics().setScrollFactor(0).setDepth(OD).setVisible(false));
     this._renderWorldMapInto(this._mmG, this._mm);
-    this._mmDots = add(this.add.graphics().setScrollFactor(0).setDepth(OD));
-    add(txt(mmx + 4, mmy + 1, 'MAP (O = overview)', 9, '#cfc6e6'));
+    this._mmDots = add(this.add.graphics().setScrollFactor(0).setDepth(OD).setVisible(false));
 
     // OBJECTIVE ARROW — a directional chevron near the player pointing at the active
     // quest-giver (ported from RegionScene). In hud2 so H hides it with the rest.
     this._objOn = true;
     this._objArrow = add(this.add.graphics().setScrollFactor(0).setDepth(OD + 1));
 
-    // QUEST TRACKER (under the minimap) — T cycles detail: 2 full · 1 title · 0 off
-    const ty0 = mmy + mmH + 8;
-    this._trkState = 2;
-    this._trkPanel = add(this.add.rectangle(mmx - 2, ty0, mmW + 4, 88, 0x10131c, 0.85).setOrigin(0, 0).setStrokeStyle(2, 0x7fa86a, 0.7).setScrollFactor(0).setDepth(OD));
-    this._trkHdr = add(txt(mmx + 4, ty0 + 4, 'QUESTS (T)', 11, '#9fe6a0', { fontStyle: 'bold' }));
-    this._trkBody = add(txt(mmx + 4, ty0 + 22, '', 11, '#f3ecff', { wordWrap: { width: mmW - 6 }, lineSpacing: 2 }));
+    // QUEST TRACKER (top-right parchment note) — T cycles detail: 2 title+step · 1 title · 0 off. Hidden when
+    // nothing is active (no "(no active quest)" filler). Re-anchored to the right edge on resize (_layoutHud).
+    this._trkState = 2; this._trkW = 236;
+    this._trkPanel = add(this.add.nineslice(W - this._trkW - 8, 8, 'ui_panel_parchment', null, this._trkW, 40, 9, 9, 9, 9).setOrigin(0, 0).setScrollFactor(0).setDepth(OD));
+    this._trkHdr = add(txt(W - this._trkW + 4, 15, '', 12, '#4a2a10', { fontStyle: 'bold' }));
+    this._trkBody = add(txt(W - this._trkW + 4, 32, '', 11, '#5c4126', { wordWrap: { width: this._trkW - 24 }, lineSpacing: 1 }));
 
     // FULL-MAP overlay (toggle M / O) — the whole-world PLAN: regions + corridors + gates + labels.
     // PROJECTION: fit the BOUNDING BOX of the built regions (not the empty 20480px world) so the plan
@@ -2737,36 +2792,45 @@ export class OverworldScene extends Phaser.Scene {
   _updateWorldHud() {
     if (!this.hud2 || this._hudHidden) return;
     const max = this.inv.stats().maxHp, hp = Math.max(0, this.inv.hp);
-    this._sHpFill.width = 152 * Math.max(0, hp / max); this._sHpFill.fillColor = hp / max > 0.3 ? 0x5fcf6a : 0xcf5f5f;
-    this._sHpTxt.setText(`${hp}/${max}`);
-    this._sGold.setText(`Gold ${this.inv.gold}`);
+    const hk = `${hp}/${max}`; if (hk !== this._heartsKey) { this._heartsKey = hk; this._drawHearts(hp, max); }
+    this._sGold.setText(`${this.inv.gold}`);
     const ph = this.tod.phase();
-    this._sTime.setText(`${OverworldScene.TIME_LABEL[ph] || ph} · D${this.tod.dayCount() + 1}`);
+    this._sTime.setText(`${OverworldScene.TIME_LABEL[ph] || ph} · Day ${this.tod.dayCount() + 1}`);
     if (ph !== this._timePhaseShown) { this._timePhaseShown = ph; this._drawTimeIcon(ph); }   // redraw the icon only on a phase change
-    const ks = this.karma.getStatus();
-    this._sMor.setText(`Morality ${ks.morality >= 0 ? '+' : ''}${ks.morality} ${ks.moralityTier}`);
-    this._sPur.setText(`Purity ${ks.purity >= 0 ? '+' : ''}${ks.purity} ${ks.purityTier}`);
-    // quest tracker: T cycles 2 full (title + step) · 1 title-only · 0 off
-    const show = this._trkState > 0;
-    this._trkPanel.setVisible(show); this._trkHdr.setVisible(show); this._trkBody.setVisible(show);
+    // quest tracker: T cycles 2 title+step · 1 title-only · 0 off; hidden entirely when no quest is active
+    const active = Object.keys(this.quests.state || {}).filter((id) => this.quests.status(id) === 'active');
+    const show = this._trkState > 0 && active.length > 0;
+    this._trkPanel.setVisible(show); this._trkHdr.setVisible(show); this._trkBody.setVisible(show && this._trkState === 2);
     if (show) {
-      const active = Object.keys(this.quests.state || {}).filter((id) => this.quests.status(id) === 'active').slice(0, 3);
-      if (!active.length) { this._trkBody.setText('(no active quest — talk to someone with a task)'); this._trkPanel.height = 56; }
-      else {
-        const lines = [];
-        for (const id of active) {
-          const def = this.quests.defs[id];
-          lines.push(`> ${def?.title || id}`);
-          if (this._trkState === 2) { const step = (def?.steps || [])[this.quests.step?.[id]]; if (step) lines.push(`   ${step.desc}`); }
-        }
-        this._trkBody.setText(lines.join('\n')); this._trkPanel.height = 26 + lines.length * 16;
-      }
+      const id = active[active.length - 1], def = this.quests.defs[id];   // the most recent active quest leads
+      const step = (def?.steps || [])[this.quests.step?.[id]];
+      this._trkHdr.setText(def?.title || id);
+      this._trkBody.setText(this._trkState === 2 && step ? step.desc : '');
+      const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
+      if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
     }
     // player dot on the minimap (+ full map if open)
     this._mmDots.clear().fillStyle(0xffe66d, 1).fillCircle(this._mm.x + this.player.x * this._mm.scale, this._mm.y + this.player.y * this._mm.scale, 3);
     if (this._fullMap.visible) { const b = this._fmBox; this._fmDots.clear().fillStyle(0xffe66d, 1).fillCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5).lineStyle(2, 0x4a3a00, 1).strokeCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5); }
     this._updateObjective();
     this._objectiveReachTick();   // objective engine: auto-advance on reaching a step's physical objective
+  }
+  // HEARTS — one heart per 20 HP (half-heart steps), pixel-drawn (ours, no asset). Redrawn only when HP changes.
+  _drawHearts(hp, max) {
+    const g = this._hearts; if (!g) return;
+    const ROWS = ['.XX...XX.', 'XXXX.XXXX', 'XXXXXXXXX', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '...XXX...', '....X....'];
+    const P = 2, per = 20, n = Math.max(1, Math.ceil(max / per)), step = 9 * P + 3;
+    g.clear();
+    for (let i = 0; i < n; i++) {
+      const fill = Math.max(0, Math.min(1, (hp - i * per) / per));
+      const f = fill >= 0.75 ? 1 : fill >= 0.25 ? 0.5 : 0, ox = i * step;
+      ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') g.fillStyle(0x2a0a0e, 1).fillRect(ox + x * P - 1, y * P - 1, P + 2, P + 2); }));   // ink outline
+      ROWS.forEach((row, y) => [...row].forEach((c, x) => {
+        if (c !== 'X') return;
+        const lit = f === 1 || (f === 0.5 && x < 5);
+        g.fillStyle(lit ? (y < 2 && x > 0 && x < 4 ? 0xff9aa0 : 0xe8324a) : 0x4a2a2e, 1).fillRect(ox + x * P, y * P, P, P);
+      }));
+    }
   }
   // Draw the time-of-day glyph (a sun for dawn/day/dusk, a crescent moon at night), tinted to the phase.
   // Redrawn only on a phase change (the icon graphic is positioned in the stats panel; shapes are local).
@@ -2796,6 +2860,7 @@ export class OverworldScene extends Phaser.Scene {
   // camera. Called on resize so nothing drifts mid-screen when the window changes (the help-bar-mid-screen bug).
   _layoutHud() {
     if (this._helpText) this._helpText.setY(this.scale.height - 18);
+    if (this._trkPanel) { const x = this.scale.width - this._trkW - 8; this._trkPanel.setX(x); this._trkHdr.setX(x + 12); this._trkBody.setX(x + 12); }
     if (this._inInterior) this._applyInteriorCamera(true);
   }
   _mainOnly() { const ui = this._uiList || []; return this.children.list.filter((o) => !ui.includes(o)); }

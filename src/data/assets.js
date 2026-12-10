@@ -244,6 +244,24 @@ export const PROPS = {
   prop_stool:     { src: 'art/furniture/stool.png',     width: 24, height: 32,  footprint: null }, // a bar stool (tavern)
   prop_bench:     { src: 'art/furniture/bench.png',     width: 56, height: 28,  footprint: null }, // a padded bench (chapel pews)
   prop_shelf:     { src: 'art/furniture/shelf.png',     width: 32, height: 96,  footprint: null }, // a stocked shelf (shop)
+  // HOMELY DECOR (ElizaWy LPC Objects, OGA-BY 3.0; scripts/build_decor_kit.py) — rugs/paintings place flat:true.
+  prop_rug_rose: { src: 'art/furniture/decor_rug_rose.png', width: 160, height: 64, footprint: null }, // rose vine rug (floor, flat)
+  prop_rug_teal: { src: 'art/furniture/decor_rug_teal.png', width: 160, height: 64, footprint: null }, // teal vine rug (floor, flat)
+  prop_chair_wood: { src: 'art/furniture/decor_chair_wood.png', width: 26, height: 32, footprint: null }, // brown dining chair, facing down
+  prop_chair_side: { src: 'art/furniture/decor_chair_side.png', width: 22, height: 32, footprint: null }, // brown dining chair, side-on
+  prop_plant_fern: { src: 'art/furniture/decor_plant_fern.png', width: 32, height: 52, footprint: null }, // fern in a wooden planter
+  prop_plant_tree: { src: 'art/furniture/decor_plant_tree.png', width: 32, height: 77, footprint: null }, // small tree in a glazed pot
+  prop_plant_pot: { src: 'art/furniture/decor_plant_pot.png', width: 32, height: 52, footprint: null }, // leafy plant in a glazed pot
+  prop_clock_tall: { src: 'art/furniture/decor_clock_tall.png', width: 18, height: 71, footprint: null }, // grandfather clock
+  prop_basket_round: { src: 'art/furniture/decor_basket_round.png', width: 32, height: 32, footprint: null }, // round wicker basket
+  prop_basket_low: { src: 'art/furniture/decor_basket_low.png', width: 30, height: 23, footprint: null }, // low wicker basket
+  prop_end_table: { src: 'art/furniture/decor_end_table.png', width: 20, height: 24, footprint: null }, // small brown end table
+  prop_painting_falls: { src: 'art/furniture/decor_painting_falls.png', width: 37, height: 28, footprint: null }, // waterfall landscape painting (wall, flat)
+  prop_painting_hills: { src: 'art/furniture/decor_painting_hills.png', width: 81, height: 25, footprint: null }, // long landscape painting (wall, flat)
+  prop_vase_flowers: { src: 'art/furniture/decor_vase_flowers.png', width: 22, height: 25, footprint: null }, // potted leafy plant (floor)
+  prop_candle: { src: 'art/furniture/decor_candle.png', width: 10, height: 20, footprint: null }, // candlestick
+  prop_pot_rack: { src: 'art/furniture/decor_pot_rack.png', width: 32, height: 27, footprint: null }, // hanging pots and pans (wall, flat)
+  prop_bread_board: { src: 'art/furniture/decor_bread_board.png', width: 28, height: 12, footprint: null }, // bread board
 
   // CEMETERY markers (LPC Grave Markers Rework, bluecarrot16 — CC-BY-SA 3.0 / GPL 3.0) — the Lost Cemetery.
   prop_grave_headstone: { src: 'art/furniture/grave_headstone.png', width: 32, height: 40, footprint: null }, // a rounded headstone

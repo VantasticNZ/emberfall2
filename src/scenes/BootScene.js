@@ -21,6 +21,7 @@ export class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
+    this._buildLoadingScreen();
     // Queue every real asset (LPC layer sheets + Kenney tiles/props) through
     // the single manifest path before the world scene starts.
     AssetLoader.queue(this);
@@ -63,7 +64,41 @@ export class BootScene extends Phaser.Scene {
     // ITEM ICONS — inventory/buy/sell pictures (eliza-objects Small Items, OGA-BY 3.0; scripts/build_item_icons.py).
     // Only the items eliza-objects clearly covers (food + materials); the rest show their name (honest fallback).
     for (const id of ITEM_ICONS) this.load.image(`icon_${id}`, `art/icons/${id}.png`);
-    this.load.image('egg', 'art/icons/egg.png');   // M2 collectable ground egg (a physical world object, not a text step)
+    this.load.image('egg', 'art/icons/egg.png');
+    // HUD / dialogue frames — Kenney UI Pack Pixel Adventure (CC0; ASSET-LEDGER public/art/ui/). 32px tiles, 9-sliced.
+    this.load.image('ui_panel_wood', 'art/ui/panel_wood.png');
+    this.load.image('ui_panel_parchment', 'art/ui/panel_parchment.png');
+    this.load.image('ui_ring_wood', 'art/ui/ring_wood.png');
+    // INTERIOR KIT — plank floors, plaster wall faces, wainscot, windows (ElizaWy LPC structure, OGA-BY 3.0;
+    // baked by scripts/build_interior_kit.py; ledger public/art/interior/). Used by OverworldScene._buildRoom.
+    for (const f of ['dark', 'mid', 'warm', 'light', 'pale']) this.load.image(`int_floor_${f}`, `art/interior/floor_wood_${f}.png`);
+    for (const w of ['cream', 'slate', 'tan', 'brown']) this.load.image(`int_wall_${w}`, `art/interior/wall_${w}.png`);
+    for (const pn of ['dark', 'cream']) this.load.image(`int_panel_${pn}`, `art/interior/panel_${pn}.png`);
+    this.load.image('int_window', 'art/interior/window_arch.png');   // M2 collectable ground egg (a physical world object, not a text step)
+  }
+
+  // LOADING SCREEN — the first thing a player sees (RELEASE-PLAN-45 step 1). Without it the canvas sat blank for
+  // 5-10 s and read as broken. Title + an ember-coloured progress bar + the file being fetched; recentres on resize.
+  _buildLoadingScreen() {
+    const g = this.add.graphics();
+    const title = this.add.text(0, 0, 'EMBERFALL', { fontFamily: 'Georgia, serif', fontSize: '34px', color: '#f2c46d' }).setOrigin(0.5);
+    const status = this.add.text(0, 0, 'Kindling…', { fontFamily: 'monospace', fontSize: '10px', color: '#8a7f6a' }).setOrigin(0.5);
+    let progress = 0;
+    const draw = () => {
+      const { width: w, height: h } = this.scale; const bw = Math.min(320, w * 0.6), bx = (w - bw) / 2, by = h * 0.58;
+      title.setPosition(w / 2, h * 0.42); status.setPosition(w / 2, by + 18);
+      g.clear();
+      g.fillStyle(0x0b0a10, 1).fillRect(0, 0, w, h);
+      g.fillStyle(0x2a2230, 1).fillRect(bx, by, bw, 4);
+      g.fillStyle(0xf2a24d, 1).fillRect(bx, by, Math.max(2, bw * progress), 4);
+      g.fillStyle(0xffe3a8, 0.9).fillRect(bx + Math.max(0, bw * progress - 2), by - 1, 2, 6);   // the ember tip
+    };
+    draw();
+    this.load.on('progress', (p) => { progress = p; draw(); });
+    this.load.on('fileprogress', (f) => status.setText(String(f.key || '').replace(/[_-]/g, ' ')));
+    this.load.once('complete', () => status.setText(''));
+    this.scale.on('resize', draw);
+    this.events.once('shutdown', () => this.scale.off('resize', draw));
   }
 
   create() {

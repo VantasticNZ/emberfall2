@@ -593,6 +593,7 @@ const tile = (px) => Math.round(px / TILE);
   const badFloor = [];
   for (const r of REGIONS.filter((x) => x.interior)) {
     const patches = (r.terrain && r.terrain.patches) || [];
+    if (r.room) { if (!r.room.floor) badFloor.push(`${r.key} (built room without a floor)`); continue; }   // a BUILT room (_buildRoom) draws its own plank floor
     if (!patches.length) { badFloor.push(`${r.key} (no floor patch — black room)`); continue; }
     for (const pt of patches) if (pt.set && !TERRAIN.sets[pt.set]) badFloor.push(`${r.key} floor set '${pt.set}' is not a real terrain set (→ black floor)`);
   }
@@ -620,8 +621,8 @@ const tile = (px) => Math.round(px / TILE);
     const WALLBACK = /^(bed|dresser|fireplace|cabinet|shelf)$/;   // tall storage + bed + hearth back a wall; anvil/table/bench/stool/crate/barrel/altar may be central
     const items = (R.props || []).filter((p) => FURN.test(p.key) && PROPS[p.key]).map((p) => {
       const d = PROPS[p.key], sc = p.scale || 1, wT = d.width * sc / TILE, hT = d.height * sc / TILE;
-      const tx = Math.round((p.x - R.bounds.x - TILE / 2) / TILE), ty = Math.round((p.y - R.bounds.y - TILE) / TILE);
-      return { k: p.key.replace('prop_', ''), L: tx + 0.5 - wT / 2, Rr: tx + 0.5 + wT / 2, T: (ty + 1) - hT, B: ty + 1 };
+      const tx = (p.x - R.bounds.x - TILE / 2) / TILE, ty = Math.round((p.y - R.bounds.y - TILE) / TILE);   // tx unrounded: honours a placement's dx nudge
+      return { k: p.key.replace('prop_', ''), room: !!R.room, L: tx + 0.5 - wT / 2, Rr: tx + 0.5 + wT / 2, T: (ty + 1) - hT, B: ty + 1 };
     });
     // door zone = the door tile PLUS the approach tile one step toward the room interior (keep the
     // threshold/approach clear so you never catch furniture stepping in or out).
@@ -630,7 +631,8 @@ const tile = (px) => Math.round(px / TILE);
       // wall-clip: base-anchored furniture grows UP, so EMBEDDING into the back (top) wall is INTENDED
       // (a fireplace/headboard tucks into the wall) — only flag a top poke fully THROUGH (T<0.2); the
       // sides + bottom must stay inside the room.
-      if (it.L < 1 || it.Rr > W - 1 || it.T < 0.2 || it.B > H - 1) viol.push(`${R.key}: ${it.k} clips a wall`);
+      // a BUILT room (R.room) has a real back-wall face rising 1.5 tiles above row 0 → tall pieces may stand against it
+      if (it.L < 1 || it.Rr > W - 1 || it.T < (it.room ? -1.3 : 0.2) || it.B > H - 1) viol.push(`${R.key}: ${it.k} clips a wall`);
       for (const z of dz) if (it.L < z.tx + 1 && it.Rr > z.tx && it.T < z.ty + 1 && it.B > z.ty) viol.push(`${R.key}: ${it.k} blocks the door/approach zone`);
       // R6 ROOM-COMPOSITION: tall storage / bed / fireplace must BACK a wall (top edge near the back wall,
       // or flush to a side/bottom wall) — never floating mid-room.

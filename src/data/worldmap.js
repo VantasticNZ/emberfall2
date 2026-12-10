@@ -744,7 +744,7 @@ function doorWallOffset(tx, ty, W, H) {
   if (m === toR) return { spriteDx: D }; return { spriteDx: -D };
 }
 function interiorRegion(spec) {
-  const { key, otx, oty, W, H, doors = [], chests = [], furniture = [], npcs = [], spawn, floor = 'dirt', mapColor = 0x2a2620, groundTint = null } = spec;
+  const { key, otx, oty, W, H, doors = [], chests = [], furniture = [], npcs = [], spawn, floor = 'dirt', mapColor = 0x2a2620, groundTint = null, room = null } = spec;
   const ox = otx * TILE, oy = oty * TILE;
   const walkable = [], gated = [], colliders = [], props = [];
   for (let ty = 0; ty < H; ty++) {
@@ -761,7 +761,7 @@ function interiorRegion(spec) {
     const wx = ox + f.tx * TILE + TILE / 2, wy = oy + f.ty * TILE + TILE / 2;
     // BASE-ANCHORED (oy:1): the prop sits ON tile (f.tx,f.ty) and grows UP, so tall items never clip the
     // back wall or split. The carved/solid tile is the BASE (f.ty) — the front face the player bumps.
-    props.push({ key: f.key, x: wx, y: wy + TILE / 2 + (f.dy || 0), solid: false, scale: f.scale || 1, tint: f.tint, oy: 1 });
+    props.push({ key: f.key, x: wx + (f.dx || 0), y: wy + TILE / 2 + (f.dy || 0), solid: false, scale: f.scale || 1, tint: f.tint, oy: 1, flat: !!f.flat });
     if (f.solid) { walkable[f.ty][f.tx] = 0; colliders.push({ x: wx, y: wy, w: TILE, h: TILE }); }
   }
   const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H) }));
@@ -769,7 +769,10 @@ function interiorRegion(spec) {
   return {
     key, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
     route: true, interior: true, mapColor, groundTint,
-    terrain: { patches: [{ set: floor, rects: [[1, 1, W - 2, H - 2]] }] },
+    // ROOM (RELEASE-PLAN-45 step 3): a built room — plank floor + a back wall face with wainscot + windows + wall caps
+    // (drawn by OverworldScene._buildRoom). Rooms WITHOUT `room` keep the old autotiled floor patch.
+    terrain: { patches: room ? [] : [{ set: floor, rects: [[1, 1, W - 2, H - 2]] }] },
+    room,
     colliders, props,
     npcs: npcs.map((n) => ({ ...n, x: ox + n.tx * TILE + TILE / 2, y: oy + n.ty * TILE + TILE / 2 })),
     chests: chestData, interactables,
@@ -1224,13 +1227,28 @@ export const LOST_CEMETERY = interiorRegion({
 // the child's bed (the wake-up), Mara's hearth, a table. Mara greets + sets the morning in motion (M1). The
 // door steps out into Greenhollow. The Mara here matches the GH Mara's look.
 export const MARA_COTTAGE = interiorRegion({
-  key: 'mara_cottage', otx: 440, oty: 632, W: 11, H: 9, floor: 'dirt', mapColor: 0x6a5238, groundTint: 0xb7a487, spawn: { tx: 5, ty: 7 },
+  key: 'mara_cottage', otx: 440, oty: 632, W: 11, H: 9, floor: 'dirt', mapColor: 0x6a5238, groundTint: null, spawn: { tx: 5, ty: 7 },
+  // A BUILT ROOM (RELEASE-PLAN-45 step 3): warm planks, tan plaster over dark wainscot, two windows on the back wall.
+  room: { floor: 'warm', wall: 'tan', panel: 'dark', windows: [3, 7] },
   doors: [{ tx: 5, ty: 7, to: 'back', label: 'Out into Greenhollow' }],
   furniture: [
-    { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.78 },        // the child's bed (the wake-up)
-    { tx: 8, ty: 2, key: 'prop_fireplace', solid: true, scale: 0.62 },  // Mara's hearth — the kept flame
-    { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },    // backs the top wall
-    { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.62 }, { tx: 8, ty: 5, key: 'prop_barrel', solid: true, scale: 0.8 },
+    // back wall: the child's bed in the corner, the dresser, Mara's hearth, a tall clock + the pot rack by the hearth
+    { tx: 1, ty: 2, key: 'prop_bed', solid: true, scale: 0.78, dx: 4 },
+    { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },
+    { tx: 8, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.62 },
+    { tx: 9, ty: 1, key: 'prop_clock_tall', solid: true, scale: 0.9 },
+    { tx: 6, ty: 1, key: 'prop_painting_falls', flat: true, dy: -40 },
+    // the living middle: a rug under the table + chairs, bread on the board, the spinning wheel by the light
+    { tx: 4, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 },
+    { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.62 },
+    { tx: 3, ty: 5, key: 'prop_chair_side', scale: 0.9, dy: -4 },
+    { tx: 2, ty: 4, key: 'prop_plant_pot', solid: true, scale: 0.8 },
+    { tx: 1, ty: 4, key: 'prop_end_table', solid: true, dx: 6 }, { tx: 1, ty: 4, key: 'prop_candle', dx: 6, dy: -16 },
+    // the edges: a barrel + baskets by the hearth, a plant by the door
+    { tx: 9, ty: 5, key: 'prop_barrel', solid: true, scale: 0.8 },
+    { tx: 9, ty: 6, key: 'prop_basket_round', solid: true, scale: 0.8 },
+    { tx: 1, ty: 6, key: 'prop_plant_fern', solid: true, scale: 0.85 },
+    { tx: 8, ty: 7, key: 'prop_basket_low', scale: 0.8 },
   ],
   npcs: [
     { tx: 6, ty: 4, facing: 'down', name: 'Mara', speed: 0, expression: 'happy',
