@@ -137,6 +137,11 @@ export const NPC_LIFE = Object.freeze({
   SWING_MAX_S: 3.6,
   WORK_BREAK_MIN_S: 4.0,  // [TUNE] after a burst of work beats a worker straightens up + looks about this..max
   WORK_BREAK_MAX_S: 10.0,
+  // TRIPS (Van 2026-12-11 "npcs should walk around a bit... some should work or look like they're doing things"):
+  // posted villagers stroll near home (leash) or, if workers, walk an errand on a break, then return. [TUNE]
+  STROLL_MIN_S: 10, STROLL_MAX_S: 24, STROLL_LEASH_PX: 72, STROLL_STAY_MIN_S: 2, STROLL_STAY_MAX_S: 5,
+  WORKER_ERRAND_CHANCE: 0.45, ERRAND_STAY_MIN_S: 4, ERRAND_STAY_MAX_S: 9,
+  CHAT_RANGE_PX: 80, CHAT_BEAT_MIN_S: 1.6, CHAT_BEAT_MAX_S: 4.2,
   ERRAND_CHANCE: 0.55,     // [TUNE] × the NPC's own errand bias (0.25-0.65) = chance a wander becomes a pathed errand
   // MOTION BUDGET (a plaza that reads ALIVE-but-CALM, not a field of statues nor a swarm):
   WANDER_RADIUS_PX: 72,  // a free (idle) NPC takes short PURPOSEFUL hops within this of its post

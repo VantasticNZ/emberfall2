@@ -59,6 +59,7 @@ export class NpcLife {
       nextSwing: rng() * NPC_LIFE.SWING_MAX_S,                // staggered first work-swing
       beatsLeft: 2 + ((rng() * 3) | 0),                        // WORK RHYTHM: a burst of beats, then a breather
       errandBias: 0.25 + rng() * 0.4,                          // some villagers run more errands than others
+      nextStroll: 3 + rng() * NPC_LIFE.STROLL_MAX_S,           // staggered first stroll (posted villagers)
     });
   }
   has() { return this.movers.length > 0; }
@@ -115,12 +116,19 @@ export class NpcLife {
           this._seek(m, m.target.x, m.target.y, dt); continue;
         }
         if (m.path && m.path.length) { const n = m.path.shift(); m.target = { x: n.x, y: n.y }; m.legT = 0; continue; }   // next waypoint on the errand path
-        if (m.path) { m.path = null; m.post = { x: npc.x, y: npc.y }; }   // errand done → this spot is the new post
+        if (m.path) { m.path = null; if (!m.trip) m.post = { x: npc.x, y: npc.y }; }   // errand done → new post (a TRIP keeps its home post)
         m.target = null; m.stuck = 0;                          // arrived
         if (m.wandering) { m.wandering = false; m.wanderUntil = now + this._wanderPause(m); }   // finished a hop → pause here
       }
+      // TRIPS (Van 2026-12-11 "npcs should walk around a bit, not just stand around"): a POSTED villager (quest /
+      // topics / worker) is no longer frozen to its spot. Out → stay a while → back home, then resume the chore.
+      if (m.trip && this._tripStep(m, now)) continue;
       // No target: FREE (idle) NPCs take short wander hops around their post; posted/chore NPCs do their chore.
       if (this._isFree(m) && now >= (m.wanderUntil || 0)) { this._startWander(m); this._seek(m, m.target.x, m.target.y, dt); continue; }
+      if (!m.trip && this._canStroll(m) && now >= m.nextStroll) {
+        if (this._startTrip(m, now)) { this._seek(m, m.target.x, m.target.y, dt); continue; }
+        m.nextStroll = now + 4;                                 // nowhere to go right now — try again shortly
+      }
       this._activity(m, now);
     }
     this._enforceIdleCap(now);
@@ -133,6 +141,48 @@ export class NpcLife {
     if (m.npc.getData && m.npc.getData('role') === 'guard') return false;   // guards hold / patrol their post
     if (m.npc.getData && m.npc.getData('posted')) return false;             // shopkeepers / quest-givers stay at their spot (so the player can find them)
     return !NpcLife.POSTED.has(m.act);                          // idle/default = free; sweep/hammer/etc. stay put
+  }
+  // Who may stroll: a posted villager that can walk. Shopkeepers (keep the counter), guards (hold the post),
+  // speed-0 fixtures and sleepers never do; free villagers already wander.
+  _canStroll(m) {
+    const n = m.npc;
+    if (!(n.moveSpeed > 0) || this._isFree(m) || m.act === 'sleep') return false;
+    if (n.getData && (n.getData('role') === 'guard' || n.getData('shop'))) return false;
+    return true;
+  }
+  // Start a trip: a WORKER (hammer/chop/till/tend/sweep) sometimes takes a real errand walk to a village spot (the
+  // well, a doorstep) on a break; anyone else takes a short LEASHED stroll near home (stays findable).
+  _startTrip(m, now) {
+    const M = NPC_LIFE, npc = m.npc, home = { x: m.post.x, y: m.post.y };
+    // far errands only for plain workers: a quest/topic NPC must stay findable where the game says it is
+    const worker = ['hammer', 'chop', 'till', 'tend', 'sweep'].includes(m.act) && !(npc.getData && npc.getData('posted'));
+    m.trip = { home, phase: 'out', until: 0 };
+    if (worker && m.rng() < M.WORKER_ERRAND_CHANCE && this._startErrand(m)) { m.trip.far = true; return true; }
+    const nav = this._nav || (this._nav = this.scene && this.scene._npcNavGrid ? this.scene._npcNavGrid() : null);
+    for (let i = 0; i < 6; i++) {
+      const a = m.rng() * Math.PI * 2, r = M.STROLL_LEASH_PX * (0.5 + 0.5 * m.rng());
+      let t = { x: home.x + Math.cos(a) * r, y: home.y + Math.sin(a) * r };
+      if (nav && !nav.isFree(t.x, t.y + 26)) continue;
+      m.target = t; m.wandering = false; m.stuck = 0; return true;
+    }
+    m.trip = null; return false;
+  }
+  // Advance a trip once the current walk has arrived. Returns true if it consumed this frame.
+  _tripStep(m, now) {
+    const M = NPC_LIFE, tr = m.trip, npc = m.npc;
+    if (tr.phase === 'out') { tr.phase = 'stay'; tr.until = now + this._roll(tr.far ? M.ERRAND_STAY_MIN_S : M.STROLL_STAY_MIN_S, tr.far ? M.ERRAND_STAY_MAX_S : M.STROLL_STAY_MAX_S, m); }
+    if (tr.phase === 'stay') {
+      if (now < tr.until) { const a = m.act; m.act = 'idle'; this._activity(m, now); m.act = a; return true; }   // look about while there
+      tr.phase = 'back';
+      const nav = this._nav, path = tr.far && nav ? nav.path(npc.x, npc.y + 26, tr.home.x, tr.home.y + 26) : null;
+      if (path && path.length >= 2) { m.path = path.map((p) => ({ x: p.x, y: p.y - 26 })); m.path.push({ x: tr.home.x, y: tr.home.y }); m.target = m.path.shift(); m.legT = 0; }
+      else m.target = { x: tr.home.x, y: tr.home.y };
+      return false;                                             // the target branch walks it next frame
+    }
+    // back home: resume the chore where it was
+    m.post = tr.home; m.trip = null; m.workFacing = null;
+    m.nextStroll = now + this._roll(M.STROLL_MIN_S, M.STROLL_MAX_S, m);
+    return false;
   }
   _wanderPause(m) {
     const M = NPC_LIFE; return (M.WANDER_PAUSE_MIN_S + m.rng() * (M.WANDER_PAUSE_MAX_S - M.WANDER_PAUSE_MIN_S)) * m.tt.pause;
@@ -187,7 +237,7 @@ export class NpcLife {
     const npc = m.npc; Movement.stop(npc);
     const M = NPC_LIFE;
     switch (m.act) {
-      case 'hammer': case 'chop': case 'till':
+      case 'hammer': case 'chop': case 'till': case 'tend': case 'sweep':
         // WORK RHYTHM (Van 2026-12-11 "npcs punch the air, all at the same time"): the old loop replayed the COMBAT
         // slash every 2-3.6s with no tool in hand. Now: a burst of 2-4 short WORK BEATS (a lean into the work + a
         // chore-specific puff — sparks / wood chips / soil) ~1s apart, then a BREATHER (stand, look about) of
@@ -204,9 +254,20 @@ export class NpcLife {
           }
         }
         break;
-      case 'sweep': case 'tend': case 'chat':
-        if (now >= m.nextGlance) { m.nextGlance = now + this._roll(M.GLANCE_MIN_S, M.GLANCE_MAX_S, m); npc.facing = ['left', 'right', 'down', 'up'][(m.rng() * 4) | 0]; npc.setState('idle'); }
+      case 'chat': {
+        // CHAT: face the nearest villager in earshot and NOD now and then (a 1px bob) — reads as a conversation.
+        if (now >= m.nextGlance) {
+          m.nextGlance = now + this._roll(M.CHAT_BEAT_MIN_S, M.CHAT_BEAT_MAX_S, m);
+          let best = null, bd = M.CHAT_RANGE_PX;
+          for (const o of this.movers) { if (o === m || !o.npc.active) continue; const d = Math.hypot(o.npc.x - npc.x, o.npc.y - npc.y); if (d < bd) { bd = d; best = o.npc; } }
+          if (best) { const dx = best.x - npc.x, dy = best.y - npc.y; npc.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
+          else npc.facing = ['left', 'right', 'down'][(m.rng() * 3) | 0];
+          npc.setState('idle');
+          const sc = this.scene;
+          if (best && sc && sc.tweens && npc.list) sc.tweens.add({ targets: npc.list, y: '+=1', duration: 140, yoyo: true, repeat: m.rng() < 0.5 ? 1 : 0, onComplete: () => { for (const spr of npc.list) spr.y = spr._baseY || 0; } });
+        }
         break;
+      }
       case 'sleep':
         npc.facing = 'down'; npc.setState('idle'); break;
       default:                                                  // even idlers glance about now and then — calmest cadence

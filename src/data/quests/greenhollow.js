@@ -59,7 +59,7 @@ export const GREENHOLLOW_CHILDHOOD = [
     unlocks: ['M2'],
     reward: { item: 'wooden_toy' }, // Bram's keepsake (callback item; M6)
     steps: [
-      { id: 'wake', desc: 'Get up — Mara is calling from downstairs.' },
+      { id: 'wake', desc: 'Mara wants a word — talk to her.' },
       { id: 'forge', desc: 'Find Bram at the forge.' },
       { id: 'greet', desc: 'Say hello around the square.' },
     ],

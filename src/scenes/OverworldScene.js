@@ -354,7 +354,8 @@ export class OverworldScene extends Phaser.Scene {
     if (!this.textures.exists('fx_speck')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2); g.generateTexture('fx_speck', 2, 2); g.destroy(); }
     this._choreEmitters ||= {};
     if (this._choreEmitters[act]) return this._choreEmitters[act];
-    const tint = act === 'hammer' ? [0xffd27a, 0xff9a3c, 0xfff2c0] : act === 'chop' ? [0x8a5a32, 0xb07a48, 0xd8b07a] : [0x6b4a2e, 0x86603c, 0x4e3520];
+    const tint = act === 'hammer' ? [0xffd27a, 0xff9a3c, 0xfff2c0] : act === 'chop' ? [0x8a5a32, 0xb07a48, 0xd8b07a]
+      : act === 'tend' ? [0x5f9a3a, 0x86b850, 0x3e6e2a] : act === 'sweep' ? [0xb8ab90, 0x9c907a, 0xd4caa8] : [0x6b4a2e, 0x86603c, 0x4e3520];   // tend = leaves, sweep = dust
     const e = this.add.particles(0, 0, 'fx_speck', {
       emitting: false, lifespan: act === 'hammer' ? 260 : 420, speed: { min: 30, max: act === 'hammer' ? 90 : 60 },
       angle: { min: 200, max: 340 }, gravityY: 260, scale: { start: 1, end: 0.4 }, tint, alpha: { start: 1, end: 0 },
@@ -1030,6 +1031,7 @@ export class OverworldScene extends Phaser.Scene {
     // spot so the player can always find it (they still follow a schedule; they just never free-WANDER).
     // Without this, a scheduleless keeper drifts off its counter and "the shop has no items" (item-5 regression).
     npc.setData('posted', !!(n.shop || n.quest || n.topics || n.social));
+    npc.setData('shop', !!n.shop);                       // shopkeepers keep the counter (never stroll)
     DepthSort.track(npc, npc.body.offset.y + npc.body.height);   // sort NPCs by their feet line too (same as the hero)
     this._scaleHead(npc);                                         // BIG-HEAD modifier (item 1) — streamed NPCs scale too
     this.npcLife.add(npc, n.schedule, n.tempo);
@@ -2418,7 +2420,9 @@ export class OverworldScene extends Phaser.Scene {
     const graph = startNode && def.dialogue.nodes[startNode] ? { ...def.dialogue, start: startNode } : def.dialogue;
     this._dlg = new Dialogue(graph, this._dlgCtx()); this._openDlg();
   }
-  _openDlg() { this._selOpt = 0; Movement.stop(this.player); this.dlgBox.setVisible(true); this._clampPanel(this.dlgBox, 20, 266, 728, 158); this._renderNode(); }   // dialog box already on the uiCamera; clamp for narrow windows
+  _openDlg() { this._selOpt = 0; Movement.stop(this.player); this.dlgBox.setVisible(true); this._clampPanel(this.dlgBox, 20, 266, 728, 158); this._anchorDlg(); this._renderNode(); }
+  // bottom-centre the dialogue box when the window has room (the clamp only keeps it ON screen, at its 768×432 spot)
+  _anchorDlg() { if (this.dlgBox.scaleX === 1) this.dlgBox.setPosition(Math.max(0, Math.round((this.scale.width - 768) / 2)), Math.max(0, Math.round(this.scale.height - 432 - 22))); }   // dialog box already on the uiCamera; clamp for narrow windows
   _renderNode() {
     const node = this._dlg && this._dlg.node(); if (!node) return this._closeDialogue();
     this._buildPortrait(node.speaker || null);
@@ -3042,6 +3046,10 @@ export class OverworldScene extends Phaser.Scene {
   // camera. Called on resize so nothing drifts mid-screen when the window changes (the help-bar-mid-screen bug).
   _layoutHud() {
     if (this._helpText) this._helpText.setY(this.scale.height - 18);
+    // DIALOGUE BOX anchored BOTTOM-CENTRE (Van's player-pass 2026-12-11: on a big window the box, laid out for a
+    // 768×432 screen, sat in the upper-middle over the speakers). Its children use 768×432 coords; offset the
+    // container so the box bottom (424) sits just above the help bar, centred horizontally.
+    if (this.dlgBox && this.dlgBox.visible) { this._clampPanel(this.dlgBox, 20, 266, 728, 158); this._anchorDlg(); }
     if (this._trkPanel) { const x = this.scale.width - this._trkW - 8; this._trkPanel.setX(x); this._trkHdr.setX(x + 12); this._trkBody.setX(x + 12); }
     if (this._inInterior) this._applyInteriorCamera(true);
   }
