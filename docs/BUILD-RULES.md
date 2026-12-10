@@ -90,6 +90,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | I6 | Quest text matches the world (one-floor cottages have no "downstairs"; "at the forge" means where he actually stands). | `location-claims` gate + play-through | M1 notes |
 | I7 | Starting kit fits the life stage (no iron shield on a fresh child). | play-through | child started with a shield |
 | I8 | Dialogue, topics and shop panels anchor to the real screen (bottom-centre / centred), never to a fixed 768×432 corner. | `_anchorDlg`, `_clampPanel` | box over the speakers |
+| I9 | A HUD plate sizes to its text (measure after setText); never a fixed width around variable text. | `_updateWorldHud` stats plate | "Midday · Day 1" bled out of the plate |
 
 ## H. Code habits (bugs that hid in one character)
 

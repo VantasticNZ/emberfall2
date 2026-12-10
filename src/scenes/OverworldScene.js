@@ -2935,7 +2935,8 @@ export class OverworldScene extends Phaser.Scene {
     // scored) — the Esc menu's Stats tab still lists them. No placeholder rows (the old "MP reserved" line is gone).
     const ink = { stroke: '#2a1608', strokeThickness: 3 };
     const sx = 8, sy = 8, sw = 184, sh = 50;
-    add(this.add.nineslice(sx, sy, 'ui_panel_wood', null, sw, sh, 9, 9, 9, 9).setOrigin(0, 0).setScrollFactor(0).setDepth(OD));
+    this._statsPlate = add(this.add.nineslice(sx, sy, 'ui_panel_wood', null, sw, sh, 9, 9, 9, 9).setOrigin(0, 0).setScrollFactor(0).setDepth(OD));
+    this._statsPlateMin = { x: sx, w: sw, h: sh };
     this._hearts = add(this.add.graphics().setScrollFactor(0).setDepth(OD));
     this._hearts.setPosition(sx + 11, sy + 9); this._heartsKey = null;
     this._sHpFill = { width: 0, fillColor: 0 }; this._sHpTxt = { setText() {} };   // legacy handles (HP reads from inv)
@@ -3108,6 +3109,11 @@ export class OverworldScene extends Phaser.Scene {
     this._sGold.setText(`${this.inv.gold}`);
     const ph = this.tod.phase();
     this._sTime.setText(`${OverworldScene.TIME_LABEL[ph] || ph} · Day ${this.tod.dayCount() + 1}`);
+    // the plate GROWS to fit its text (Van 2026-12-11: "Midday · Day 1" bled past the right edge) — BUILD-RULES I9
+    if (this._statsPlate && this._statsPlateMin) {
+      const m = this._statsPlateMin, need = Math.ceil(this._sTime.x + this._sTime.width + 12 - m.x);
+      const w = Math.max(m.w, need); if (this._statsPlate.width !== w) this._statsPlate.setSize(w, m.h);
+    }
     if (ph !== this._timePhaseShown) { this._timePhaseShown = ph; this._drawTimeIcon(ph); }   // redraw the icon only on a phase change
     // quest tracker: T cycles 2 title+step · 1 title-only · 0 off; hidden entirely when no quest is active
     const active = Object.keys(this.quests.state || {}).filter((id) => this.quests.status(id) === 'active');

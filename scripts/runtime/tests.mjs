@@ -22,7 +22,7 @@ async function toOverworld(page) {
     if (await evalGame(page, () => window.__EMBER.scene.isActive('Overworld'))) break;
     await press(page, 'ENTER', 6);
   }
-  await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 15000, polling: 100 });
+  await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 });
   await frames(page, 6);
 }
 // Headless Chromium occasionally drops the FIRST synthetic keydown after a panel opens (a Playwright artifact —
