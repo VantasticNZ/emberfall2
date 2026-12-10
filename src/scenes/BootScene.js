@@ -1,4 +1,5 @@
 // BootScene — queue real art (if any) then hand off to the world scene.
+import { AUDIO_BEDS } from '../data/audioManifest.js';
 import Phaser from 'phaser';
 import { AssetLoader } from '../art/AssetLoader.js';
 
@@ -42,21 +43,8 @@ export class BootScene extends Phaser.Scene {
     this.load.audio('sfx_chop', 'audio/sfx/chop.ogg');
     this.load.audio('sfx_knock', 'audio/sfx/knock.ogg');
     this.load.audio('sfx_footstep', 'audio/sfx/footstep.ogg');
-    this.load.audio('amb_birds', 'audio/ambient/birds_ambient.ogg');   // Greenhollow / foothill
-    this.load.audio('amb_wind', 'audio/ambient/wind_ambient.ogg');     // Sundered Peaks
-    this.load.audio('mus_green', 'audio/music/green.ogg');             // GH/belt music bed — "Peasant Theme" (nihilocrat, CC0)
-    this.load.audio('mus_peaks', 'audio/music/peaks.ogg');             // Peaks music bed — "Cave Theme" (Brandon Morris, CC0)
-    this.load.audio('mus_marsh', 'audio/music/marsh.mp3');             // Ashen Marsh dread bed — "Spirits Forest" (HydroGene, royalty-free)
-    // ⚑ LICENCE-UNVERIFIED beds (Van's Downloads — local/friends scope; debt tracked, resolved before any
-    // wider release by the no-unverified-assets-at-ship gate). Mood-matched from the music audit.
-    this.load.audio('mus_cemetery', 'audio/music/mus_cemetery.ogg');   // cemetery-eerie — "Old Cemitery"
-    this.load.audio('mus_dungeon',  'audio/music/mus_dungeon.ogg');    // dungeon-tension — "Mysterious cavern"
-    this.load.audio('mus_sacral',   'audio/music/mus_sacral.ogg');     // spire-sacral / chapel — "The Sage Den"
-    this.load.audio('mus_ember',    'audio/music/mus_ember.ogg');      // ember-tension — "Old Ruins"
-    this.load.audio('mus_coast',    'audio/music/mus_coast.ogg');      // coast-storm — "Submerged Ruins"
-    this.load.audio('mus_town',     'audio/music/mus_town.ogg');       // settlement — "Plains (contrasting)"
-    this.load.audio('mus_home',     'audio/music/mus_home.ogg');       // shared indoor-home bed — "Forest - Under The Great Tree"
-    this.load.audio('mus_tavern',   'audio/music/mus_tavern.mp3');     // tavern — "Tea Time For Cats"
+    // LOOPED BEDS — only the opening's (boot:true) load here; the rest stream in on demand (src/data/audioManifest.js)
+    for (const [k, a] of Object.entries(AUDIO_BEDS)) if (a.boot) this.load.audio(k, a.path);
     for (const m of MONSTER_SHEETS) this.load.spritesheet(`mon_${m.key}`, `art/monsters/${m.key}.png`, { frameWidth: m.fw, frameHeight: m.fw });
     // HENRIETTA — the M2 chase hen ([LPC] Chicken Rework, daneeklu, CC-BY-3.0/GPL — see ASSET-LEDGER).
     // 4 rows = the 4 LPC directions (up/left/down/right), 4 walk frames each (128×128 → 32px frames).
@@ -64,7 +52,7 @@ export class BootScene extends Phaser.Scene {
     // ITEM ICONS — inventory/buy/sell pictures (eliza-objects Small Items, OGA-BY 3.0; scripts/build_item_icons.py).
     // Only the items eliza-objects clearly covers (food + materials); the rest show their name (honest fallback).
     for (const id of ITEM_ICONS) this.load.image(`icon_${id}`, `art/icons/${id}.png`);
-    this.load.image('egg', 'art/icons/egg.png');
+    this.load.image('egg', 'art/icons/egg.png');   // M2 collectable ground egg (a physical world object, not a text step)
     // HUD / dialogue frames — Kenney UI Pack Pixel Adventure (CC0; ASSET-LEDGER public/art/ui/). 32px tiles, 9-sliced.
     this.load.image('ui_panel_wood', 'art/ui/panel_wood.png');
     this.load.image('ui_panel_parchment', 'art/ui/panel_parchment.png');
@@ -74,7 +62,7 @@ export class BootScene extends Phaser.Scene {
     for (const f of ['dark', 'mid', 'warm', 'light', 'pale']) this.load.image(`int_floor_${f}`, `art/interior/floor_wood_${f}.png`);
     for (const w of ['cream', 'slate', 'tan', 'brown']) this.load.image(`int_wall_${w}`, `art/interior/wall_${w}.png`);
     for (const pn of ['dark', 'cream']) this.load.image(`int_panel_${pn}`, `art/interior/panel_${pn}.png`);
-    this.load.image('int_window', 'art/interior/window_arch.png');   // M2 collectable ground egg (a physical world object, not a text step)
+    this.load.image('int_window', 'art/interior/window_arch.png');
   }
 
   // LOADING SCREEN — the first thing a player sees (RELEASE-PLAN-45 step 1). Without it the canvas sat blank for

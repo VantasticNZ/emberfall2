@@ -14,6 +14,7 @@
 // M/N/G as the never-regress fallback. Start via scene.start('Overworld').
 // =============================================================================
 
+import { AUDIO_BEDS } from '../data/audioManifest.js';
 import Phaser from 'phaser';
 import { Character } from '../systems/Character.js';
 import { CardSequence } from '../systems/CardSequence.js';
@@ -269,6 +270,7 @@ export class OverworldScene extends Phaser.Scene {
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
     this._setAmbient((this.region?.mountain || this.region?.bog) ? 'amb_wind' : 'amb_birds');   // Peaks/Marsh = a desolate wind (no birds in the bog); green = birds
     this._setMusic(this._musicForRegion(this.region));                    // region music bed (crossfade), layered over ambient
+    if (!this._prefetchQueued) { this._prefetchQueued = true; this.time.delayedCall(8000, () => this._prefetchAudio()); }   // later regions' beds, in the background
     if (this._worldResetNotice) this.time.delayedCall(600, () => this._banner('The world changed since your last save — returned to Greenhollow (your progress is kept).', 3400));
   }
 
@@ -1417,7 +1419,8 @@ export class OverworldScene extends Phaser.Scene {
   _setAmbient(key) {
     if (this._ambKey === key) return; this._ambKey = key;
     if (this._amb) { this._amb.stop(); this._amb.destroy(); this._amb = null; }
-    if (!key || !this.cache.audio.exists(key)) return;
+    if (!key) return;
+    if (!this.cache.audio.exists(key)) { this._ensureAudio(key, () => { if (this._ambKey === key) { this._ambKey = null; this._setAmbient(key); } }); return; }
     const a = bindings.options.audio;
     this._amb = this.sound.add(key, { loop: true, volume: 0.5 * a.master * a.music });
     this._amb.play();
@@ -1427,6 +1430,21 @@ export class OverworldScene extends Phaser.Scene {
   // always-present). Region→mood mapping per EXCELLENCE-FRAMEWORK: green=warm/pastoral, Peaks=stark/
   // cold, Marsh=eerie. No-ops gracefully if the track file isn't loaded (then no music, ambient+SFX
   // carry the soundscape) — so the system is safe before the CC0 beds land.
+  // ON-DEMAND audio (src/data/audioManifest.js): load a non-boot bed through this scene's loader once, calling
+  // back when decoded. Unknown keys no-op (the system stays safe before a bed exists). _prefetchAudio queues every
+  // remaining bed a few seconds into play so later regions start their music immediately.
+  _ensureAudio(key, cb) {
+    const def = AUDIO_BEDS[key]; if (!def) return;
+    this._audioWait = this._audioWait || {};
+    (this._audioWait[key] = this._audioWait[key] || []).push(cb);
+    if (this._audioWait[key].length > 1) return;   // already loading
+    this.load.once(`filecomplete-audio-${key}`, () => { const w = this._audioWait[key] || []; delete this._audioWait[key]; w.forEach((f) => { try { f && f(); } catch (_) {} }); });
+    this.load.audio(key, def.path);
+    if (!this.load.isLoading()) this.load.start();
+  }
+  _prefetchAudio() {
+    for (const k of Object.keys(AUDIO_BEDS)) if (!this.cache.audio.exists(k)) this._ensureAudio(k, null);
+  }
   _musicForRegion(R) {
     if (!R) return 'mus_green';                                   // the belt/foothill = the green pastoral
     if (R.interior) {                                             // INTERIOR beds (SPEC-INTERIORS d) — set on entry
@@ -1453,7 +1471,11 @@ export class OverworldScene extends Phaser.Scene {
       this.tweens.killTweensOf(old);   // BUGFIX: stop any in-flight fade-IN first — else it sets volume on a sound the fade-out then destroys ("Cannot set volume on null", which halts the update loop on rapid region-switching)
       this.tweens.add({ targets: old, volume: 0, duration: 800, onComplete: () => { try { this.tweens.killTweensOf(old); old.stop(); old.destroy(); } catch (_) {} } });
     }
-    if (!key || !this.cache.audio.exists(key)) return;          // dormant until the bed is loaded — no error
+    if (!key) return;
+    if (!this.cache.audio.exists(key)) {   // not preloaded (off-opening region): stream it in, then start it if still wanted
+      this._ensureAudio(key, () => { if (this._musKey === key && !this._mus) { this._musKey = null; this._setMusic(key); } });
+      return;
+    }
     const target = 0.55 * a.master * a.music;
     this._mus = this.sound.add(key, { loop: true, volume: 0 });
     this._mus.play();
