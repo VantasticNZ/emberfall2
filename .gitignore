@@ -12,3 +12,6 @@ _tmp/
 verify-*.png
 public/art/lpc/body/
 public/art/lpc/weapon_longsword.png
+
+# screenshot tour output (regenerate with npm run tour)
+scripts/runtime/_tour/

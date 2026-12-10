@@ -49,6 +49,9 @@ export default defineConfig({
   server: {
     port: 5273,
     strictPort: true,
+    // test/tool output must never hot-reload the game mid-run (an index.html written by `npm run tour` reloaded
+    // every open page and broke the runtime harness)
+    watch: { ignored: ['**/scripts/runtime/_tour/**', '**/scripts/runtime/_frames/**', '**/_tmp/**'] },
   },
   build: {
     target: 'es2020',
