@@ -189,7 +189,7 @@ export const GREENHOLLOW_SLICE = [
     reward: { gold: 12 },
     steps: [
       { id: 'report', desc: "Something's denned in the orchard's bramble-choked back rows." },
-      { id: 'cut', desc: 'Get a billhook and cut through the bramble-choke.' },
+      { id: 'cut', desc: 'Cut through the bramble-choke behind the orchard and find the den.' },
       { id: 'den', desc: 'Clear the den.' },
       { id: 'letter', desc: 'Search the den.' },
       { id: 'reportback', desc: "Tell Bracken the orchard's safe." },
@@ -215,13 +215,14 @@ export const GREENHOLLOW_SLICE = [
         "*hefts a worn billhook off the wall and presses it on you* Mind the edge — she clears bramble " +
         "AND worse. Cut your way to the den. And... come back, eh? I've buried better than you for less.",
         options: [ { label: '(Take the billhook and cut into the brambles.)', deed: 'tool_billhook', to: 'cut' } ] },
-      cut: { speaker: '', text:
-        "The billhook bites through the bramble-choke in long, satisfying sweeps — the first thing you've " +
-        "had that says CUT and means it. The thorns part. Beyond them, a hollow of torn earth and bone, " +
-        "and low in the dark, the gleam of small eyes. Several of them. They come at you.",
+      // a real place: the den mouth sits in the back rows behind a SOLID bramble-choke you cut with the swing
+      // (world.js props). The conversation pauses here until you've cut through and reached it.
+      cut: { speaker: '', site: { tx: 22.5, ty: 37.7, prompt: 'Crawl into the den', prop: 'site_den', draw: 'den' }, step: 'cut', text:
+        "Past the last of the thorns: a hollow of torn earth and bone under the roots, and low in the dark, " +
+        "the gleam of small eyes. Several of them. They come at you.",
         // FIRST COMBAT (THE-SLICE step 5 / ROADMAP 0.1) — the LIVE fight: enter the orchard-den arena. On clearing
         // the orchard-teeth, the scene re-opens this quest at the 'den' fork below (the mercy/cull moral beat).
-        options: [ { label: '(Cut in and FIGHT.)', set: 'enter:gh_orchard_den', end: true } ] },
+        options: [ { label: '(Crawl in and FIGHT.)', set: 'enter:gh_orchard_den', end: true } ] },
       // POST-FIGHT — re-opened by the scene once the den is cleared (the live fight has just resolved).
       den: { speaker: '', text:
         "The last of the orchard-teeth breaks and scatters into the dark — until only a litter of pups is " +
@@ -235,16 +236,25 @@ export const GREENHOLLOW_SLICE = [
         "oilcloth, a LETTER — water-stained, still sealed, the wax pressed with a mark you've never seen. " +
         "On the front, in a careful hand: a name, and one word — WEST.",
         options: [
-          { label: '(Pocket the sealed letter.)', choice: { quest: 'GH3', id: 'letter_keep' }, to: 'reportback' },
-          { label: "(Leave it — give it to Bracken to pass on.)", to: 'reportback' },
+          { label: '(Pocket the sealed letter.)', choice: { quest: 'GH3', id: 'letter_keep' }, to: 'climbout' },
+          { label: "(Take it to give to Bracken.)", to: 'climbout' },
         ] },
-      reportback: { speaker: '', text:
-        "The back rows are quiet at last — the orchard's yours to walk again. Bracken will breathe easier " +
-        "tonight. ...Whatever that letter meant is a worry for another day.",
-        options: [ { label: "(It's done.)", set: 'complete:GH3', to: 'climbout' } ] },
+      // you climb out, and BRACKEN hears it from you at his orchard (enter:back>node leaves the conversation paused
+      // on his node: the tracker says 'Talk to Bracken')
       climbout: { speaker: '', text:
         "You climb back out of the den into the clean orchard light.",
-        options: [ { label: '(Back to the orchard.)', set: 'enter:back', end: true } ] },
+        options: [ { label: '(Climb out.)', set: 'enter:back>reportback' } ] },
+      reportback: { route: [
+        { when: (c) => c.karma.hasDeed('orchard_letter'), to: 'rb_kept' },
+        { to: 'rb_gave' } ] },
+      rb_kept: { speaker: 'Bracken', step: 'reportback', text:
+        "*he's at the orchard's edge before you're through the last row* You're back. Whole! ...Quiet? Truly " +
+        "quiet back there? *lets out what sounds like forty years of breath* Then the orchard's mine again. Thank you.",
+        options: [ { label: "(It's done.)", set: 'complete:GH3', end: true } ] },
+      rb_gave: { speaker: 'Bracken', step: 'reportback', text:
+        "You're back. Whole! ...And what's this? *turns the sealed letter over, frowns at the one word on the " +
+        "front* WEST. ...I'll see it reaches the chapel; the Acolyte reads old marks. The back rows are quiet. Thank you.",
+        options: [ { label: "(It's done.)", set: 'complete:GH3', end: true } ] },
     } },
   },
 
@@ -290,16 +300,23 @@ export const GREENHOLLOW_SLICE = [
         "Says you showed the orchard mercy when the billhook was the easy answer. *turns it over, then sets it down* " +
         "A village remembers a steady hand. If anyone's earned a look beneath the chapel, it's you. " +
         "*unhooks a lantern, hands it over, won't follow* The Flame keep you. ...You may wish it had.",
-        options: [ { label: '(Pry the boards and go down.)', to: 'descend' } ] },
+        options: [ { label: '(Take the lantern.)', to: 'descend' } ] },
       earn_plain: { speaker: 'Acolyte', text:
         "The boards stay up. Tradition. ...But you've mended this village's hearth, its sick, its orchard. " +
         "If anyone's earned a look beneath it, it's you. *unhooks a lantern, hands it over, won't follow* " +
         "The Flame keep you. ...You may wish it had.",
-        options: [ { label: '(Pry the boards and go down.)', to: 'descend' } ] },
-      descend: { speaker: '', text:
-        "The plank that's hung loose since you were small gives easy. Cold air climbs to meet you, far " +
-        "too still. You go down, and down, beneath the chapel's quiet hum — into a chamber no festival " +
-        "ever reached.",
+        options: [ { label: '(Take the lantern.)', to: 'descend' } ] },
+      // PHYSICAL (BUILD-RULES I13): the boards are at the real cave-mouth (north meadow); the shrine is a real thing
+      // two floors down. The walk-up at the mouth is intercepted (_checkDoorWalk) to play this beat.
+      descend: { speaker: '', step: 'descend', site: { tx: 37, ty: 5, prompt: 'Pry the boards' }, text:
+        "The plank that's hung loose since you were small gives easy, and the rest come away after it. " +
+        "Cold air climbs to meet you, far too still. The lantern makes a small warm room of the dark.",
+        options: [ { label: '(Go down.)', set: 'enter:cave_f1>shrine', end: true } ] },
+      shrine: { speaker: '', step: 'shrine',
+        site: { area: 'cave_f2', tx: 4, ty: 3.4, prompt: 'Raise the lantern', draw: 'shrine', prop: 'site_shrine',
+          via: { Greenhollow: { tx: 37, ty: 4 }, cave_f1: { tx: 11, ty: 2 } } }, text:
+        "Down, and down, beneath the chapel's quiet hum — into a chamber no festival ever reached. A carved " +
+        "stone stands at the edge of the light, two dead candles at its foot.",
         options: [ { label: '(Raise the lantern.)', to: 'shrine_read' } ] },
       // FIRE-RESPONDS-TO-PURITY — the dead shrine reads your heart (LORE-CANON §5).
       shrine_read: { route: [
@@ -330,11 +347,11 @@ export const GREENHOLLOW_SLICE = [
           { label: '(Say nothing. Some warmth is worth protecting.)', deed: 'cave_lore', choice: { quest: 'GH4', id: 'keep' }, to: 'out_keep' },
           { label: '(Pry the weeping carving loose and pocket it.)', deed: 'cave_lore', choice: { quest: 'GH4', id: 'desecrate' }, to: 'out_loot' },
         ] },
-      out_tell: { speaker: 'Acolyte', text:
+      out_tell: { speaker: 'Acolyte', step: 'home', text:
         "*goes very still as you tell it* ...Weeping. The Flame, weeping. *a long silence* ...I tend a " +
         "ward I was never told the meaning of. I'll keep tending it. But I'll never hear the festival " +
         "songs the same way again. ...Thank you. I think.",
-        options: [ { label: '(Step back into the sun.)', to: 'home' } ] },
+        options: [ { label: '(Leave her to it.)', to: 'home' } ] },
       out_keep: { speaker: '', text:
         "You climb back into the warm noise of the village and you say nothing. The kids wave; Mara calls " +
         "you for bread; the festival bunting's already going up. You smile, and you let them have it — " +

@@ -90,6 +90,9 @@ function play(engine, ctx, qid, wantChoices = []) {
   assert.equal(engine.isAvailable('GH4'), true, 'GH4 opens once GH1–GH3 are all complete');
 
   play(engine, ctx, 'GH4', ['tell']);
+  // GH4 is PHYSICAL: the talk ends at the cave-mouth ('Go down.' enters the cave); the shrine beat re-opens at the
+  // shrine site two floors down. Walk it from there so the fork's deeds are still exercised.
+  walk({ ...engine.defs.GH4.dialogue, start: 'shrine' }, ctx, ['tell']);
   assert.equal(engine.status('GH4'), 'complete', 'GH4 completes — the slice arc plays end-to-end');
   pass('CHAIN: GH1→GH2→GH3→GH4 unlock in order and each plays start→fork→completion');
 
@@ -140,10 +143,11 @@ function play(engine, ctx, qid, wantChoices = []) {
   // GH4 acolyte names the letter only if you took it (GH3 orchard_letter)
   assert.ok(walk(GH4, mk(['orchard_letter'])).includes('earn_letter'), 'GH4 acolyte names the LETTER if you kept it');
   assert.ok(walk(GH4, mk([])).includes('earn_plain'), 'GH4 acolyte uses the plain earned-it line otherwise');
-  // GH4 fire-responds-to-purity: pure → glows, corrupt → recoils, middling → cold
-  assert.ok(walk(GH4, mk([], 25)).includes('shrine_pure'), 'GH4 shrine GLOWS for a pure heart');
-  assert.ok(walk(GH4, mk([], -25)).includes('shrine_corrupt'), 'GH4 shrine RECOILS from a corrupt heart');
-  assert.ok(walk(GH4, mk([], 0)).includes('shrine_cold'), 'GH4 shrine reads COLD for a middling heart');
+  // GH4 fire-responds-to-purity: pure → glows, corrupt → recoils, middling → cold (read at the shrine site, 2 floors down)
+  const atShrine = { ...GH4, start: 'shrine' };
+  assert.ok(walk(atShrine, mk([], 25)).includes('shrine_pure'), 'GH4 shrine GLOWS for a pure heart');
+  assert.ok(walk(atShrine, mk([], -25)).includes('shrine_corrupt'), 'GH4 shrine RECOILS from a corrupt heart');
+  assert.ok(walk(atShrine, mk([], 0)).includes('shrine_cold'), 'GH4 shrine reads COLD for a middling heart');
   pass('REACTIVE GH4: letter-aware acolyte + fire-responds-to-purity (pure/corrupt/cold)');
 }
 

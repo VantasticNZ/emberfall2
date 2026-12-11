@@ -1128,7 +1128,7 @@ const tile = (px) => Math.round(px / TILE);
   if (!frM || Number(frM[1]) > 12) offenders.push(`punch frameRate ${frM ? frM[1] : '?'} too fast (>12) — the jab blinks past invisibly`);
   const ow = readFileSync(join(ROOT, 'src/scenes/OverworldScene.js'), 'utf8');
   if (!/armed \? 'attack' : 'punch'/.test(ow)) offenders.push('_playerAttack does not pick punch when unarmed');
-  if (!/if \(armed && !blunt\) this\._cutSwing\(\)/.test(ow)) offenders.push('cut not gated on (armed && !blunt) — a fist OR a blunt practice sword must not cut foliage');
+  if (!/if \(armed && \(!blunt \|\| hook\)\) this\._cutSwing\(\)/.test(ow) || !/const hook = !!\(this\.karma && this\.karma\.hasDeed\('tool_billhook'\)\)/.test(ow)) offenders.push('cut not gated on (armed && !blunt) — a fist OR a blunt practice sword must not cut foliage');
   if (!/else if \(!armed\) this\._punchFx\(\)/.test(ow) || !/_punchFx\(\)\s*\{/.test(ow)) offenders.push('no _punchFx on the unarmed punch — the blunt hit has no visible feedback (the "nothing happens" look)');
   if (offenders.length) fail('CHILD-UNARMED-ATTACK broken:' + offenders.map((v) => '\n      ' + v).join(''));
   else ok('child-unarmed-attack: punch advances ≥2 frames at ≤12fps + impact puff (VISIBLE, not a no-op blink); hair seated every frame; unarmed = a PUNCH (not slash) that does NOT cut');

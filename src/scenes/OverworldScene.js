@@ -104,6 +104,12 @@ export class OverworldScene extends Phaser.Scene {
 
   create() {
     this._kicks = {};   // a scene restart kills pending timers; never leave an auto-start retry latched
+    // AUTOSAVE (BUILD-RULES I14): progress was only written at a few beats (time skip, a paused conversation, F5), so
+    // closing the tab after a quest lost it. Save every 20s (never mid-transition / mid-time-skip) + when the page hides.
+    this.time.addEvent({ delay: 20000, loop: true, callback: () => { if (!this._timeSkipping && !this._areaT && this.player && this.saveGame) this.saveGame(); } });
+    const onHide = () => { try { if (!this._timeSkipping && this.player && this.saveGame) this.saveGame(); } catch (e) { /* never block unload */ } };
+    window.addEventListener('pagehide', onHide); document.addEventListener('visibilitychange', onHide);
+    this.events.once('shutdown', () => { window.removeEventListener('pagehide', onHide); document.removeEventListener('visibilitychange', onHide); });
     DepthSort.reset(); Interaction.reset();
     AssetLoader.build(this);   // register the per-facing walk/idle anims (same path RegionScene uses) —
                                // WITHOUT this, Characters can't turn (stuck on spritesheet frame 0 = facing up)
@@ -205,6 +211,9 @@ export class OverworldScene extends Phaser.Scene {
     // into the black AND the camera shows void past the walls). The _bootChild path enters via _enterArea below.
     if (!this._bootChild && this.region && this.region.interior) {
       this._inInterior = true;
+      // ...and the WAY BACK OUT (BUILD-RULES I14): the saved return stack, else derived from the door into this room
+      const sv = this.save.getArea && this.save.getArea().interior;
+      this._areaStack = (sv && Array.isArray(sv.stack) && sv.stack.length) ? sv.stack.map((r) => ({ ...r })) : this._deriveAreaStack(this.region.key);
       this._maybeToggleRegion(true);   // re-run so interior isolation restricts to this one room
       this._setInteriorView(true);
     }
@@ -989,6 +998,19 @@ export class OverworldScene extends Phaser.Scene {
   // `to` = an interior region key (enter, pushing the current spot) OR 'back' (pop → exit/descend).
   // Reuses the proven streaming (interiors are REGIONS in a far corner) + SaveManager deltas, so a
   // looted interior chest stays looted, tools/quests/karma persist, and navGates validate interiors.
+  // the return chain for an interior with no remembered stack (an old save, a debug warp): walk back through the door
+  // that leads INTO each room — a building door outdoors, or another interior's door (cave_f2 → cave_f1 → the meadow)
+  _deriveAreaStack(key, depth = 0) {
+    if (depth > 4) return [];
+    const bd = (this._buildingDoors || []).find((d) => d.to === key);
+    if (bd) return [{ x: bd.dcx, y: bd.landY, interior: false }];
+    for (const R of REGIONS) {
+      const o = (R.interactables || []).find((i) => i.via === 'door' && i.to === key); if (!o) continue;
+      const land = { x: o.x, y: o.y + TILE, interior: !!R.interior };   // a step clear of the way in
+      return R.interior ? [...this._deriveAreaStack(R.key, depth + 1), land] : [land];
+    }
+    return [];
+  }
   _enterArea(to, returnPos = null) {
     // L4 CRITICAL BEAT — a blocking step refuses the exit until it's done. The opening: the cottage door stays
     // shut until you've spoken with Mara (M1 engaged). Diegetic banner; no transition.
@@ -999,6 +1021,7 @@ export class OverworldScene extends Phaser.Scene {
     const tok = this._areaTok = (this._areaTok || 0) + 1;            // a deferred exit swap is dropped if another area change superseded it
     if (to === '__gendungeon' || to === '__gencave') { to = this._generateAndInject(to === '__gencave' ? 'cave' : 'dungeon'); if (!to) { this._areaT = false; return; } }
     if (to === 'back') {
+      if (this._inInterior && !(this._areaStack || []).length && this.region) this._areaStack = this._deriveAreaStack(this.region.key);   // never a dead exit
       const ret = (this._areaStack || []).pop();
       this._sfx('sfx_door_close', 0.5);                              // the door shuts behind you (WS3)
       if (!(ret && ret.interior)) {
@@ -1076,6 +1099,12 @@ export class OverworldScene extends Phaser.Scene {
               const st = this.quests.status('M4');
               if (st === 'available' || st === 'active') { this._childStart('M4'); return; }
               this._startGreeting('', ['Boards and a loose plank — just wide enough for someone small. (Mara had chores first.)']); return;
+            }
+            // GH4: the adult cave stays boarded until the acolyte hands you the lantern; then walking up to it pries
+            // the boards (the 'descend' beat) and it is an open way down from then on
+            if (o.to === 'cave_f1' && !this.isChild && !this._caveOpen()) {
+              if (this.quests.resumeAt('GH4') === 'descend') { this.quests.clearResume('GH4'); this._startQuestDialogue('GH4', 'descend'); return; }
+              this._startGreeting('', ['Boards across the cave-mouth, old and nailed fast. The chapel keeps this shut. (The acolyte would know why.)']); return;
             }
             this._enterArea(o.to); return;
           }
@@ -1334,7 +1363,7 @@ export class OverworldScene extends Phaser.Scene {
       if (!o.marker && !embedded) return;
       if (o.opening) { this._buildExitOpening(o); return; }                       // building entrance → invisible trigger (the building's door is the cue)
       let dk = o.marker || o.key;
-      if (dk === 'prop_cave_open' && this.isChild) dk = 'prop_cave_boarded';   // boarded up all childhood (M4: the loose-plank peek)
+      if (dk === 'prop_cave_open' && (this.isChild || !this._caveOpen())) dk = 'prop_cave_boarded';   // boarded all childhood (M4) and until the acolyte lets you down (GH4)
       const dd = PROPS[dk]; if (!dd) return;
       // BACK-WALL door (stairs / inner rooms): set IN the wall — its bottom on the wall foot (the door tile's top
       // edge), not standing proud on the floor (Van 2026-12-11 "tavern door still off"). BUILD-RULES C5.
@@ -1554,7 +1583,7 @@ export class OverworldScene extends Phaser.Scene {
         && this.combat && this.combat.live.length === 0 && !this._dlg && !this._areaT) {   // .live (dead enemies stay in .enemies, alive=false)
       this._denCleared = true;
       this._sfx('sfx_confirm', 0.7); this._banner('The den is cleared.', 1500);
-      this.time.delayedCall(700, () => { if (!this._dlg) this._startDialogue({ start: 'den', nodes: this.quests.defs.GH3.dialogue.nodes }, ''); });
+      this.time.delayedCall(700, () => { if (!this._dlg) this._startQuestDialogue('GH3', 'den'); });   // as GH3's OWN dialogue: its later climb-out pause needs the quest
     }
   }
   _buildRegionShrine(R) {
@@ -1670,7 +1699,10 @@ export class OverworldScene extends Phaser.Scene {
     const blunt = !!(wid && itemDef(wid) && itemDef(wid).blunt);   // a childSafe practice sword swings but does NOT cut
     this.player.action(armed ? 'attack' : 'punch');
     this._sfx(armed ? 'sfx_swing' : 'sfx_hit', armed ? 0.45 : 0.4);
-    if (armed && !blunt) this._cutSwing();   // only a SHARP bladed swing harvests foliage — a fist or a blunt trainer can't cut a bush
+    // only a SHARP bladed swing harvests foliage — a fist or a blunt trainer can't cut a bush. Bracken's BILLHOOK
+    // (tool_billhook, GH3) is the cutting tool: with it in hand any armed swing clears bramble (the slice's cut ability)
+    const hook = !!(this.karma && this.karma.hasDeed('tool_billhook'));
+    if (armed && (!blunt || hook)) this._cutSwing();
     else if (!armed) this._punchFx();        // UNARMED: a visible impact puff + lunge-pop so the blunt jab READS (no weapon to see)
     this._applyHitReactions();     // HIT verb: nearby hen/NPCs REACT (flee/squawk · flinch/protest) — armed or not
     // COMBAT damage only OUTSIDE a safe zone AND outside the town safe-hub (Peaks town = sword inert for combat).
@@ -2355,6 +2387,9 @@ export class OverworldScene extends Phaser.Scene {
     else if (cmd.startsWith('openshop:')) { const id = cmd.slice(9), nm = this._dlg && this._dlg.speaker; this._cancelDialogue && this._cancelDialogue(); this.time.delayedCall(10, () => { if (!this._shopOpen && !this._dlg) this._openShop(id, nm); }); }
     // ENTER a region from a dialogue option (e.g. cut into the orchard-den combat arena; climb back out). Defer a
     // tick so the closing dialogue doesn't race the area transition. 'enter:back' uses the return-stack exit.
+    // 'enter:<area>>node' = go there AND leave the quest conversation paused on `node` (GH3: climb out of the den,
+    // then Bracken picks it up at his orchard)
+    else if (cmd.startsWith('enter:') && cmd.includes('>')) { const [to, node] = cmd.slice(6).split('>'); const q = this._activeQuest || Object.keys(this.quests.defs || {}).find((id) => this.quests.status(id) === 'active' && this.quests.defs[id].dialogue?.nodes?.[node]); if (q) this._setPause(q, node); this._cancelDialogue && this._cancelDialogue(); this.time.delayedCall(10, () => { if (!this._dlg && !this._areaT) this._enterArea(to); }); }
     else if (cmd.startsWith('enter:')) { const to = cmd.slice(6); this._cancelDialogue && this._cancelDialogue(); this.time.delayedCall(10, () => { if (!this._dlg && !this._areaT) this._enterArea(to); }); }
   }
 
@@ -2685,23 +2720,42 @@ export class OverworldScene extends Phaser.Scene {
     const node = this._dlg && this._dlg.node(); if (!node) return this._closeDialogue();
     this._buildPortrait(node.speaker || null);
     this.dlgName.setText(node.speaker || '');   // narration has no name plate (was a stray '—')
-    this.dlgBody.setText(this._template(node.text) || '');
     const ctx = { inv: this.inv, karma: this.karma };
     this._optView = this._dlg.options().map((opt, idx) => ({ opt, idx, st: Social.state(opt, ctx), tag: Social.tag(opt) })).filter((v) => v.st !== 'hidden');
     if (this._optView.length && this._optView[this._selOpt] && this._optView[this._selOpt].st === 'locked') { const f = this._optView.findIndex((v) => v.st !== 'locked'); this._selOpt = f >= 0 ? f : 0; }
+    this._dlgPages = this._paginate(this._template(node.text) || '', this._optView.length); this._dlgPageI = 0;
+    this._showDlgPage();
+  }
+  // TEXT NEVER RUNS UNDER THE CHOICES (BUILD-RULES H6): a line too long for the box above its options is split into
+  // PAGES (E = more); the choices show only on the last page, laid out BELOW the text, never at a fixed y over it.
+  _paginate(text, nOpts) {
+    const lines = this.dlgBody.getWrappedText(text); if (!lines.length) return [''];
+    const lh = 17, top = 296, bottom = 418;
+    const full = Math.max(1, Math.floor((bottom - top) / lh)), last = Math.max(1, Math.floor((bottom - top - 6 - nOpts * 20) / lh));
+    if (lines.length <= last) return [lines.join('\n')];
+    const pages = []; let i = 0;
+    while (lines.length - i > last) { const n = Math.min(full, lines.length - i - 1); pages.push(lines.slice(i, i + n).join('\n')); i += n; }
+    pages.push(lines.slice(i).join('\n'));
+    return pages;
+  }
+  _showDlgPage() {
+    const pages = this._dlgPages || [''], i = this._dlgPageI || 0, more = i < pages.length - 1;
+    this.dlgBody.setText(pages[i]);
+    if (more) { this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this.dlgHint.setText('E more ▸ · B close'); return; }
     this._renderOptions();
   }
   _renderOptions() {
     const view = this._optView || []; this._optTexts.forEach((t) => t.destroy()); this._optTexts = [];
     view.forEach((v, i) => {
       const locked = v.st === 'locked', sel = i === this._selOpt && !locked;
-      const t = this.add.text(this._dlgTextX, 344 + i * 20, `${sel ? '▶ ' : '  '}${view.length > 1 ? `${i + 1}. ` : ''}${v.tag}${this._template(v.opt.label)}`, { fontFamily: 'monospace', fontSize: '13px', color: locked ? '#6b6275' : sel ? '#ffe66d' : v.tag ? '#8fd6ff' : '#cfe8d6' }).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12);
+      const t = this.add.text(this._dlgTextX, Math.max(344, 296 + this.dlgBody.height + 6) + i * 20, `${sel ? '▶ ' : '  '}${view.length > 1 ? `${i + 1}. ` : ''}${v.tag}${this._template(v.opt.label)}`, { fontFamily: 'monospace', fontSize: '13px', color: locked ? '#6b6275' : sel ? '#ffe66d' : v.tag ? '#8fd6ff' : '#cfe8d6' }).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12);
       this.dlgBox.add(t); this._optTexts.push(t);
     });
     this.dlgHint.setText(view.length > 1 ? '↑↓ pick · E confirm · B close' : 'E continue ▸ · B close');
   }
-  _dlgNav(d) { const view = this._optView || []; if (view.length < 2) return; let i = Phaser.Math.Clamp(this._selOpt + d, 0, view.length - 1); if (view[i] && view[i].st !== 'locked') this._selOpt = i; this._renderOptions(); }
+  _dlgNav(d) { if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return; const view = this._optView || []; if (view.length < 2) return; let i = Phaser.Math.Clamp(this._selOpt + d, 0, view.length - 1); if (view[i] && view[i].st !== 'locked') this._selOpt = i; this._renderOptions(); }
   _dlgConfirm() {
+    if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) { this._dlgPageI++; this._sfx('sfx_select', 0.3); this._showDlgPage(); return; }   // next page first
     const view = this._optView || [], v = view[this._selOpt]; if (v && v.st === 'locked') return;
     const wasNode = this._dlg.nodeId, wasQuest = this._activeQuest;
     this._dlg.select(v ? v.idx : this._selOpt); this._selOpt = 0;
@@ -2732,12 +2786,21 @@ export class OverworldScene extends Phaser.Scene {
       far = !spr || Math.hypot(spr.x - this.player.x, spr.y - this.player.y) > TILE * 4;
     }
     if (!far) return false;
-    this.quests.setResume(qid, nextId);
+    this._setPause(qid, nextId);
+    this._pauseDialogue(); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame();
+    return true;
+  }
+  // remember where a quest conversation continues + move its step on (to the node's `step`, else one step).
+  // A `route` node resolves to its branch first, so the resume point is the node that actually speaks.
+  _setPause(qid, nodeId) {
+    const nodes = this.quests.defs[qid]?.dialogue?.nodes || {};
+    for (let g = 0; g < 8 && nodes[nodeId]?.route; g++) { const ctx = this._dlgCtx(); const b = nodes[nodeId].route.find((r) => !r.when || r.when(ctx)); if (!b) break; nodeId = b.to; }
+    const next = nodes[nodeId] || {};
+    this.quests.setResume(qid, nodeId);
     const ids = (this.quests.defs[qid].steps || []).map((st) => st.id), want = next.step ? ids.indexOf(next.step) : -1;
     if (want >= 0) { while (this.quests.step[qid] < want && !this.quests.isLastStep(qid)) this.quests.advance(qid); }   // node names the step it belongs to
     else if (!this.quests.isLastStep(qid)) this.quests.advance(qid);
-    this._pauseDialogue(); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame();
-    return true;
+    this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame();
   }
   _summonName(name) {
     if (!name) return; const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === name && c.active);
@@ -2754,12 +2817,51 @@ export class OverworldScene extends Phaser.Scene {
     spr.body.reset(this.player.x + TILE * 1.2, this.player.y + 4); spr.facing = 'left';
   }
   // where a PAUSED quest conversation continues: { x, y, name } of the NPC sprite or the site; null if none/not here
+  // the boarded cave (GH4): open once you've been let down (GH4 past its 'descend' step, or done)
+  _caveOpen() {
+    const st = this.quests.status('GH4'); if (st === 'complete') return true;
+    if (st !== 'active') return false;
+    const steps = this.quests.defs.GH4?.steps || [], i = steps.findIndex((s) => s.id === 'shrine');
+    return i >= 0 && (this.quests.step.GH4 || 0) >= i;
+  }
   _resumeHost(qid) {
     const node = this.quests.resumeAt(qid); if (!node) return null;
     const nd = this.quests.defs[qid]?.dialogue?.nodes?.[node]; if (!nd) return null;
-    if (nd.site) { const o = this._siteXY(qid, nd.site); return o && { ...o, name: nd.site.prompt || 'the spot', site: true }; }
+    if (nd.site) {
+      // a site inside an interior, seen from elsewhere: aim at the way IN from where you stand. site.via maps an
+      // area key -> the tile (in THAT area) of its next door toward the site (GH4: the cave mouth, then the stair down)
+      const here = this.region?.key, home = this.quests.defs[qid]?.region, via = nd.site.via || {};
+      const at = nd.site.area && here !== nd.site.area ? (via[here] ? here : via[home] ? home : null) : null;   // elsewhere → home's way in
+      const o = at ? this._siteXY(qid, { ...via[at], area: at }) : this._siteXY(qid, nd.site);
+      return o && { ...o, name: nd.site.prompt || 'the spot', site: true };
+    }
     const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === nd.speaker && c.active);
     return spr ? { x: spr.x, y: spr.y, name: nd.speaker } : { x: NaN, y: NaN, name: nd.speaker };
+  }
+  // THE ORCHARD DEN (GH3): a burrow under the roots — dirt mound, black hollow, roots, a gnawed bone (drawn in code)
+  _denTex() {
+    if (this.textures.exists('site_den')) return;
+    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    g.fillStyle(0x000000, 0.25).fillEllipse(24, 29, 46, 8);
+    g.fillStyle(0x5a4128, 1).fillEllipse(24, 20, 44, 22); g.fillStyle(0x6e5234, 1).fillEllipse(24, 17, 38, 14);   // the spoil mound
+    g.fillStyle(0x140d08, 1).fillEllipse(24, 20, 24, 13); g.fillStyle(0x000000, 1).fillEllipse(24, 21, 18, 9);    // the hollow
+    g.lineStyle(2, 0x3d2a17, 1); for (const [x0, y0, x1, y1] of [[8, 12, 16, 16], [40, 11, 33, 16], [14, 8, 20, 14], [30, 7, 28, 13]]) g.lineBetween(x0, y0, x1, y1);   // roots
+    g.fillStyle(0xe8e0cc, 1).fillRect(36, 25, 7, 2); g.fillCircle(36, 26, 1.6); g.fillCircle(43, 26, 1.6);         // a gnawed bone
+    g.generateTexture('site_den', 48, 32); g.destroy();
+  }
+  // THE WEEPING-FLAME SHRINE (GH4): a dead ember-seat in cold stone, a flame carved in it with tears down the rock
+  _shrineTex() {
+    if (this.textures.exists('site_shrine')) return;
+    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    g.fillStyle(0x000000, 0.3).fillEllipse(20, 45, 40, 8);
+    g.fillStyle(0x4b4640, 1).fillRect(4, 10, 32, 34); g.fillStyle(0x5c5650, 1).fillRect(6, 12, 28, 30);           // the stone slab
+    g.fillStyle(0x3a3631, 1).fillRect(2, 40, 36, 6); g.fillStyle(0x48433d, 1).fillRect(2, 40, 36, 2);              // the plinth
+    g.fillStyle(0x3d3833, 1).fillTriangle(4, 10, 20, 2, 36, 10);                                                  // the peaked top
+    g.lineStyle(2, 0x2a2622, 1); g.beginPath(); g.moveTo(20, 15); g.lineTo(14, 26); g.lineTo(17, 32); g.lineTo(23, 32); g.lineTo(26, 26); g.closePath(); g.strokePath();   // the carved flame
+    g.lineStyle(1, 0x2a2622, 1); g.lineBetween(20, 20, 18, 28); g.lineBetween(20, 20, 22, 28);
+    g.lineStyle(1, 0x6f8fa6, 0.9); g.lineBetween(16, 33, 15, 41); g.lineBetween(20, 33, 20, 42); g.lineBetween(24, 33, 25, 40);   // the tears down the rock
+    g.fillStyle(0x8fb3c9, 0.9); g.fillCircle(15, 41, 1); g.fillCircle(20, 42, 1); g.fillCircle(25, 40, 1);
+    g.generateTexture('site_shrine', 40, 48); g.destroy();
   }
   // FENWORT (GH2): a pale marsh herb, drawn in code — grey-green stems with white florets (no library match)
   _fenwortTex() {
@@ -2782,7 +2884,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   _isPlacedName(name) { return REGIONS.some((R) => (R.npcs || []).some((n) => n.name === name)); }
   _siteXY(qid, site) {
-    const R = REGIONS.find((r) => r.key === (this.quests.defs[qid]?.region)) || this.region; if (!R || !R.origin) return null;
+    const R = REGIONS.find((r) => r.key === (site.area || this.quests.defs[qid]?.region)) || this.region; if (!R || !R.origin) return null;   // site.area: a site INSIDE an interior (GH4's shrine)
     return { x: R.origin.x + site.tx * TILE + TILE / 2, y: R.origin.y + site.ty * TILE + TILE / 2 };
   }
   // close the box WITHOUT the completion logic (the quest continues elsewhere)
@@ -2823,7 +2925,7 @@ export class OverworldScene extends Phaser.Scene {
         if (o.x < b.x || o.x >= b.x + b.w || o.y < b.y || o.y >= b.y + b.h) continue;
         Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look', when: () => this.quests.resumeAt(def.id) === node,
           onInteract: () => { if (this._dlg) return; this.quests.clearResume(def.id); this._startQuestDialogue(def.id, node); } });
-        if (nd.site.draw === 'fenwort') this._fenwortTex();
+        if (nd.site.draw === 'fenwort') this._fenwortTex(); else if (nd.site.draw === 'den') this._denTex(); else if (nd.site.draw === 'shrine') this._shrineTex();
         if (nd.site.prop && this.textures.exists(nd.site.prop)) {
           const img = this.add.image(o.x, o.y, nd.site.prop).setScale(nd.site.scale || 1); DepthSort.trackProp(img, { offX: 0, offY: 8, w: 24, h: 8 }); this._regionObjs.push(img);
         }
@@ -2846,6 +2948,7 @@ export class OverworldScene extends Phaser.Scene {
     this._buildPortrait(null);   // clear the speaker face
     if (completed) this._onChildQuestComplete(completed);   // childhood spine: chain the festival → the burning
     if (completed) this._applyMoveAfter(completed);         // NPCs whose home changes when this quest settles go there now
+    if (completed && this.saveGame) this.saveGame();       // a finished quest is SAVED at once (it was lost on a reload before the next save)
   }
   // Grant a completed quest's DATA reward (Gate F) — gold / item(s) / weapon / skill — and banner it.
   // Property/flag unlocks ride on a recorded DEED (the shop reads it), so they're not handled here.
@@ -3081,7 +3184,7 @@ export class OverworldScene extends Phaser.Scene {
   _wipe() { for (const k of [...this.chunks.keys()]) this._release(k, this.chunks.get(k)); }
 
   // ---- save / load -----------------------------------------------------------
-  saveGame() { const t = performance.now(); this.save.setPosition(this.player.x, this.player.y).setArea('overworld').setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; return this._lastSaveMs; }
+  saveGame() { const t = performance.now(); this.save.setPosition(this.player.x, this.player.y).setArea(this._inInterior ? (this.region?.key || 'overworld') : 'overworld', this._inInterior ? { stack: (this._areaStack || []).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), interior: !!r.interior })) } : null).setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; return this._lastSaveMs; }
   // FRESH GAME — wipe the save + reload (the stale-save preventative; F8). Confirms via a banner first
   // press, then acts on a second press within 2.5s, so it can't be triggered by accident.
   newGame() {

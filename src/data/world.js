@@ -94,7 +94,7 @@ function depthBand() {
   return out.filter((t) => !QUEST_SITES.some((s) => (t.key === 'prop_bush' ? blocks(t, s) : covers(t, s))));
 }
 // tiles that must read in the open (the M2 coop + saplings, the M3 purse) — see depthBand()
-const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }, { tx: 37, ty: 3, r: 2.6 }, { tx: 12.6, ty: 20, r: 1.8 }];   // + the M4 cave mouth (4 wide) + GH1's family on the green
+const QUEST_SITES = [{ tx: 6, ty: 27 }, { tx: 22, ty: 33 }, { tx: 19.5, ty: 17 }, { tx: 37, ty: 3, r: 2.6 }, { tx: 12.6, ty: 20, r: 1.8 }, { tx: 22.5, ty: 37.2, r: 2.4 }];   // + the M4 cave mouth (4 wide) + GH1's family on the green
 
 export const WORLD = {
   widthTiles: W,
@@ -183,6 +183,11 @@ export const WORLD = {
     { key: 'prop_bush', tx: 14, ty: 34, solid: false }, { key: 'prop_bush', tx: 16, ty: 35, solid: false },
     // the orchard (a tended row of oaks by the farm)
     { key: 'prop_tree_oak', tx: 20, ty: 34, solid: true }, { key: 'prop_tree_oak', tx: 24, ty: 35, solid: true },
+    // GH3: the orchard's BACK ROWS — a bramble-choke (solid, CUTTABLE: the billhook's job) round the den mouth
+    // (the den itself is a quest SITE in greenhollow.slice.js GH3.cut, drawn in code)
+    { key: 'prop_bush', tx: 21, ty: 36.3, solid: true, tint: 0x8a9a6a }, { key: 'prop_bush', tx: 22, ty: 36.1, solid: true, tint: 0x8a9a6a },
+    { key: 'prop_bush', tx: 23, ty: 36.3, solid: true, tint: 0x8a9a6a }, { key: 'prop_bush', tx: 24, ty: 36.5, solid: true, tint: 0x8a9a6a },
+    { key: 'prop_bush', tx: 20.2, ty: 37.4, solid: true, tint: 0x8a9a6a }, { key: 'prop_bush', tx: 24.9, ty: 37.5, solid: true, tint: 0x8a9a6a },
 
     // ---- VILLAGE LIFE (RELEASE-PLAN-45 step 6): every district shows its WORK — water by the homes, firewood
     //      by the smithy, harvest at the farm, feed by the hen pen. (Medieval Village Decorations, LPC) ----
@@ -323,7 +328,7 @@ export const WORLD = {
       greeting: ["*teeth chattering* ...M-mum says the fire'll come back."] },
     // MAREN lives in her cottage (gh_home2, worldmap.js) — bedridden in GH2, so she is placed INSIDE, not on the street.
     // BRACKEN — the orchard-keeper (GH3 "Teeth in the Orchard"). Weathered, proud of his trees.
-    { tx: 40, ty: 28, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: PHIL, quest: 'GH3',
+    { tx: 21.4, ty: 32.2, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_brown', 'shoes_brown'],   // his own look (was PHIL's: the two read as one man) quest: 'GH3',
       greeting: ['Forty years I\'ve kept this orchard. Never seen the like of what\'s in the back rows now.'],
       // DEAD-END FIX (cohesion #5): orchard_cleared (GH3 cull-them-all) had no adult read; now Bracken marks it
       // (contrast with mercy_shown, which his greetByKarma 'good' line already honours).
@@ -334,7 +339,7 @@ export const WORLD = {
         good: ["The orchard's yours to walk any time — you earned it, going in there. Take an apple, go on."],
         neutral: ['Quiet in the back rows now, thanks to you. Take an apple if you\'re passing.'],
         bad: ['*keeps the billhook where he can reach it* ...The orchard\'s cleared. We\'re square. Move along.'] },
-      schedule: sched([['dawn', 40, 28, 'tend'], ['day', 40, 28, 'tend'], ['dusk', 42, 30, 'idle'], ['night', 42, 31, 'sleep']]) },
+      schedule: sched([['dawn', 21, 32, 'tend'], ['day', 21, 32, 'tend'], ['dusk', 23, 31, 'idle'], ['night', 19, 31, 'sleep']]) },   // he keeps the ORCHARD (was stood at the east cottages)
     // ACOLYTE — tends the chapel ward (GH4 "The Boarded Cave"); uneasy, devout, relents once you've earned it.
     { tx: 18, ty: 12, facing: 'down', name: 'Acolyte', adultOnly: true, tempo: 'normal', speed: 60, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown'], quest: 'GH4',   // item 6: distinct robed acolyte (was MARA's skin)
       greeting: ['The Flame keep you. ...The boards on the old cave stay up. Tradition. Don\'t ask me why; I only tend the ward.'],

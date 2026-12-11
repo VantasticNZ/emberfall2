@@ -71,10 +71,12 @@ export function roomViolations(spec) {
     }
     if (f._noSpan) out.push(`R2 '${f.key}' overlaps a window and no clear wall span fits it`);
   }
+  // a MARKER way-through (a cave's tunnel mouth, its own art) may stand on the 2nd ring so the art isn't clipped by
+  // the camera at the wall; a plain door must still touch its wall
   const doorish = (spec.doors || []);
   for (const d of doorish) {
     const ring = Math.min(d.tx, d.ty, W - 1 - d.tx, H - 1 - d.ty);
-    if (ring !== 1) out.push(`R4 door '${d.to}' at (${d.tx},${d.ty}) is ${ring === 0 ? 'inside the wall' : 'mid-floor'} — doors sit on the tile touching a wall`);
+    if (ring !== 1 && !(d.marker && ring === 2)) out.push(`R4 door '${d.to}' at (${d.tx},${d.ty}) is ${ring === 0 ? 'inside the wall' : 'mid-floor'} — doors sit on the tile touching a wall`);
     const solidAt = (tx, ty) => (spec.furniture || []).some((f) => f.solid && f.tx === tx && f.ty === ty);
     const toL = d.tx, toR = W - 1 - d.tx, toT = d.ty, toB = H - 1 - d.ty, m = Math.min(toL, toR, toT, toB);
     const [fx, fy] = m === toB ? [0, -1] : m === toT ? [0, 1] : m === toR ? [-1, 0] : [1, 0];   // the tile IN FRONT (into the room)

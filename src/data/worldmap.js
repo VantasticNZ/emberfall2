@@ -792,7 +792,7 @@ function interiorRegion(spec) {
   // FRONT-WALL EXIT in a built room = an OPENING (Van 2026-12-11 "maybe just an opening from inside coming out"):
   // no door slab poking out of the wall — the wall is cut and you see the path outside (OverworldScene._buildExitOpening).
   const isFront = (d) => (H - 1 - d.ty) <= Math.min(d.tx, d.ty, W - 1 - d.tx);
-  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', stairs: !!d.stairs, opening: !!room && d.to === 'back' && !d.stairs && isFront(d), ...doorWallOffset(d.tx, d.ty, W, H) }));
+  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', stairs: !!d.stairs, opening: !!d.opening || (!!room && d.to === 'back' && !d.stairs && isFront(d)), ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
   const chestData = chests.map((c) => ({ id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 15, private: !!c.private }));
   return {
     key, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
@@ -844,13 +844,22 @@ export const TANKARD_F2 = interiorRegion({
 });
 export const TEST_CAVE_F1 = interiorRegion({
   key: 'cave_f1', otx: 520, oty: 590, W: 14, H: 10, floor: 'rock', mapColor: 0x4a4540, spawn: { tx: 3, ty: 8 },
-  doors: [{ tx: 2, ty: 8, to: 'back', label: 'Leave (back outside)' }, { tx: 11, ty: 1, to: 'cave_f2', label: 'Descend ↓' }],
+  // THE BOARDED CAVE (GH4) — a real cave, not a room: rock heaps along the walls, the way down a dark tunnel-mouth
+  // in the back wall (no wooden house doors in a cave), daylight back out through the front.
+  doors: [{ tx: 2, ty: 8, to: 'back', label: 'Climb back out', opening: true }, { tx: 11, ty: 2, to: 'cave_f2', label: 'Go deeper ↓', marker: 'prop_cave_open', scale: 0.55 }],
   chests: [{ tx: 7, ty: 5, id: 'cave_f1_chest', gold: 15 }],
+  furniture: [{ key: 'prop_rock_boulder', tx: 1, ty: 2, solid: true, scale: 0.8, tint: 0x9a958e }, { key: 'prop_rock_small', tx: 5, ty: 1, solid: true, tint: 0x9a958e },
+    { key: 'prop_rock_small', tx: 12, ty: 5, solid: true, tint: 0x9a958e }, { key: 'prop_rock_boulder', tx: 12, ty: 8, solid: true, scale: 0.7, tint: 0x9a958e },
+    { key: 'prop_rock_small', tx: 8, ty: 8, solid: true, scale: 0.8, tint: 0x9a958e }, { key: 'prop_crate', tx: 4, ty: 4, solid: true, tint: 0x9a8f80 }],
 });
 export const TEST_CAVE_F2 = interiorRegion({
-  key: 'cave_f2', otx: 590, oty: 590, W: 14, H: 10, floor: 'rock', mapColor: 0x3f3a36, spawn: { tx: 11, ty: 2 },
-  doors: [{ tx: 10, ty: 1, to: 'back', label: 'Ascend ↑' }],
-  chests: [{ tx: 6, ty: 5, id: 'cave_f2_chest', gold: 40 }],
+  key: 'cave_f2', otx: 590, oty: 590, W: 14, H: 10, floor: 'rock', mapColor: 0x3f3a36, spawn: { tx: 10, ty: 3.5 },
+  // the chamber beneath the chapel: the weeping-flame shrine (GH4 site, west wall), a dead ember-seat, old bones
+  doors: [{ tx: 10, ty: 2, to: 'back', label: 'Climb up ↑', marker: 'prop_cave_open', scale: 0.55 }],
+  chests: [{ tx: 11, ty: 7, id: 'cave_f2_chest', gold: 40 }],
+  furniture: [{ key: 'prop_rock_boulder', tx: 1, ty: 7, solid: true, scale: 0.8, tint: 0x9a958e }, { key: 'prop_rock_small', tx: 7, ty: 1, solid: true, tint: 0x9a958e },
+    { key: 'prop_rock_small', tx: 12, ty: 3, solid: true, scale: 0.8, tint: 0x9a958e }, { key: 'prop_candle', tx: 3, ty: 4, tint: 0x8a8070 }, { key: 'prop_candle', tx: 5, ty: 4, tint: 0x8a8070 },
+    { key: 'prop_grave_headstone', tx: 7, ty: 8, solid: true, tint: 0x8a8478 }],
 });
 // =============================================================================
 // CONTENT-SIZED WORLD LAYOUT (greybox, walkable) — the WORLD-MAP-PLAN built as separate enterable
