@@ -276,7 +276,8 @@ export const WORLD = {
         steel: { speaker: 'Bram', text: "Steel? Hah — earn some years first. Master the practice blade, then we'll talk edges.", options: [{ label: '(Fair enough.)', end: true }] },
       } },
       schedule: sched([['dawn', 12, 25, 'idle'], ['day', 11, 26, 'hammer'], ['dusk', 13, 23, 'chat'], ['night', 15, 24, 'sleep']]) },
-    { tx: 9, ty: 23, facing: 'right', name: 'Hodge', tempo: 'ambler', speed: 70, expression: 'neutral', parts: HODGE, quest: 'SG3',
+    { tx: 7.9, ty: 26.4, facing: 'right', name: 'Hodge',   // at the forge's FRONT, left of the door (was 9,23: inside the forge's footprint, hidden behind its walls)
+      tempo: 'ambler', speed: 70, expression: 'neutral', parts: HODGE, quest: 'SG3',
       greeting: ['The forge runs hot all day. Come back when you\'ve hands for real work.'],
       greetByKarma: {   // REACTIVITY: Hodge warms to the kind, cools to the cruel
         good: ["There's a face the town's glad to see. Sit by the heat a while.", 'Heard what you did for folk. Steel\'s honest, and so are you.'],
@@ -292,7 +293,7 @@ export const WORLD = {
         { q: 'News of the town', a: [`"Quiet, mostly. Pem's prices creep up, the guards drink at the Tankard. Same as ever."`, `"There's an old cave up the north hills. Tam won't shut up about it. I'd leave it be."`] },
         { q: 'Any work?', a: [`"Bring me iron ore and I'll see you right. Or buy a sword and stop pestering me."`] },
       ],
-      schedule: sched([['dawn', 9, 23, 'idle'], ['day', 9, 23, 'hammer'], ['dusk', 11, 22, 'chat'], ['night', 8, 26, 'sleep']]) },
+      schedule: sched([['dawn', 7.9, 26.4, 'idle'], ['day', 7.9, 26.4, 'hammer'], ['dusk', 13, 22, 'chat'], ['night', 7, 27, 'sleep']]) },
     { tx: 25, ty: 18, facing: 'down', name: 'Tam', tempo: 'brisk', speed: 70, expression: 'happy', parts: TAM, quests: ['GH2'],   // item 3: M2 moved to Mara (its giver) — M2 opens with Mara's line, so Mara must be who you talk to
       greeting: ['Race you to the old cave! ...if your ma ever lets you off chores.'],
       // CHILDHOOD ECHO (cohesion #1): as a grown-up Tam remembers the boarded-cave dare we shared as kids. Lines

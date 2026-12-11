@@ -104,6 +104,7 @@ export class OverworldScene extends Phaser.Scene {
 
   create() {
     this._kicks = {};   // a scene restart kills pending timers; never leave an auto-start retry latched
+    this.time.addEvent({ delay: 450, loop: true, callback: () => this._refreshQuestMarks() });   // quest markers (A9)
     // AUTOSAVE (BUILD-RULES I14): progress was only written at a few beats (time skip, a paused conversation, F5), so
     // closing the tab after a quest lost it. Save every 20s (never mid-transition / mid-time-skip) + when the page hides.
     this.time.addEvent({ delay: 20000, loop: true, callback: () => { if (!this._timeSkipping && !this._areaT && this.player && this.saveGame) this.saveGame(); } });
@@ -394,6 +395,51 @@ export class OverworldScene extends Phaser.Scene {
     this.events.on('update', follow);
     this.tweens.add({ targets: b, scale: 1, alpha: 1, duration: 140, ease: 'Back.out' });
     this.tweens.add({ targets: b, alpha: 0, delay: 1400, duration: 260, onComplete: () => { this.events.off('update', follow); b.destroy(); if (npc._emote === b) npc._emote = null; } });
+  }
+  // QUEST MARKERS (queue A9; the genre convention): a gold '!' over someone with a quest to OFFER you now, a gold
+  // '?' over the person a paused quest is waiting on (the resume host). Bobs over the head; steps aside for an
+  // emote bubble. Drawn from masks (ours). Refreshed on a slow tick, never per frame.
+  _questMarkTex(kind) {
+    const key = `qmark_${kind}`; if (this.textures.exists(key)) return key;
+    const M = kind === 'bang'
+      ? ['.XX.', '.XX.', '.XX.', '.XX.', '.XX.', '....', '.XX.']
+      : ['XXXX', 'X..X', '...X', '..XX', '.XX.', '....', '.XX.'];
+    const S = 3, W = (M[0].length + 2) * S, H = (M.length + 2) * S, g = this.make.graphics({ x: 0, y: 0, add: false });
+    const each = (fn) => M.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'X') fn((x + 1) * S, (y + 1) * S); }));
+    g.fillStyle(0x2a1a0c, 1); each((x, y) => g.fillRect(x - S, y - S, S * 3, S * 3));   // a dark outline all round
+    g.fillStyle(0xffd34d, 1); each((x, y) => g.fillRect(x, y, S, S));                   // the gold glyph
+    g.fillStyle(0xfff3b0, 1); each((x, y) => g.fillRect(x, y, S, 1));                   // a top highlight
+    g.generateTexture(key, W, H); g.destroy(); return key;
+  }
+  _questMarkKind(npc) {
+    const n = npc.getData && npc.getData('def'); if (!n || !this.quests) return null;
+    for (const qid of Object.keys(this.quests.resume || {})) {
+      const nd = this.quests.defs[qid]?.dialogue?.nodes?.[this.quests.resumeAt(qid)];
+      if (nd && !nd.site && nd.speaker === n.name) return 'what';                         // they're waiting to hear from you
+    }
+    if (n.questNode && !n.questStart) return null;                                       // hosts a later beat, doesn't start it
+    const ids = [n.quest, ...(n.quests || [])].filter(Boolean);
+    return ids.some((id) => this.quests.status(id) === 'available') ? 'bang' : null;
+  }
+  _refreshQuestMarks() {
+    const npcs = (this.npcLife?.movers || []).map((m) => m.npc).filter((c) => c && c.active);
+    for (const npc of npcs) {
+      const kind = this._questMarkKind(npc), cur = npc._qmark;
+      if (cur && (!kind || cur.getData('kind') !== kind)) { this.tweens.killTweensOf(cur); cur.destroy(); npc._qmark = null; }
+      if (!kind || npc._qmark) continue;
+      let top = 58; try { const bb = npc.getBounds(); top = Math.max(26, npc.y - bb.top - 14); } catch (_) {}
+      const m = this.add.image(npc.x, npc.y - top, this._questMarkTex(kind)).setOrigin(0.5, 1).setDepth(DEPTH.OVERLAY - 2).setData('kind', kind).setData('top', top).setScale(0.8);
+      if (this.uiCamera) this.uiCamera.ignore(m);
+      this.tweens.add({ targets: m, scale: 1, duration: 160, ease: 'Back.out' });
+      npc._qmark = m; this._regionObjs.push(m);
+    }
+  }
+  _followQuestMarks(time) {
+    for (const m of (this.npcLife?.movers || [])) {
+      const npc = m.npc, q = npc && npc._qmark; if (!q || !q.active) continue;
+      if (!npc.active) { q.destroy(); npc._qmark = null; continue; }
+      q.setPosition(npc.x, npc.y - q.getData('top') + Math.sin(time / 260) * 2).setAlpha(npc._emote || this._dlg ? 0 : 1);   // a gentle bob; out of the way of a bubble or a conversation
+    }
   }
   _choreFx(act) {
     if (!this.textures.exists('fx_speck')) { const g = this.make.graphics({ x: 0, y: 0, add: false }); g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2); g.generateTexture('fx_speck', 2, 2); g.destroy(); }
@@ -1248,6 +1294,7 @@ export class OverworldScene extends Phaser.Scene {
     if (n.moveAfter && this.quests.status(n.moveAfter.quest) === 'complete' && n.tx != null) n = { ...n, x: n.x + (n.moveAfter.tx - n.tx) * TILE, y: n.y + (n.moveAfter.ty - n.ty) * TILE, facing: n.moveAfter.facing || n.facing };
     const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed ?? 70 });   // ?? not ||: speed 0 means a FIXTURE (keeper, Bazy) — || turned it into 70 and they walked in place
     npc.name = n.name || '';   // tag the built sprite with its NPC name (age-variant proof + debugging)
+    npc.setData('def', n);     // the data it was built from (quest markers read its quest/quests)
     this.add.existing(npc); npc.body.setImmovable(false);
     // SOLID to the player + each other (item 1). pushable=false → a bump blocks, never shoves them away.
     // ghost:true exempts (schema for special cases — e.g. a vision/cutscene actor that must pass through).
@@ -3205,6 +3252,7 @@ export class OverworldScene extends Phaser.Scene {
 
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
+    this._followQuestMarks(now);
     this._updateAtmosphere(now);
     const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;

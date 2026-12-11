@@ -18,7 +18,7 @@ sync (BUILD-RULES A6). Ranked by how much the opening needs it.
 | 6 | **Sit and sleep** (tavern benches, beds) | lower-body crop + seat offset; sleep = lying frame from the down-idle rotated 90° | queued |
 | 7 | **Heavy-build variants for more shirts** | add the shirt to `build_fat_body.py` LAYERS | 1 line each |
 | 8 | **Footstep dust, splash, leaf rustle** | particle puffs (the fx_speck system) | queued |
-| 9 | **Quest-marker polish** (a bobbing ! / ? over givers) | the emote glyphs at a larger size | queued |
+| 9 | **Quest markers** (a bobbing ! / ? over givers) | gold '!' = a quest to offer, '?' = the person a paused quest waits on; drawn from masks | **DONE** (2026-12-12) |
 | 10 | **Item icons** for the ~29 items with no picture | crops from the Eliza objects sheets | queued |
 | — | Boss sprites, the lighthouse, hero landmarks | built from our own art (edit/composite/draw) | Van 2026-12-12: no paid art for now |
 

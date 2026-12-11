@@ -647,6 +647,26 @@ const TESTS = [
     R.check('T16 the fight COMPLETES — all teeth down, the den is CLEARED', done.live === 0 && done.cleared, JSON.stringify(done));
     R.check('T16 clearing the den RE-OPENS the GH3 mercy/cull fork (the cleared->fork handshake)', done.dlg && done.node === 'den', `dlg=${done.dlg} node=${done.node}`);
   },
+
+  // T17 — NO NPC HIDDEN BEHIND A BUILDING (BUILD-RULES I15; Hodge stood inside the forge's picture all day). Pixel-
+  // accurate: an NPC (now, and every daytime schedule post) whose torso is COVERED by an opaque building pixel drawn in
+  // front of it is invisible to the player. 'sleep' posts are exempt (going indoors for the night is intended).
+  async function t17_no_npc_behind_building(page, R) {
+    await toGH(page);
+    const bad = await evalGame(page, () => {
+      const sc = window.__EMBER.scene.getScene('Overworld'), O = sc.region.origin;
+      const B = sc.children.list.filter((o) => o.texture && /house|forge|tavern|chapel|store|shop|cottage|inn|mill|barn|church|tower|hall|smithy/.test(o.texture.key) && o.displayHeight >= 64);
+      const covers = (o, x, y) => { const lx = (x - (o.x - o.displayWidth * o.originX)) / o.scaleX, ly = (y - (o.y - o.displayHeight * o.originY)) / o.scaleY;
+        if (lx < 0 || ly < 0 || lx >= o.width || ly >= o.height) return false; return sc.textures.getPixelAlpha(Math.floor(lx), Math.floor(ly), o.texture.key, o.frame.name) > 128; };
+      const pts = [];
+      for (const m of sc.npcLife.movers) { const n = m.npc, off = n.depth - n.y; pts.push({ who: n.name, at: 'now', x: n.x, y: n.y, dep: n.depth });
+        for (const p of (n.getData('def')?.schedule || [])) if (p.do !== 'sleep') { const x = p.tx * 32 + 16, y = p.ty * 32 + 16; pts.push({ who: n.name, at: p.phase, x, y, dep: y + off }); } }
+      const out = [];
+      for (const p of pts) for (const o of B) if (p.dep < o.depth && covers(o, p.x, p.y - 14) && covers(o, p.x, p.y - 30)) out.push(`${p.who}@${p.at} t=${((p.x - O.x) / 32).toFixed(1)},${((p.y - O.y) / 32).toFixed(1)}`);
+      return [...new Set(out)];
+    });
+    R.check('T17 no NPC (now or any waking schedule post) is hidden behind a building', bad.length === 0, bad.join(' | ') || 'none');
+  },
 ];
 
 // ---- runner ----------------------------------------------------------------
