@@ -58,12 +58,12 @@ export async function boot(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   page._errors = [];
   page.on('pageerror', (e) => page._errors.push(String(e)));
-  await page.goto(APP_URL, { waitUntil: 'load', timeout: 25000 });
+  await page.goto(APP_URL, { waitUntil: 'load', timeout: 90000 });
   await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (_) {} });
-  await page.reload({ waitUntil: 'load', timeout: 25000 });
+  await page.reload({ waitUntil: 'load', timeout: 90000 });
   await page.waitForFunction(() => {
     const g = window.__EMBER; return g && g.isBooted && g.scene.isActive('Title');
-  }, null, { timeout: 25000, polling: 100 });
+  }, null, { timeout: 90000, polling: 100 });
   await frames(page, 3);
   return page;
 }

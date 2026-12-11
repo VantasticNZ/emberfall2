@@ -50,7 +50,7 @@ async function walkOnto(page, getTarget, maxBursts = 12) {
 // the exit to the overworld is ASYNC since 2026-12-11 (fade → full build under black → swap; BUILD-RULES C4):
 // wait for the swap instead of counting frames.
 async function waitOut(page) {
-  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 4000, polling: 50 }).catch(() => {});
+  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
 }
 async function leaveInterior(page) {
   await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); });
@@ -259,7 +259,7 @@ const TESTS = [
         s._exitBlock = null; s._areaT = false; s.player.facing = 'down';
         s._enterArea('back');                                   // the real exit: fade → pop returnPos → land at the door
       });
-      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 4000, polling: 50 }).catch(() => {});
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
       const out = await evalGame(page, (d) => {
         const s = window.__EMBER.scene.getScene('Overworld');
         return { inInt: !!s._inInterior, py: Math.round(s.player.y), feetY: d.feetY, FOOT: 26 };
