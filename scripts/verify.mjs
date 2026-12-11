@@ -1189,8 +1189,10 @@ const tile = (px) => Math.round(px / TILE);
   const ow = readFileSync(join(ROOT, 'src/scenes/OverworldScene.js'), 'utf8');
   if (!/_buildChildhoodSpine/.test(ow)) offenders.push('OverworldScene missing _buildChildhoodSpine (M4/M5 start triggers)');
   if (!/o\.to === 'cave_f1' && this\.isChild/.test(ow)) offenders.push('no M4 cave-walk intercept (child gets the empty cave, not the M4 beat)');
-  if (!/_onChildQuestComplete/.test(ow) || !/qid === 'M5' && this\.quests\.status\('M6'\)/.test(ow)) offenders.push('no M5→M6 auto-chain (the burning never follows the festival)');
-  if (!/status\('M7'\) === 'available'\) this\._startQuestDialogue\('M7'\)/.test(ow)) offenders.push('no M7 auto-start at the time-skip (adult return never begins)');
+  // the burning + the return COME TO YOU via the retrying auto-start (_kickQuest, BUILD-RULES I12)
+  if (!/_onChildQuestComplete/.test(ow) || !/qid === 'M5'\) this\._kickM6\(/.test(ow) || !/_kickM6\([^)]*\) \{ this\._kickQuest\('M6'/.test(ow)) offenders.push('no M5→M6 auto-chain (the burning never follows the festival)');
+  if (!/this\._kickQuest\('M7', \d+, false\)/.test(ow)) offenders.push('no M7 auto-start at the time-skip (adult return never begins)');
+  if (!/_kickQuest\(qid, delay, child\) \{[\s\S]{0,400}delayedCall\(700, tryIt\)/.test(ow)) offenders.push('the story auto-start does not RETRY while a box is open (one-shot = a soft-lock)');
   if (offenders.length) fail('CHILDHOOD-SPINE broken:' + offenders.map((v) => '\n      ' + v).join(''));
   else ok('childhood-spine: M3→M4→M5→M6→M7 chain + M6 time_skip bridge + Sela placed + every start wired (M4 cave-walk · M5 festival · M5→M6 auto · M7 auto-start) — the arc plays to adulthood');
 }
@@ -1207,6 +1209,10 @@ const tile = (px) => Math.round(px / TILE);
     if (n.name) (npcRegions[n.name] = npcRegions[n.name] || new Set()).add(R.key);
     for (const q of [n.quest, ...(n.quests || [])].filter(Boolean)) (givers[q] = givers[q] || new Set()).add(R.key);
   }
+  // an INTERIOR counts as part of the region its door is in (GH2's Maren is abed in her cottage, gh_home2, whose
+  // door is in Greenhollow): the dialogue hand-off (BUILD-RULES I11) pauses until you walk in and reach her.
+  const parentOf = {};
+  for (const R of REGIONS) for (const p of (R.props || [])) { const to = p.door && (typeof p.door === 'string' ? p.door : p.door.to); if (to) parentOf[to] = R.key; }
   const bad = [];
   for (const q of QUESTS) {
     if (!q.dialogue || !q.dialogue.nodes) continue;
@@ -1214,7 +1220,7 @@ const tile = (px) => Math.round(px / TILE);
     for (const k of Object.keys(q.dialogue.nodes)) {
       const sp = q.dialogue.nodes[k].speaker; if (!sp) continue;     // narration
       const placed = npcRegions[sp]; if (!placed) continue;          // quest-only voice (placed nowhere) → exempt
-      const shares = [...placed].some((r) => gset.has(r));
+      const shares = [...placed].some((r) => gset.has(r) || gset.has(parentOf[r]));
       if (!shares) bad.push(`${q.id}.${k}: '${sp}' speaks but is placed in [${[...placed].join(',')}], not where the quest plays [${[...gset].join(',')}]`);
     }
   }

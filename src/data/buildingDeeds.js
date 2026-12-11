@@ -18,7 +18,7 @@ export const BUILDING_DEEDS = {
   forge_generic: { owner: 'the smith',       price: 700,  rentRate: 12, buyable: false },
   house_generic: { owner: 'the household',   price: 1500, rentRate: 25, buyable: false },   // the manor
   gh_home1:      { owner: 'the cottager',    price: 400,  rentRate: 7,  buyable: false },
-  gh_home2:      { owner: 'the cottager',    price: 450,  rentRate: 8,  buyable: false },
+  gh_home2:      { owner: 'Maren',            price: 450,  rentRate: 8,  buyable: false },
   house_v2:      { owner: 'a villager',      price: 350,  rentRate: 6,  buyable: false },
   house_v3:      { owner: 'a villager',      price: 350,  rentRate: 6,  buyable: false },
   house_v4:      { owner: 'a family',        price: 380,  rentRate: 6,  buyable: false },

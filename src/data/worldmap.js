@@ -1161,6 +1161,22 @@ export const GH_HOME2 = interiorRegion({
     { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
   ],
   chests: [{ tx: 8, ty: 5, id: 'gh_home2_chest', gold: 16 }],
+  // MAREN'S COTTAGE (GH2 "Nobody Answered"): she is abed here, too ill to reach the door
+  npcs: [
+    { tx: 2, ty: 1.3, facing: 'down', name: 'Maren', adultOnly: true, speed: 0, abed: true, ghost: true, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],   // item 6: distinct from Mara (was MARA's skin)
+      // DEAD-END FIX (cohesion #5): comforted_child (M5/GH2 — knelt and steadied the frightened kids) had no read.
+      greetByDeed: [
+        { deed: 'comforted_child', lines: ["My grandkids still talk of you — how you knelt right down to their height and steadied them when they were so frightened. A small thing. ...Children never forget who got DOWN to them. Nor do their grans."] },
+      ],
+      greetByKarma: {
+        good: ["The kids tell everyone how you came when no one answered. ...Bless you, love. I'll not forget it."],
+        neutral: ["*a thin, tired smile* I'm on the mend, thanks to that fenwort. The young ones were so frightened."],
+        bad: ["...You're the one who put my door through, they say. A sick old woman's door. Mind how you go."] },
+      // PURITY: a frail elder reads the aura you carry, kind-handed or cold, apart from any one good or ill deed.
+      greetByPurity: {
+        pure: ["*she takes your hand in both of hers* There's a CLEAN light on you, child. I can feel it from the cot. Whatever you've done, you carry grace. Sit a moment with an old woman."],
+        corrupt: ["*she draws the blanket up, will not take your hand* ...There's a cold come in with you. I don't know what you've let into your heart, but I feel it across the room. ...Don't stay long."] } },
+  ],
 });
 
 // GENERIC ENTERABLE INTERIORS — the UNIFORM door system routes any building WITHOUT a bespoke interior to

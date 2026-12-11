@@ -20,7 +20,7 @@ sync (BUILD-RULES A6). Ranked by how much the opening needs it.
 | 8 | **Footstep dust, splash, leaf rustle** | particle puffs (the fx_speck system) | queued |
 | 9 | **Quest-marker polish** (a bobbing ! / ? over givers) | the emote glyphs at a larger size | queued |
 | 10 | **Item icons** for the ~29 items with no picture | crops from the Eliza objects sheets | queued |
-| — | Still needs a human artist or commission | boss sprites, the lighthouse, hero landmarks | Van decision (ROADMAP Phase 4) |
+| — | Boss sprites, the lighthouse, hero landmarks | built from our own art (edit/composite/draw) | Van 2026-12-12: no paid art for now |
 
 ## B. The opening, played as a skeptical player (THE-SLICE step 7 / ROADMAP 0.3)
 Order of play: title → character → intro → Mara's cottage (M1) → Henrietta (M2) → the village → M3 → the

@@ -95,14 +95,14 @@ export const GREENHOLLOW_SLICE = [
     unlocks: ['GH3'],
     reward: { gold: 6, item: 'minor_potion' },
     steps: [
-      { id: 'worry', desc: "The kids say Maren hasn't answered in two days. Check on her." },
+      { id: 'worry', desc: "Tam says Maren hasn't answered in two days. Check on her." },
       { id: 'enter', desc: "Get into Maren's — find a key, or force the door." },
       { id: 'find', desc: 'Maren is gravely ill. Ask Edda what she needs.' },
       { id: 'remedy', desc: 'Fetch fenwort from the marsh fringe; bring it to Edda.' },
       { id: 'cure', desc: 'Give Maren the draught.' },
     ],
     choices: [
-      { id: 'gentle', label: 'Use the spare key the kids know about', impact: 'good',
+      { id: 'gentle', label: 'Use the spare key Pip knows about', impact: 'good',
         karma: { purity: 5 },
         note: 'A kind welfare entry — the door stays whole.' },
       { id: 'break', label: 'Break the door down', impact: 'dark',
@@ -118,57 +118,59 @@ export const GREENHOLLOW_SLICE = [
     dialogue: { start: 'worry', nodes: {
       worry: { speaker: 'Tam', text:
         "She always answers. ALWAYS. Maren's not opened her door in two days and her chimney's been " +
-        "stone cold since Tuesday. *Nettle's bottom lip is going* ...Will you look? Please?",
-        options: [ { label: "Course I will. Stay close, you lot.", to: 'greet_react' } ] },
-      // reactive: the kids (Maren's household = the GH1 family) remember the hearth choice
+        "stone cold since Tuesday. Wren's little one is sat on Gran's step and won't budge. ...Will you look? Please?",
+        options: [ { label: "Course I will.", to: 'greet_react' } ] },
+      // reactive: Pip (Maren's household = the GH1 family, waiting on Gran's step) remembers the hearth choice.
+      // Pip HOSTS these: the conversation pauses at Tam until you reach Maren's door.
       greet_react: { route: [
         { when: (c) => c.karma.hasDeed('hearth_shared'), to: 'greet_warm' },
         { when: (c) => c.karma.hasDeed('hearth_hoarded'), to: 'greet_cool' },
         { to: 'door' } ] },
-      greet_warm: { speaker: 'Nettle', text:
+      greet_warm: { speaker: 'Pip', text:
         "*sniffling* You're the one who gave us the coal on the green! Gran said you'd come. She SAID.",
         options: [ { label: '(Go to Maren\'s door.)', to: 'door' } ] },
-      greet_cool: { speaker: 'Nettle', text:
+      greet_cool: { speaker: 'Pip', text:
         "*won't quite look at you* ...Mum said you walked past us in the cold once. But there's no one " +
         "else. Will you still help Gran?",
         options: [ { label: '(Go to Maren\'s door.)', to: 'door' } ] },
       door: { speaker: '', text:
         "Maren's door is shut fast, the curtains drawn. You knock — once, twice. Nothing but the wind. " +
-        "The kids huddle behind you, breath held.",
+        "Pip huddles behind you, breath held.",
         options: [
-          { label: "(The kids know where she hides the spare key — fetch it.)", choice: { quest: 'GH2', id: 'gentle' }, to: 'inside' },
-          { label: '(Put your shoulder to it — BREAK it down.)', choice: { quest: 'GH2', id: 'break' }, to: 'inside_break' },
+          { label: "(Pip knows where Gran hides the spare key — fetch it.)", choice: { quest: 'GH2', id: 'gentle' }, set: 'qdoor:gh_home2:key', to: 'inside' },
+          { label: '(Put your shoulder to it — BREAK it down.)', choice: { quest: 'GH2', id: 'break' }, set: 'qdoor:gh_home2:break', to: 'inside_break' },
         ] },
       inside_break: { speaker: '', text:
-        "The frame splinters and the door bangs open. The kids flinch hard at the crack of it. (Someone " +
+        "The frame splinters and the door bangs open. Pip flinches hard at the crack of it. (Someone " +
         "will have to mend that — and the village will hear how it got broke.)",
-        options: [ { label: '(Step inside.)', to: 'inside' } ] },
+        options: [ { label: '(Step inside.)', to: 'inside' } ] },   // Maren is abed INSIDE: this pauses, the door breaks, you walk in
       inside: { speaker: 'Maren', text:
         "*a thin, fevered voice from the cot* ...Who's there? ...Is that the little ones? I couldn't get " +
         "to the door, lamb, I'm so sorry, I couldn't get up... *she's burning up*",
         options: [
-          { label: '(Kneel and steady the frightened kids first.)', choice: { quest: 'GH2', id: 'comfort' }, to: 'edda' },
+          { label: '(Kneel and steady the frightened little one first.)', choice: { quest: 'GH2', id: 'comfort' }, to: 'edda' },
           { label: '(Straight to it — what does she need?)', to: 'edda' },
         ] },
-      edda: { speaker: 'Old Edda', text:
+      edda: { speaker: 'Old Edda', here: true, text:   // she hurries over from her herb patch
         "*the herb-wife's already shouldering in* Fever's got deep in her. Fenwort — only thing for it. " +
         "Grows at the marsh's EDGE, mind, just the fringe; you don't go IN that bog. Quick now, while " +
         "she's still got fight in her.",
         options: [ { label: '(Go to the marsh fringe for fenwort.)', to: 'fetch' } ] },
-      fetch: { speaker: '', text:
-        "The west path runs down to where the green grass goes grey and the ground turns to suck and " +
-        "reed — the Ashen Marsh, looming and quiet beyond. You don't go in. At the very fringe, a clump " +
-        "of pale fenwort. You pick a good handful and run it back.",
-        options: [ { label: '(Bring it to Edda.)', to: 'brew' } ] },
-      brew: { speaker: 'Old Edda', text:
+      // a real errand: the fenwort grows just past the west trailhead, where the marsh comes into view (a SITE:
+      // the conversation pauses until you walk there and pick it; then Edda, back at Maren's, picks it up)
+      fetch: { speaker: '', site: { tx: -4, ty: 18, prompt: 'Pick fenwort', prop: 'site_fenwort', draw: 'fenwort', scale: 1.4 }, step: 'remedy', text:
+        "Past the trailhead the west path dips into the wood and the air turns damp, smelling of the bog " +
+        "further on. Where the ground goes soft at the path's edge: pale fenwort. You pick a good handful.",
+        options: [ { label: '(Run it back to Edda.)', to: 'brew' } ] },
+      brew: { speaker: 'Old Edda', step: 'remedy', text:
         "Good. Good — and you kept your boots out of the bog, sensible. *she crushes the fenwort into a " +
         "steaming cup* Here. Get this into her, sip by sip. ...There's a girl, Maren. There's a girl.",
         options: [ { label: '(Give Maren the draught.)', to: 'cure' } ] },
-      cure: { speaker: 'Maren', text:
+      cure: { speaker: 'Maren', step: 'cure', text:
         "*colour creeping back, breath easing* ...Oh. Oh, that's better. That's much better. *her eyes " +
         "find you* ...Was that you at my door, love? The little ones said you'd come. ...Bless you. " +
         "However you got in — bless you.",
-        options: [ { label: '(Leave her to rest. The kids can breathe again.)', choice: { quest: 'GH2', id: 'healed' }, end: true } ] },
+        options: [ { label: '(Leave her to rest. Pip can breathe again.)', choice: { quest: 'GH2', id: 'healed' }, end: true } ] },
     } },
   },
 

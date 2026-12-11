@@ -166,6 +166,8 @@ the two flagged inside it (combat dodge-roll visual; Spire boss art).
 Lighthouse · the 5 boss sprites (esp. the **Warden** for the finale) · dodge-roll · carry-pose style-match ·
 fat body · child art · music beds. (Music + carry-pose are mostly free-fetch/integration = MAY; the rest are
 true commission/hand-edit calls.) See Phase 4 for each gap's current no-fake stopgap.
+**DECIDED (Van, 2026-12-12): no commissions for now.** Every gap above is built from our own library (edited /
+composited by script) or drawn in code; a gap that genuinely can't be made that way stays at its stopgap and is flagged.
 
 ---
 

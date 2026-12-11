@@ -9,7 +9,7 @@ export const PLACE_NAMES = {
   gh_store: 'General Store',
   gh_forge: 'The Forge',
   gh_home1: 'A Cottage',
-  gh_home2: 'A Cottage',
+  gh_home2: "Maren's Cottage",
   house_generic: 'The Manor',
   house_v2: 'A Cottage', house_v3: 'A Cottage', house_v4: 'A Cottage', house_v5: 'A Cottage',
   gh_orchard_den: 'The Orchard Den',

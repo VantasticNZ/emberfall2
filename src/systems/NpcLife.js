@@ -236,6 +236,7 @@ export class NpcLife {
   // own next interval, so identical chores can never alias into a unison glance/pivot, and the pace stays CALM.
   _activity(m, now) {
     const npc = m.npc; Movement.stop(npc);
+    if (npc.getData && npc.getData('abed')) { npc.facing = 'down'; npc.setState('idle'); return; }   // lying ill in bed: no glancing about
     const M = NPC_LIFE;
     switch (m.act) {
       case 'hammer': case 'chop': case 'till': case 'tend': case 'sweep':

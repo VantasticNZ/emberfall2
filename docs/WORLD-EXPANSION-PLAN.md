@@ -117,7 +117,8 @@ Each is reversible; Van can overrule any of them and the plan adjusts.
    wilds; real villainy (bandit alliance, betrayal) only as an adult, as its own content line that feeds the
    existing dark-ending deeds (e.g. `T-lean`). No new karma axes.
 6. **Landmark art: free LPC/CC0 plus pieces drawn in code**, composed from the library. A paid commission is a
-   spending decision and stays Van's — say the word and it becomes the one paid art line.
+   spending decision. **Van, 2026-12-12: no paid art for now** — use the assets we have, edited, or create new
+   ones ourselves (scripted edits of the licence-clean library + pieces drawn in code).
 
 ## 7. Recommended first step
 **W0 + W1 together, scoped to the north and west of Greenhollow.** It removes the streaming freeze (a bug today),

@@ -103,6 +103,7 @@ export class OverworldScene extends Phaser.Scene {
   constructor() { super('Overworld'); }
 
   create() {
+    this._kicks = {};   // a scene restart kills pending timers; never leave an auto-start retry latched
     DepthSort.reset(); Interaction.reset();
     AssetLoader.build(this);   // register the per-facing walk/idle anims (same path RegionScene uses) —
                                // WITHOUT this, Characters can't turn (stuck on spritesheet frame 0 = facing up)
@@ -481,7 +482,7 @@ export class OverworldScene extends Phaser.Scene {
           // THE MIX + BROKEN persistence: open/none → dark threshold only (always-open); closed/locked → a
           // door sprite (the building's `doorArt`); a door BROKEN earlier (saved) stays broken on re-entry.
           const [bcx, bcy] = cidOf(doorWX, doorWY);
-          const effState = this.save.getChunkFlag(bcx, bcy, 'door_broken_' + bdoor.to) ? 'broken' : bdoor.state;
+          const effState = this.save.getChunkFlag(bcx, bcy, 'door_broken_' + bdoor.to) ? 'broken' : this.save.getChunkFlag(bcx, bcy, 'door_open_' + bdoor.to) ? 'open' : bdoor.state;   // door_open_: unlocked by a quest (GH2's spare key)
           const vis = this._buildDoorVisual(doorWX, doorWY, dw.w * sc, dw.h * sc, effState, feetY + 1, d.doorArt);
           // LANDING (Van 2026-12-11 "buildings quite far from doors"): you come out with your FEET just past the walk-in
           // zone (so it can't re-fire) — right at the door, not 1.5 tiles out on the street.
@@ -552,11 +553,13 @@ export class OverworldScene extends Phaser.Scene {
     this._buildResumeSites(R);   // places a paused quest conversation resumes at (node.site)
     if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);
     if (R.key === 'Greenhollow' && !this.isChild) this._scorchMark(R);   // M7: "a black scorch where the Hearthflame stood"
+    if (R.key === 'Greenhollow' && !this.isChild && this.quests.status('M7') === 'available') this._kickQuest('M7', 1600, false);   // reloaded before the return played
     if (R.key === 'Greenhollow' && this.isChild) {   // re-dress the festival / the burning after any region rebuild
       if (this._burning) { this._clearBurnFx(); }
       this._festival = null;
       const s5 = this.quests.status('M5'), s6 = this.quests.status('M6');
       if (s6 === 'active') this._burnFx(); else if (s5 === 'active' || (s5 === 'complete' && s6 !== 'complete')) this._festivalFx();
+      if (s5 === 'complete' && s6 === 'available') this._kickM6(1600);   // reloaded between the festival and the fire
     }   // M4/M5 start triggers (the playable childhood spine)
   }
 
@@ -669,9 +672,22 @@ export class OverworldScene extends Phaser.Scene {
   // (M6, the catastrophe — no "go-to" trigger; it comes to you). M6 then records time_skip → _doTimeSkip → adult.
   _onChildQuestComplete(qid) {
     if (!this.isChild) return;
-    if (qid === 'M5' && this.quests.status('M6') === 'available') {
-      this.time.delayedCall(1100, () => { if (this.isChild && this.quests.status('M6') === 'available' && !this._dlg) this._startQuestDialogue('M6'); });
-    }
+    if (qid === 'M5') this._kickM6();
+  }
+  // the burning comes to you — and it must ALWAYS come: retry while a dialogue/menu is open (a one-shot check that
+  // found a box open, or a save reloaded between M5 and M6, left the childhood stuck with no trigger)
+  _kickM6(delay = 1100) { this._kickQuest('M6', delay, true); }
+  // AUTO-START a story beat that COMES TO YOU (M6 the burning, M7 the return). Retries while anything is on screen
+  // (dialogue, topics, an interior, the time-skip card) — a one-shot check that found a box open left the story
+  // stuck with no trigger (BUILD-RULES I12). child: true = childhood-only, false = adult-only.
+  _kickQuest(qid, delay, child) {
+    this._kicks = this._kicks || {}; if (this._kicks[qid]) return; this._kicks[qid] = true;
+    const tryIt = () => {
+      if (this.isChild !== child || this.quests.status(qid) !== 'available') { this._kicks[qid] = false; return; }
+      if (this._dlg || this._topicsOpen || this._inInterior || this._timeSkipping) { this.time.delayedCall(700, tryIt); return; }
+      this._kicks[qid] = false; this._startQuestDialogue(qid);
+    };
+    this.time.delayedCall(delay, tryIt);
   }
 
   // ---- M2 "Chores + Mischief" — the PHYSICAL go-and-do (no narrated advance) ------------------------------
@@ -963,7 +979,7 @@ export class OverworldScene extends Phaser.Scene {
           seq.destroy(); this._timeSkipping = false; this._banner('You return to Greenhollow, grown. The town is not as you left it.', 3200);
           // M7 "Ten Winters Gone" — the adult-return beat auto-starts here (no giver to find at the gate; Sela is
           // placed in town for the charge). Plays arrive → reactive welcome → forge → Sela's charge → unlocks GH1+.
-          this.time.delayedCall(1400, () => { if (!this.isChild && !this._dlg && this.quests.status('M7') === 'available') this._startQuestDialogue('M7'); });
+          this._kickQuest('M7', 1400, false);
         } });
       },
     });
@@ -1199,13 +1215,21 @@ export class OverworldScene extends Phaser.Scene {
     // are gone after the fire/time-skip; adultOnly NPCs (the slice cast who arrive/grow up) aren't there yet.
     if (this.isChild && n.adultOnly) return; if (!this.isChild && n.childOnly) return;
     if (n.hideAfter && this.quests.status(n.hideAfter) === 'complete') return;   // scene NPCs that belong to one quest
+    // moveAfter: once a quest is settled the NPC lives somewhere else (GH1's family goes home to Maren's)
+    if (n.moveAfter && this.quests.status(n.moveAfter.quest) === 'complete' && n.tx != null) n = { ...n, x: n.x + (n.moveAfter.tx - n.tx) * TILE, y: n.y + (n.moveAfter.ty - n.ty) * TILE, facing: n.moveAfter.facing || n.facing };
     const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed ?? 70 });   // ?? not ||: speed 0 means a FIXTURE (keeper, Bazy) — || turned it into 70 and they walked in place
     npc.name = n.name || '';   // tag the built sprite with its NPC name (age-variant proof + debugging)
     this.add.existing(npc); npc.body.setImmovable(false);
     // SOLID to the player + each other (item 1). pushable=false → a bump blocks, never shoves them away.
     // ghost:true exempts (schema for special cases — e.g. a vision/cutscene actor that must pass through).
     if (!n.ghost) { npc.body.pushable = false; this.npcSolids.add(npc); }
-    if (n.scale) npc.setScale(n.scale);                 // kids = a smaller villager (proper child skin = a deferred ULPC fetch)
+    if (n.scale) npc.setScale(n.scale);
+    if (n.abed) {   // ABED (GH2's Maren): head on the pillow of the (head-up) bed she's placed on, a blanket to her chin
+      npc.setData('abed', true);
+      const bl = this.add.rectangle(0, 16, 32, 36, 0x8e3b2e).setStrokeStyle(1, 0x5a2219);   // container-local: layers with her
+      const fold = this.add.rectangle(0, -1, 32, 4, 0xe6dccb).setStrokeStyle(1, 0xb9ab95);   // the turned-down sheet
+      npc.add([bl, fold]);
+    }                 // kids = a smaller villager (proper child skin = a deferred ULPC fetch)
     npc.setData('protected', !!n.protected);            // PROTECTED NPCs (kids) are never harmable/targetable — hard rule (gate-asserted)
     npc.setData('role', n.role || '');                  // 'guard' = confronts a player owing a fine
     // POSTED — an interaction-ANCHOR NPC (shopkeeper / quest-giver / topic-or-social NPC) must STAY at its
@@ -1214,6 +1238,7 @@ export class OverworldScene extends Phaser.Scene {
     npc.setData('posted', !!(n.shop || n.quest || n.topics || n.social));
     npc.setData('shop', !!n.shop);                       // shopkeepers keep the counter (never stroll)
     DepthSort.track(npc, npc.body.offset.y + npc.body.height);   // sort NPCs by their feet line too (same as the hero)
+    if (n.abed) npc._sortBase += 48;   // ABED: she lies ON the bed, so she sorts by the bed's foot, not her own feet
     this._scaleHead(npc);                                         // BIG-HEAD modifier (item 1) — streamed NPCs scale too
     this.npcLife.add(npc, n.schedule, n.tempo);
     this._regionObjs.push(npc);
@@ -2317,6 +2342,8 @@ export class OverworldScene extends Phaser.Scene {
     if (cmd.startsWith('door:')) this._doorAction(cmd.slice(5));
     else if (cmd.startsWith('fine:')) this._fineAction(cmd.slice(5));
     else if (cmd.startsWith('sfx:')) this._sfx('sfx_' + cmd.slice(4), 0.55);   // WS3: a dialogue option fires a sound (e.g. a knock)
+    // QUEST DOOR: a quest choice acts on a REAL building door ('qdoor:<to>:key|break') — run when the box closes/pauses
+    else if (cmd.startsWith('qdoor:')) { const [, to, mode] = cmd.split(':'); this._questDoor = { to, mode }; }
     // QUEST go-and-do (item 7a): a worldDriven quest advances its tracked step / completes from a dialogue
     // option — so a multi-stop errand (accept here, do the thing there) works on the existing engine.
     else if (cmd.startsWith('advance:')) { const q = cmd.slice(8); if (this.quests.status(q) === 'active') { this.quests.advance(q); this._refreshTracker && this._refreshTracker(); } }
@@ -2335,11 +2362,17 @@ export class OverworldScene extends Phaser.Scene {
   // offers KNOCK / TRY-THE-HANDLE; a LOCKED one then offers BREAK-IT-DOWN. Try-uninvited = a small morality
   // hit; force = a bigger hit + an alarm. Built on the Dialogue option system (deeds + the onSet action).
   _openDoorChoice(d) {
+    // someone waiting AT this door with a paused quest conversation speaks first (GH2: Pip on Gran's step)
+    for (const qid of Object.keys(this.quests.resume || {})) {
+      const h = this._resumeHost(qid);
+      if (h && Number.isFinite(h.x) && Math.hypot(h.x - d.dcx, h.y - d.dcy) < TILE * 3 && this._resumeFor(h.name)) return;
+    }
     this._pendingDoor = d;
     this._lastTile = { tx: d.tx, ty: d.ty };   // STEP-AWAY fix: mark the doorway tile as "current" so closing the menu (step-away) on it does NOT re-open — you must step off + back on
     const who = d.owner ? `${d.owner}'s ` : 'The ';
     const occupied = this._isOccupied(d.to); d._occupied = occupied;   // someone home? → knock gets a reply; entering uninvited is a worse deed
-    const knockText = occupied ? 'You knock. A voice from inside — "A moment!" — footsteps approach.' : 'You knock. Nobody answered.';
+    const abed = occupied && (REGIONS.find((r) => r.key === d.to)?.npcs || []).every((n) => n.abed);   // too ill to come to the door
+    const knockText = abed ? 'You knock. No one comes. ...From somewhere inside, a faint cough.' : occupied ? 'You knock. A voice from inside — "A moment!" — footsteps approach.' : 'You knock. Nobody answered.';
     const enter = (mode) => `door:${mode}`;     // onSet command → _doorAction (uses this._pendingDoor)
     const hasKey = !!(d.key && this.inv && this.inv.has(d.key));
     let nodes;
@@ -2700,12 +2733,23 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (!far) return false;
     this.quests.setResume(qid, nextId);
-    if (!this.quests.isLastStep(qid)) this.quests.advance(qid);
+    const ids = (this.quests.defs[qid].steps || []).map((st) => st.id), want = next.step ? ids.indexOf(next.step) : -1;
+    if (want >= 0) { while (this.quests.step[qid] < want && !this.quests.isLastStep(qid)) this.quests.advance(qid); }   // node names the step it belongs to
+    else if (!this.quests.isLastStep(qid)) this.quests.advance(qid);
     this._pauseDialogue(); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame();
     return true;
   }
   _summonName(name) {
-    if (!name) return; const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === name && c.active); if (!spr) return;
+    if (!name) return; const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === name && c.active);
+    if (!spr) {   // not in this area (e.g. you're indoors): they step in beside you for the scene, gone when the area changes
+      const face = this._faces && this._faces[name]; if (!face || (this._guests || []).some((g) => g.name === name && g.active)) return;
+      const free = (x, y) => this.physics.overlapRect(x - 10, y - 4, 20, 24, false, true).length === 0;   // nothing static (walls, beds, tables) under their body
+      const spot = [[-1.1, 0.2, 'right'], [1.1, 0.2, 'left'], [0, 1.2, 'up'], [0.9, 1, 'left'], [-0.9, 1, 'right'], [0, -1.1, 'down']]
+        .map(([dx, dy, f]) => ({ x: this.player.x + dx * TILE, y: this.player.y + dy * TILE, f })).find((p) => free(p.x, p.y)) || { x: this.player.x, y: this.player.y + TILE, f: 'up' };
+      const g = new Character(this, spot.x, spot.y, { parts: face.parts, facing: spot.f, speed: 0 });
+      g.name = name; this.add.existing(g); DepthSort.track(g, g.body.offset.y + g.body.height); g.setState('idle');
+      this._regionObjs.push(g); (this._guests = this._guests || []).push(g); return;
+    }
     if (Math.hypot(spr.x - this.player.x, spr.y - this.player.y) < TILE * 3) return;
     spr.body.reset(this.player.x + TILE * 1.2, this.player.y + 4); spr.facing = 'left';
   }
@@ -2713,9 +2757,28 @@ export class OverworldScene extends Phaser.Scene {
   _resumeHost(qid) {
     const node = this.quests.resumeAt(qid); if (!node) return null;
     const nd = this.quests.defs[qid]?.dialogue?.nodes?.[node]; if (!nd) return null;
-    if (nd.site) { const o = this._siteXY(qid, nd.site); return o && { ...o, name: nd.site.prompt || 'the spot' }; }
+    if (nd.site) { const o = this._siteXY(qid, nd.site); return o && { ...o, name: nd.site.prompt || 'the spot', site: true }; }
     const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === nd.speaker && c.active);
     return spr ? { x: spr.x, y: spr.y, name: nd.speaker } : { x: NaN, y: NaN, name: nd.speaker };
+  }
+  // FENWORT (GH2): a pale marsh herb, drawn in code — grey-green stems with white florets (no library match)
+  _fenwortTex() {
+    if (this.textures.exists('site_fenwort')) return;
+    const g = this.make.graphics({ x: 0, y: 0, add: false });
+    const stems = [[5, 22, 3, 9], [9, 22, 8, 5], [13, 22, 14, 7], [17, 22, 20, 10], [11, 22, 11, 3]];
+    for (const [x0, y0, x1, y1] of stems) { g.lineStyle(2, 0x4f6b47, 1).lineBetween(x0, y0, x1, y1); g.lineStyle(1, 0x7d9a6e, 1).lineBetween(x0 + 1, y0, x1 + 1, y1); }
+    for (const [x, y] of [[4, 15], [15, 13], [7, 19], [18, 17]]) g.fillStyle(0x6f8c5f, 1).fillEllipse(x, y, 6, 3);   // leaves
+    for (const [, , x1, y1] of stems) { g.fillStyle(0xd9e0cf, 1).fillCircle(x1, y1, 2.2); g.fillStyle(0xf4f6ee, 1).fillCircle(x1 - 0.6, y1 - 0.6, 1); }   // pale florets
+    g.fillStyle(0x000000, 0.22).fillEllipse(12, 23, 18, 3);
+    g.generateTexture('site_fenwort', 24, 25); g.destroy();
+  }
+  _applyMoveAfter(qid) {
+    const R = this.region; if (!R || !R.npcs) return;
+    for (const n of R.npcs) {
+      if (!n.moveAfter || n.moveAfter.quest !== qid || n.tx == null) continue;
+      const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === n.name && c.active); if (!spr) continue;
+      spr.body.reset(n.x + (n.moveAfter.tx - n.tx) * TILE, n.y + (n.moveAfter.ty - n.ty) * TILE); if (n.moveAfter.facing) spr.facing = n.moveAfter.facing;
+    }
   }
   _isPlacedName(name) { return REGIONS.some((R) => (R.npcs || []).some((n) => n.name === name)); }
   _siteXY(qid, site) {
@@ -2726,6 +2789,19 @@ export class OverworldScene extends Phaser.Scene {
   _pauseDialogue() {
     this.dlgBox.setVisible(false); this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this._dlg = null; this._activeQuest = null;
     this._buildPortrait(null);
+    this._runQuestDoor();
+  }
+  // a quest opened (spare key) or broke a real door: persist it, show it, and walk the player through it. No fine /
+  // second deed here: the QUEST choice already carries the karma (forced_entry for the break), unlike a burglary.
+  _runQuestDoor() {
+    const q = this._questDoor; this._questDoor = null; if (!q) return;
+    const d = (this._buildingDoors || []).find((b) => b.to === q.to); if (!d) return;
+    const [bcx, bcy] = cidOf(d.doorWX, d.doorWY);
+    if (q.mode === 'break') { this.save.setChunkFlag(bcx, bcy, 'door_broken_' + d.to, 1); this._registerBrokenDoor(d); this._sfx('sfx_charge_impact', 0.6); this.cameras.main.shake(140, 0.006); }
+    else { this.save.setChunkFlag(bcx, bcy, 'door_open_' + d.to, 1); this._banner('The spare key turns; the door swings open.', 1400); }
+    this._openDoorVisual(d);
+    const ret = { x: d.dcx, y: d.landY != null ? d.landY : d.dcy };
+    this.time.delayedCall(DOOR.CHOICE_ENTER_REVEAL_MS, () => this._enterArea(d.to, ret));
   }
   // an NPC who hosts a PAUSED conversation picks it up (any active quest whose resume node they speak)
   _resumeFor(name) {
@@ -2737,13 +2813,17 @@ export class OverworldScene extends Phaser.Scene {
   }
   // every quest node with a `site` gets an interactable there, live only while that node is the resume point
   _buildResumeSites(R) {
+    const b = R.bounds; if (!b) return;
     for (const def of Object.values(this.quests.defs || {})) {
-      if (def.region !== R.key) continue;
       for (const [node, nd] of Object.entries(def.dialogue?.nodes || {})) {
         if (!nd.site) continue;
         const o = this._siteXY(def.id, nd.site); if (!o) continue;
+        // a site is BUILT by whichever area it physically lies in (GH2's fenwort sits in the west belt, just
+        // outside the village), so it exists however the player arrives (coords stay relative to the quest's home)
+        if (o.x < b.x || o.x >= b.x + b.w || o.y < b.y || o.y >= b.y + b.h) continue;
         Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look', when: () => this.quests.resumeAt(def.id) === node,
           onInteract: () => { if (this._dlg) return; this.quests.clearResume(def.id); this._startQuestDialogue(def.id, node); } });
+        if (nd.site.draw === 'fenwort') this._fenwortTex();
         if (nd.site.prop && this.textures.exists(nd.site.prop)) {
           const img = this.add.image(o.x, o.y, nd.site.prop).setScale(nd.site.scale || 1); DepthSort.trackProp(img, { offX: 0, offY: 8, w: 24, h: 8 }); this._regionObjs.push(img);
         }
@@ -2755,6 +2835,7 @@ export class OverworldScene extends Phaser.Scene {
     this._buildPortrait(null); this._sfx('sfx_select', 0.4);
   }
   _closeDialogue() {
+    if (this._questDoor) this.time.delayedCall(0, () => this._runQuestDoor());
     const qid = this._activeQuest;
     let completed = null;
     if (qid && this.quests.status(qid) === 'active') {   // dialogue-driven quests complete on dialogue close (unless multi-step world-driven)
@@ -2764,6 +2845,7 @@ export class OverworldScene extends Phaser.Scene {
     this.dlgBox.setVisible(false); this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this._dlg = null; this._activeQuest = null;
     this._buildPortrait(null);   // clear the speaker face
     if (completed) this._onChildQuestComplete(completed);   // childhood spine: chain the festival → the burning
+    if (completed) this._applyMoveAfter(completed);         // NPCs whose home changes when this quest settles go there now
   }
   // Grant a completed quest's DATA reward (Gate F) — gold / item(s) / weapon / skill — and banner it.
   // Property/flag unlocks ride on a recorded DEED (the shop reads it), so they're not handled here.
@@ -3306,7 +3388,7 @@ export class OverworldScene extends Phaser.Scene {
       const step = id ? (def?.steps || [])[this.quests.step?.[id]] : { desc: next.hint };
       this._trkHdr.setText(id ? (def?.title || id) : next.title);
       const host = id ? this._resumeHost(id) : null;   // a paused conversation names who picks it up
-      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (host ? `\n> Talk to ${host.name}.` : '') : '');
+      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (host ? (host.site ? `\n> ${host.name}.` : `\n> Talk to ${host.name}.`) : '') : '');
       const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
       if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
     }

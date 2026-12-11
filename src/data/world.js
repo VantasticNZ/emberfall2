@@ -172,7 +172,7 @@ export const WORLD = {
 
     // ---- the HOMES district (SE), cottages fronting the curved lane, BACKING onto fenced yards ----
     { key: 'prop_house_b', tx: 34, ty: 24, solid: true, door: { to: 'mara_cottage', state: 'open', owner: 'Mara' } },   // THE FAMILY COTTAGE (childhood home) — the child wakes inside; the door is the cottage exterior (L3)
-    { key: 'prop_house_b', tx: 41, ty: 28, solid: true, tint: 0xb8c8e0, door: { to: 'gh_home2', state: 'locked', owner: 'the cottager' } },   // cottage — LOCKED (knock / break-down = bigger hit + alarm)
+    { key: 'prop_house_b', tx: 41, ty: 28, solid: true, tint: 0xb8c8e0, door: { to: 'gh_home2', state: 'locked', owner: 'Maren' } },   // cottage — LOCKED (knock / break-down = bigger hit + alarm)
     { key: 'prop_house_b', tx: 46, ty: 23, solid: true, tint: 0xc8b890 },       // cottage (tan)
     ...fenceRun(28, 23, 3), ...fenceRun(49, 22, 3),                              // back-yard fences — relocated CLEAR of the cottage doors (were straddling gh_home1 + house_v5 entrances → part-walkthrough)
 
@@ -313,25 +313,15 @@ export const WORLD = {
     // MAREN — an ailing elder (GH2 "Nobody Answered"); the kids' gran. Static near her door, frail. After
     // GH2 she's on the mend (a warmer line). Reuses the elder-woman skin; her grandkids are the GH2 givers.
     // GH1's FAMILY on the green (the fork happens WITH them, not in narration): Wren hosts the fork node; Pip is
-    // her small one (protected). Gone once GH1 is settled.
-    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, hideAfter: 'GH1', speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
+    // her small one (protected). They are Maren's household: once GH1 is settled they go home to her door (GH2).
+    // OLD EDDA, the herb-wife (GH2's healer; Mara's 'mind Old Edda' in the childhood) — by her herb patch.
+    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'],
+      greeting: ["*sorting bundles of dried herbs* Feverfew, yarrow, fenwort when I can get it. Mind the marsh, if you go west.", "Don't stand in my light, there's a good soul."] },
+    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
       greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."] },
-    { tx: 12.5, ty: 20.7, facing: 'right', name: 'Pip', adultOnly: true, hideAfter: 'GH1', speed: 0, scale: 0.95, kid: true, protected: true, expression: 'sad', parts: ['child_body_green', 'child_head', 'child_hair_blond'],
+    { tx: 12.5, ty: 20.7, facing: 'right', name: 'Pip', adultOnly: true, moveAfter: { quest: 'GH1', tx: 43.4, ty: 31.7, facing: 'left' }, speed: 0, scale: 0.95, kid: true, protected: true, expression: 'sad', parts: ['child_body_green', 'child_head', 'child_hair_blond'],
       greeting: ["*teeth chattering* ...M-mum says the fire'll come back."] },
-    { tx: 36, ty: 14, facing: 'down', name: 'Maren', adultOnly: true, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],   // item 6: distinct from Mara (was MARA's skin)
-      schedule: sched([['dawn', 36, 14, 'sleep'], ['day', 36, 14, 'sleep'], ['dusk', 36, 14, 'sleep'], ['night', 36, 14, 'sleep']]),   // bedridden/frail — static (not a wandering villager)
-      // DEAD-END FIX (cohesion #5): comforted_child (M5/GH2 — knelt and steadied the frightened kids) had no read.
-      greetByDeed: [
-        { deed: 'comforted_child', lines: ["My grandkids still talk of you — how you knelt right down to their height and steadied them when they were so frightened. A small thing. ...Children never forget who got DOWN to them. Nor do their grans."] },
-      ],
-      greetByKarma: {
-        good: ["The kids tell everyone how you came when no one answered. ...Bless you, love. I'll not forget it."],
-        neutral: ["*a thin, tired smile* I'm on the mend, thanks to that fenwort. The young ones were so frightened."],
-        bad: ["...You're the one who put my door through, they say. A sick old woman's door. Mind how you go."] },
-      // PURITY: a frail elder reads the aura you carry, kind-handed or cold, apart from any one good or ill deed.
-      greetByPurity: {
-        pure: ["*she takes your hand in both of hers* There's a CLEAN light on you, child. I can feel it from the cot. Whatever you've done, you carry grace. Sit a moment with an old woman."],
-        corrupt: ["*she draws the blanket up, will not take your hand* ...There's a cold come in with you. I don't know what you've let into your heart, but I feel it across the room. ...Don't stay long."] } },
+    // MAREN lives in her cottage (gh_home2, worldmap.js) — bedridden in GH2, so she is placed INSIDE, not on the street.
     // BRACKEN — the orchard-keeper (GH3 "Teeth in the Orchard"). Weathered, proud of his trees.
     { tx: 40, ty: 28, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: PHIL, quest: 'GH3',
       greeting: ['Forty years I\'ve kept this orchard. Never seen the like of what\'s in the back rows now.'],

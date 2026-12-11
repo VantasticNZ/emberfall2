@@ -5,6 +5,7 @@
 // =============================================================================
 import assert from 'node:assert/strict';
 import { WORLD } from '../world.js';
+import { GH_HOME2 } from '../worldmap.js';   // Maren lives in her cottage (GH2)
 import { QUESTS } from './index.js';
 import { Dialogue } from '../../systems/Dialogue.js';
 import { KarmaEngine } from '../../systems/Karma.js';
@@ -13,7 +14,7 @@ import { memoryStorage } from '../../systems/storage.js';
 
 let n = 0; const pass = (m) => { n++; console.log('  ✓ ' + m); };
 console.log('Cohesion WIRE fixes — data self-test\n');
-const npc = (name) => WORLD.npcs.find((x) => x.name === name);
+const npc = (name) => WORLD.npcs.find((x) => x.name === name) || (GH_HOME2.npcs || []).find((x) => x.name === name);
 const hasDeedLine = (g, deed) => !!(g && g.greetByDeed && g.greetByDeed.some((e) => e.deed === deed));
 
 // ---- item 4: PURITY drives everyday NPC greetings (greetByPurity, pure≠corrupt) ----
