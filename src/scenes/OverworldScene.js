@@ -239,7 +239,9 @@ export class OverworldScene extends Phaser.Scene {
       // the square for a beat and was then cut into the cottage. Hold the world camera on black from the first frame;
       // the cottage entry's own fade-in is the first thing shown (the HUD camera is separate and unaffected).
       this.cameras.main.fadeEffect.start(true, 1, 0, 0, 0, true);
+      this._bootPending = true;   // ...and no walking in the black: a key held at load used to walk you out of range and skip waking in the cottage
       this.time.delayedCall(120, () => {
+      this._bootPending = false;
       // only if nothing has moved the player since boot (a late timer must never yank you back into the cottage from
       // wherever you have gone — the runtime harness caught it firing at the Spire)
       if (this._inInterior || Math.hypot(this.player.x - bx, this.player.y - by) > TILE * 2) { this.cameras.main.fadeIn(240, 0, 0, 0); return; }
@@ -3618,7 +3620,7 @@ export class OverworldScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
-    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 
