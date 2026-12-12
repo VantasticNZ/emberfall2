@@ -62,6 +62,10 @@ async function toGH(page) {
   // RACE (2026-12-12): a fresh game steps INTO Mara's cottage ~120ms after the scene starts. Checking _inInterior before
   // that skipped the exit, the cottage entry then landed, and the next door test 'entered' the cottage instead. Wait
   // for the boot entry to settle first (bounded: a loaded save may legitimately start outdoors).
+  // 2026-12-13: under the long suite's load the boot entry can land AFTER a fixed 5s wait — the door test then read the
+  // late cottage entry as its own door entry. Wait on the scene's own flag (_bootPending clears when the boot entry has
+  // run, either way), then for the transition to settle.
+  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._bootPending && !s._areaT; }, null, { timeout: 30000, polling: 50 }).catch(() => {});
   await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   await evalGame(page, () => { const sc = window.__EMBER.scene.getScene('Overworld'); sc._exitBlock = null; sc._areaT = false; if (sc._inInterior) sc._enterArea('back'); });
   await waitOut(page);
