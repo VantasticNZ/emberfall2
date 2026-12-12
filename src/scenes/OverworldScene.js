@@ -49,7 +49,8 @@ import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
 import { TERRAIN } from '../data/terrainTiles.js';
-import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS } from '../data/quests/index.js';
+import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS, SPIRE as SPIRE_QUESTS, epilogueCards } from '../data/quests/index.js';
+import { ENDING_SCENES } from '../data/quests/spire.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
 import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../data/buildingDeeds.js';
@@ -233,7 +234,10 @@ export class OverworldScene extends Phaser.Scene {
       this._questsOnEnter();           // loaded inside a quest's place: (re)start it if it has nothing to resume
     }
     // CHILDHOOD OPENING (sys 2) — a fresh CHILD game WAKES inside Mara's cottage; the door steps out to GH.
-    if (this._bootChild) this.time.delayedCall(120, () => {
+    if (this._bootChild) { const bx = this.player.x, by = this.player.y; this.time.delayedCall(120, () => {
+      // only if nothing has moved the player since boot (a late timer must never yank you back into the cottage from
+      // wherever you have gone — the runtime harness caught it firing at the Spire)
+      if (this._inInterior || Math.hypot(this.player.x - bx, this.player.y - by) > TILE * 2) return;
       // L3 — enter the cottage FROM its building door tile, so stepping back OUT lands at the cottage exterior
       // (not the boot spawn). The door system carved the threshold; stand the return there.
       const d = (this._buildingDoors || []).find((x) => x.to === 'mara_cottage');
@@ -242,7 +246,7 @@ export class OverworldScene extends Phaser.Scene {
       this._enterArea('mara_cottage', ret); this._objOn = true;
       // L4 — the cottage door stays shut until you've spoken with Mara (M1 engaged: no longer just 'available').
       this._exitBlock = { region: 'mara_cottage', msg: 'Mara is calling you — see what she wants first.', done: () => this.quests.status('M1') !== 'available' };
-    });
+    }); }
     this.perf = () => ({ fps: Math.round(this.game.loop.actualFps), avgMs: +this._avg().toFixed(2), maxMs: +this._maxMs.toFixed(2), loaded: this.chunks.size, region: this.region ? this.region.key : null, npcs: this.npcLife.movers.length, saveMs: +this._lastSaveMs.toFixed(2), loadMs: +this._lastLoadMs.toFixed(2), pos: { x: this.player.x | 0, y: this.player.y | 0 }, gold: this.inv.gold });
   }
 
@@ -250,7 +254,7 @@ export class OverworldScene extends Phaser.Scene {
   _buildSystems() {
     const storage = memoryStorage();   // per-session; the SaveManager owns durable composition via link()
     this.karma = new KarmaEngine({ storage });
-    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS] });
+    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS, ...SPIRE_QUESTS] });   // the Spire (M17-M20, the endgame) — was never loaded: unreachable
     this.tod = new TimeOfDay({ storage });
     this.inv = new Inventory({ storage });
     this.inv.hp = this.inv.stats().maxHp;
@@ -304,6 +308,7 @@ export class OverworldScene extends Phaser.Scene {
     const same = inRange.length === cur.length && inRange.every((R) => cur.includes(R));
     if (!same) { this._unloadAllRegions(); this._loadRegions(inRange); this._wipe(); this._restream(true); }
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
+    if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
     this._setAmbient((this.region?.mountain || this.region?.bog) ? 'amb_wind' : 'amb_birds');   // Peaks/Marsh = a desolate wind (no birds in the bog); green = birds
     this._setMusic(this._musicForRegion(this.region));                    // region music bed (crossfade), layered over ambient
     if (!this._prefetchQueued) { this._prefetchQueued = true; this.time.delayedCall(8000, () => this._prefetchAudio()); }   // later regions' beds, in the background
@@ -1297,6 +1302,7 @@ export class OverworldScene extends Phaser.Scene {
     // are gone after the fire/time-skip; adultOnly NPCs (the slice cast who arrive/grow up) aren't there yet.
     if (this.isChild && n.adultOnly) return; if (!this.isChild && n.childOnly) return;
     if (n.hideAfter && this.quests.status(n.hideAfter) === 'complete') return;   // scene NPCs that belong to one quest
+    if (n.showAfter && this.quests.status(n.showAfter) !== 'complete') return;   // ...and ones who only arrive once a quest is done (Sela at the Spire)
     // moveAfter: once a quest is settled the NPC lives somewhere else (GH1's family goes home to Maren's)
     if (n.moveAfter && this.quests.status(n.moveAfter.quest) === 'complete' && n.tx != null) n = { ...n, x: n.x + (n.moveAfter.tx - n.tx) * TILE, y: n.y + (n.moveAfter.ty - n.ty) * TILE, facing: n.moveAfter.facing || n.facing };
     const npc = new Character(this, n.x, n.y, { parts: n.parts, facing: n.facing || 'down', speed: n.speed ?? 70 });   // ?? not ||: speed 0 means a FIXTURE (keeper, Bazy) — || turned it into 70 and they walked in place
@@ -1356,7 +1362,14 @@ export class OverworldScene extends Phaser.Scene {
     const [cx, cy] = cidOf(c.x, c.y);
     if (this.save.isOpened(cx, cy, c.id)) return;          // already looted (delta) → don't spawn
     const spr = this.physics.add.sprite(c.x, c.y, 'prop_chest').setOrigin(0.5, 0.72);
-    DepthSort.trackProp(spr, solidBox('prop_chest', PROPS['prop_chest'])); this._regionObjs.push(spr); this._chestSprites.push(spr);
+    const cbox = solidBox('prop_chest', PROPS['prop_chest']);
+    DepthSort.trackProp(spr, cbox); this._regionObjs.push(spr); this._chestSprites.push(spr);
+    // A CHEST IS SOLID (Van 2026-12-12 'object collision'): it had a sprite and no collider — you walked through every
+    // chest. Its footprint = the chest's own opaque base band (the furniture rule, BUILD-RULES B4), freed once looted.
+    const ch = PROPS['prop_chest'].height, cyc = c.y + (0.5 - 0.72) * ch;
+    const chH = Math.min(cbox.h, 18), cBot = cyc + cbox.offY + cbox.h / 2;   // base-anchored: the band's bottom is the chest's base
+    const csol = this.add.rectangle(c.x + cbox.offX, cBot - chH / 2, cbox.w, chH, 0x000000, 0).setVisible(false);
+    this.physics.add.existing(csol, true); this.solids.add(csol); this._regionObjs.push(csol);
     let looted = false;
     const owner = this._ownerOf(c, R);   // OWNERSHIP: a named owner = someone else's (SPEC-OWNERSHIP-AND-PROPERTY §2)
     Interaction.register({
@@ -1374,6 +1387,7 @@ export class OverworldScene extends Phaser.Scene {
         if (owner) this._theft(owner, c.gold, c.private ? 'home_looted' : 'stole');   // the cost: unseen = the soul knows; seen = they know too
         this.save.recordOpened(cx, cy, c.id);
         spr.setVisible(false).setActive(false); DepthSort.untrack(spr);
+        if (csol.body) { csol.body.enable = false; this.solids.remove(csol); }   // the emptied chest is gone: so is its footprint
         this._sfx('sfx_pickup', 0.85); this._itemGetFx(c.x, c.y - 4);   // feedback + the 2D item-get flourish
         if (c.line) this._startGreeting('', [c.line]);
     };
@@ -1597,6 +1611,7 @@ export class OverworldScene extends Phaser.Scene {
   // jambs in the wall-cap colour either side, a soft shadow under the lintel and daylight spilling in on the floor.
   // Real tile art (tile_path), no door slab.
   _buildExitOpening(o) {
+    if (o.openingSide === 'top') return this._buildExitOpeningTop(o);
     const x0 = o.x - TILE / 2, wallY = o.y + TILE / 2, D = DEPTH.FLOOR + 1.2;
     const push = (g) => { g.setDepth(D); this._regionObjs.push(g); return g; };
     push(this.add.tileSprite(x0 + 3, wallY, TILE - 6, TILE + 6, 'tile_path').setOrigin(0, 0));
@@ -1606,6 +1621,20 @@ export class OverworldScene extends Phaser.Scene {
     g.fillStyle(0x6b4a2c, 1).fillRect(x0 + 3, wallY, 1, TILE + 6).fillRect(x0 + TILE - 4, wallY, 1, TILE + 6);
     const lp = push(this.add.graphics()); lp.setBlendMode(Phaser.BlendModes.ADD);
     lp.fillStyle(0xffe6b0, 0.12).fillPoints([{ x: x0 + 3, y: wallY }, { x: x0 + TILE - 3, y: wallY }, { x: x0 + TILE + 14, y: wallY - TILE * 1.6 }, { x: x0 - 14, y: wallY - TILE * 1.6 }], true);
+  }
+
+  // the same opening, cut in the TOP edge (a town's road out): the path runs up through the border, jambs either
+  // side, the daylight falling in from beyond (pointing down into the town)
+  _buildExitOpeningTop(o) {
+    const x0 = o.x - TILE / 2, wallB = o.y - TILE / 2, top = wallB - TILE - 6, D = DEPTH.FLOOR + 1.2;
+    const push = (g) => { g.setDepth(D); this._regionObjs.push(g); return g; };
+    push(this.add.tileSprite(x0 + 3, top, TILE - 6, TILE + 6, 'tile_path').setOrigin(0, 0));
+    const g = push(this.add.graphics());
+    for (let i = 0; i < 5; i++) g.fillStyle(0x000000, 0.34 - i * 0.065).fillRect(x0 + 3, top + i * 2, TILE - 6, 2);
+    g.fillStyle(0x2b1a10, 1).fillRect(x0, top, 4, TILE + 6).fillRect(x0 + TILE - 4, top, 4, TILE + 6);
+    g.fillStyle(0x6b4a2c, 1).fillRect(x0 + 3, top, 1, TILE + 6).fillRect(x0 + TILE - 4, top, 1, TILE + 6);
+    const lp = push(this.add.graphics()); lp.setBlendMode(Phaser.BlendModes.ADD);
+    lp.fillStyle(0xffe6b0, 0.10).fillPoints([{ x: x0 + 3, y: wallB }, { x: x0 + TILE - 3, y: wallB }, { x: x0 + TILE + 14, y: wallB + TILE * 1.4 }, { x: x0 - 14, y: wallB + TILE * 1.4 }], true);
   }
 
   _buildInteractable(o) {
@@ -1875,6 +1904,21 @@ export class OverworldScene extends Phaser.Scene {
     const qid = this._bossQuest, bd = qid && this.quests.defs[qid]?.boss; this._bossQuest = null; this._bossTool = null;
     if (bd && this.quests.status(qid) === 'active') { this._setPause(qid, bd.claim); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame(); }
     this._banner((bd && bd.after) || 'It falls.', 3200);
+  }
+  // THE END — the chosen ending's scene, then the deed-twist epilogue cards (ET1-12), then the close. Timed beats
+  // you can hurry with E. Afterwards the world stays open (post-game): you stand in the chamber, the game saved.
+  _playEnding() {
+    if (this._endSeq) return;
+    const key = ['warden', 'saint', 'tyrant', 'liberator', 'ashbearer'].map((id, i) => [id, 'WSTLA'[i]]).find(([id]) => this.karma.hasDeed(`ending_${id}`))?.[1] || 'W';
+    const twists = epilogueCards(this.karma, key).map((c) => c.card);
+    const beats = [...(ENDING_SCENES[key] || []), ...twists, 'EMBERFALL', 'Thank you for playing.'].map((text, i) => ({ text, hold: i === 0 ? 3200 : 6500 }));
+    Movement.stop(this.player); this._setMusic && this._setMusic('mus_sacral');
+    this.save.state.ending = key; if (this.saveGame) this.saveGame();
+    this._endSeq = new CardSequence(this, beats, { manual: false, hint: 'E ▸', fontSize: '24px', depth: DEPTH.OVERLAY + 60, onDone: () => {
+      const seq = this._endSeq;
+      this.tweens.add({ targets: [seq.cover, seq.txt, seq.hint], alpha: 0, duration: 1400, onComplete: () => { seq.destroy(); this._endSeq = null;
+        this._banner('The story is told. The world is still yours to walk.', 3600); } });
+    } });
   }
   _banner(text, ms = 2000) { if (!this.banner) return; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => this.banner && this.banner.setVisible(false)); }
 
@@ -3113,7 +3157,13 @@ export class OverworldScene extends Phaser.Scene {
     const key = this.region && this.region.key, defs = this.quests.defs || {}; if (!key) return;
     const q = Object.keys(defs).find((id) => defs[id].startOnEnter === key
       && (this.quests.status(id) === 'available' || (this.quests.status(id) === 'active' && !this.quests.resumeAt(id))));
-    if (q) this.time.delayedCall(900, () => { if (!this._dlg && this.region && this.region.key === key) this._startQuestDialogue(q); });
+    if (!q) return;
+    // RETRY while another box is open (a greeting, a bark): a one-shot start was skipped for good (the climb never
+    // began if anything was on screen the moment M17 closed) — the _kickQuest rule (BUILD-RULES I12)
+    const tryIt = (n) => { if (!this.region || this.region.key !== key || this.quests.status(q) === 'complete') return;
+      if (this._dlg || this._topicsOpen || this._shopOpen || this._areaT) { if (n < 40) this.time.delayedCall(700, () => tryIt(n + 1)); return; }
+      if (this.quests.status(q) === 'available' || (this.quests.status(q) === 'active' && !this.quests.resumeAt(q))) this._startQuestDialogue(q); };
+    this.time.delayedCall(900, () => tryIt(0));
   }
   // a door gated on quest progress: open once the quest is done, or active at/after the named step
   _gateOpen(g) {
@@ -3254,6 +3304,8 @@ export class OverworldScene extends Phaser.Scene {
     if (completed) { this._lastDone = completed; this.save.state.lastDone = completed; }   // the tracker's 'Next' follows the story you're in
     if (completed) this._applyMoveAfter(completed);         // NPCs whose home changes when this quest settles go there now
     if (completed && this.saveGame) this.saveGame();       // a finished quest is SAVED at once (it was lost on a reload before the next save)
+    if (completed === 'M20') { this._playEnding(); return; }   // THE END
+    if (completed) this._questsOnEnter();                  // the next quest may begin right HERE (M17 -> the climb; M19 -> the Choice)
   }
   // Grant a completed quest's DATA reward (Gate F) — gold / item(s) / weapon / skill — and banner it.
   // Property/flag unlocks ride on a recorded DEED (the shop reads it), so they're not handled here.
@@ -3360,7 +3412,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
-    this.input.keyboard.on('keydown-E', () => { if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     this.input.keyboard.on('keydown-UP', () => { if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
     this.input.keyboard.on('keydown-DOWN', () => { if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
@@ -3512,7 +3564,7 @@ export class OverworldScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
-    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 

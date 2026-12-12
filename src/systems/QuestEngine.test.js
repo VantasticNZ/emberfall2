@@ -136,6 +136,16 @@ pass('normalizer: a docs/QUEST-DATA.json quest maps cleanly into the engine sche
   pass("unlock targets: an unloaded 'M17' never resolves to 'M1'; 'SG7ally' -> 'SG7' still works");
 }
 
+// A quest set loaded AFTER its unlocker finished (the Spire's M17 on a save where M16 was done) must come open.
+{
+  const kR = new KarmaEngine({ storage: memoryStorage() });
+  const eR = new QuestEngine({ karma: kR, storage: memoryStorage(), quests: [{ id: 'RA', unlocks: ['RB'], steps: [{ id: 's' }] }] });
+  eR.start('RA'); eR.complete('RA');
+  eR.load([{ id: 'RB', steps: [{ id: 's' }] }]); eR.refresh();
+  assert.equal(eR.status('RB'), 'available'); n++;
+  console.log('  ✓ late-loaded quest: a finished unlocker opens it (RB available)');
+}
+
 console.log(`\nQA -> ${eng2.status('QA')}, QB -> ${eng2.status('QB')}, QC -> ${eng2.status('QC')}, QD -> ${eng2.status('QD')}`);
 console.log(`Karma after reload -> ${JSON.stringify(karma2.getStatus())}`);
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

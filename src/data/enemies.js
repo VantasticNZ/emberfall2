@@ -28,5 +28,6 @@ export const BOSS_SKINS = {
   drowned_guardian: { name: 'The Drowned Guardian', sheet: 'man_eater_flower', scale: 1.4, base: 0x9fd6d0 },
   keep_sentinel: { name: 'The Keep Sentinel', sheet: 'keep_sentinel', scale: 1.6, base: 0xffffff },   // a great-helmed iron knight (LPC plate composite)
   tideward: { name: 'The Tideward', sheet: 'tideward', scale: 1.6, base: 0xffffff },
-  feverheart: { name: 'The Feverheart', sheet: 'feverheart', scale: 1.8, base: 0xffffff },              // half ember, half frost (ghost, split-recoloured)                  // a barnacled sea-lamprey (big_worm, sea-recoloured)
+  feverheart: { name: 'The Feverheart', sheet: 'feverheart', scale: 1.8, base: 0xffffff },   // half ember, half frost (ghost, split-recoloured)                  // a barnacled sea-lamprey (big_worm, sea-recoloured)
+  warden: { name: 'The Warden of the Binding', sheet: 'warden', scale: 2.0, base: 0xffffff },   // the Sentinel's plate re-forged: gilded, crowned, ember-visored (in-house recolour, ASSET-LEDGER)
 };

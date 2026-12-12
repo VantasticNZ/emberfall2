@@ -74,7 +74,7 @@ export const SPIRE = [
       warn: { route: [
         { when: (c) => c.karma.hasDeed('hagga_believed') || c.karma.hasDeed('hagga_ally_plus'), to: 'hagga_warns' },
         { to: 'decide' } ] },
-      hagga_warns: { speaker: 'Hagga', text:
+      hagga_warns: { speaker: 'Hagga', here: true, text:
         "*stepping from the rocks, where she has been waiting this whole time* I told you the oracles " +
         "lie, child. I did not come all this way to watch you hand her the last of it. Whatever you " +
         "decide — decide it with your eyes open. I'm with you, if you'll have me.",
@@ -108,6 +108,7 @@ export const SPIRE = [
   {
     id: 'M18', title: 'The Long Ascent', region: 'Spire', act: 3,
     type: 'gauntlet', tone: 'climactic', perm: false,
+    startOnEnter: 'Spire',   // it begins where the climb does (and right after M17, at the Spire's foot)
     requires: { deeds: ['tool_lantern', 'tool_grapple', 'tool_hookshot', 'tool_firefrost'] },
     unlocks: ['M19'],
     reward: {},
@@ -129,23 +130,23 @@ export const SPIRE = [
         "The Hollow Spire turns the whole journey back on you at once: a pitch vault only the LANTERN " +
         "lights; a sheer face only the GRAPPLE climbs; a chasm only the HOOKSHOT crosses; a seal of " +
         "ember and ice only FIRE/FROST unmakes. Everything you earned, in one ascent.",
-        options: [ { label: '(Climb — and the dead and living begin to echo.)', to: 'echoes' } ] },
+        options: [ { label: '(Climb.)', to: 'echoes' } ] },
       // who meets you on the climb depends on how you treated the world
       echoes: { route: [
         { when: (c) => c.karma.get('morality') >= 20, to: 'echoes_kind' },
         { when: (c) => c.karma.get('morality') <= -20, to: 'echoes_cruel' },
         { to: 'echoes_mixed' } ] },
-      echoes_kind: { speaker: '', text:
+      echoes_kind: { speaker: '', site: { tx: 16, ty: 22, prompt: 'Voices on the stair' }, step: 'echoes', text:
         "They come to HELP. The ones you spared, the ones you stood by — Hagga's marsh-folk, the miners " +
         "you backed, the keeper's light somehow burning even here — holding the way open, fighting at " +
         "your side, lifting you when the climb takes everything.",
         options: [ { label: '(Climb on, lighter.)', to: 'chicken' } ] },
-      echoes_cruel: { speaker: '', text:
+      echoes_cruel: { speaker: '', site: { tx: 16, ty: 22, prompt: 'Voices on the stair' }, step: 'echoes', text:
         "They come to HINDER. The ones you crossed, betrayed, left to the fire and the freeze — they bar " +
         "the stairs, swarm the ledges, drag at your heels. The Spire arms itself with everyone you " +
         "wronged, and there are so many of them.",
         options: [ { label: '(Cut your way up, alone.)', to: 'chicken' } ] },
-      echoes_mixed: { speaker: '', text:
+      echoes_mixed: { speaker: '', site: { tx: 16, ty: 22, prompt: 'Voices on the stair' }, step: 'echoes', text:
         "Some help, some hinder — the ledger of an ordinary life, called in all at once on the worst " +
         "staircase in the world.",
         options: [ { label: '(Climb on.)', to: 'chicken' } ] },
@@ -153,13 +154,13 @@ export const SPIRE = [
       chicken: { route: [
         { when: (c) => c.karma.hasDeed('chicken_kicked'), to: 'chicken_cameo' },
         { to: 'summit' } ] },
-      chicken_cameo: { speaker: '', text:
+      chicken_cameo: { speaker: '', site: { tx: 29, ty: 11, prompt: 'Something on the landing' }, text:
         "On the final landing, lit by no torch, stands a CHICKEN. Brown. Ordinary. Staring. You know " +
         "this chicken. Thirty years and four regions and a dying god ago, you BOOTED this chicken's " +
         "mother across a meadow on a dare. It has not forgotten. It will never forget. It does not " +
         "attack. It simply watches you pass, with the patience of something that knows it has already won.",
         options: [ { label: '(...climb past the chicken. Say nothing.)', to: 'summit' } ] },
-      summit: { speaker: '', text:
+      summit: { speaker: '', step: 'summit', site: { tx: 20, ty: 6, prompt: 'The summit' }, text:
         "The summit chamber waits above, and below you the whole ascent — every soul you helped or hurt " +
         "to get here. How did you climb?",
         options: [
@@ -176,6 +177,10 @@ export const SPIRE = [
   {
     id: 'M19', title: 'The Binding Chamber', region: 'Spire', act: 3,
     type: 'boss', tone: 'climactic', perm: false,
+    startOnEnter: 'dgn_spire',
+    boss: { node: 'boss', enemy: 'warden', tool: 'tool_firefrost', claim: 'shard',
+      banner: 'THE WARDEN OF THE BINDING — every guardian you have fought, at once. At half health it changes.',
+      after: 'The Warden goes down on its knees, and stays there. Behind it, on the altar, the fifth shard.' },
     unlocks: ['M20'],
     reward: { shard: 5 },
     steps: [
@@ -199,8 +204,12 @@ export const SPIRE = [
         "THE WARDEN OF THE BINDING — every guardian you have ever fought, fused and crowned: it shrouds " +
         "like the Drowned Guardian, armours like the Keep Sentinel, hooks and drowns like the Tideward, " +
         "fevers fire-and-frost like the Feverheart. It is everything the game ever taught you, asked all " +
-        "at once, and then — the twist — at half-health it stops defending the god and starts BEGGING " +
-        "you to end it. You learn the pattern. You pay for every mistake. And, at last, it falls.",
+        "at once. You will learn its pattern, and you will pay for every mistake.",
+        options: [ { label: '(Face it.)', to: 'shard' } ] },
+      shard: { speaker: '', step: 'shard', site: { area: 'dgn_spire', tx: 8, ty: 2.6, prompt: 'Take the fifth shard' }, text:
+        "Halfway through, it stopped defending the god and started BEGGING you to end it — the keeper as tired " +
+        "as the thing it kept. Now it kneels, unmoving, and the fifth shard lies on the altar, humming with " +
+        "every other shard you carry. Five hundred years of a binding, and the last piece of it in reach.",
         options: [ { label: '(Take the fifth shard.)', deed: 'shard_5', meta: { shard: 5 }, choice: { quest: 'M19', id: 'defeat' }, end: true } ] },
     } },
   },
@@ -213,6 +222,7 @@ export const SPIRE = [
   {
     id: 'M20', title: 'The Choice', region: 'Spire', act: 3,
     type: 'finale', tone: 'transcendent/mysterious', perm: true,
+    startOnEnter: 'dgn_spire',
     requires: { quests: ['M19'] },
     unlocks: [], reward: {},
     steps: [
@@ -244,11 +254,11 @@ export const SPIRE = [
         "the power to end? (Only the roads your life has actually opened lie before you.)",
         // The scene builds the menu from offeredEndings(karma); all five are here as data.
         options: [
-          { label: 'WARDEN — re-bind it.', choice: { quest: 'M20', id: 'warden' }, end: true },
-          { label: 'SAINT — heal it, then re-bind.', choice: { quest: 'M20', id: 'saint' }, end: true },
-          { label: 'TYRANT — seize it.', choice: { quest: 'M20', id: 'tyrant' }, end: true },
-          { label: 'LIBERATOR — free it.', choice: { quest: 'M20', id: 'liberator' }, end: true },
-          { label: 'ASHBEARER — carry it yourself.', choice: { quest: 'M20', id: 'ashbearer' }, end: true },
+          { label: 'WARDEN — re-bind it.', when: (c) => offeredEndings(c.karma).includes('warden'), choice: { quest: 'M20', id: 'warden' }, end: true },
+          { label: 'SAINT — heal it, then re-bind.', when: (c) => offeredEndings(c.karma).includes('saint'), choice: { quest: 'M20', id: 'saint' }, end: true },
+          { label: 'TYRANT — seize it.', when: (c) => offeredEndings(c.karma).includes('tyrant'), choice: { quest: 'M20', id: 'tyrant' }, end: true },
+          { label: 'LIBERATOR — free it.', when: (c) => offeredEndings(c.karma).includes('liberator'), choice: { quest: 'M20', id: 'liberator' }, end: true },
+          { label: 'ASHBEARER — carry it yourself.', when: (c) => offeredEndings(c.karma).includes('ashbearer'), choice: { quest: 'M20', id: 'ashbearer' }, end: true },
         ] },
     } },
   },
@@ -308,3 +318,29 @@ export function epilogueCards(karma, endingKey) {
     .filter((t) => t.when(karma, endingKey))
     .map((t) => ({ id: t.id, card: typeof t.card === 'function' ? t.card(karma, endingKey) : t.card }));
 }
+
+// --- THE ENDING SCENES (played after M20's choice; then the ET epilogue cards, then the close) ------------
+// Content as data: the cards the scene shows for each ending key. Tone per STORY-AND-QUESTS (bittersweet;
+// the cost of every ending). The scene appends epilogueCards() for the deed-twists, then the close.
+export const ENDING_SCENES = {
+  W: ['THE WARDEN',
+    'You set the five shards back into the binding, one by one, and the god goes quiet under them — not healed. Held.',
+    'The land lives on. The wind stops screaming, mostly. Crops come up in Greenhollow that have not come up in years.',
+    'And every night, for the rest of your life, you hear it in your sleep. Someone has to. You chose to be the one.'],
+  S: ['THE SAINT',
+    'Before you bind it again, you sit with it. You give it what the oracles never did: a voice that is kind.',
+    'The binding closes softly. The god sleeps instead of screaming. The land feels the difference before anyone can name it.',
+    'It is still a cage. But it is a cage someone tended, and that is not nothing.'],
+  T: ['THE TYRANT',
+    'You do not bind it. You take it — the whole of its terrible strength, poured into one mortal frame.',
+    'The land does not burn. It kneels. Greenhollow learns your name the way it once learned to fear the wind.',
+    'No one ever binds you. No one would dare.'],
+  L: ['THE LIBERATOR',
+    'You break the binding. Five shards, five hundred years, undone in your hands.',
+    'The god rises — vast, bewildered, free — and the sky over Emberfall is, for one long moment, full of light.',
+    'The land must learn to live without the thing that held it together. It will be hard. It will be true.'],
+  A: ['THE ASHBEARER',
+    'You refuse all three roads. You take its burden into yourself instead — the pain, the fire, the weight of the sky.',
+    'The god goes free and the land goes on, and no one in Emberfall ever knows why.',
+    'You walk down from the Spire grey-haired and slow, and you carry it, quietly, for as long as you live.'],
+};

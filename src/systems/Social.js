@@ -52,6 +52,7 @@ export function resolve(check, ctx) {
 
 /** Render state for an option: 'shown' (no check) | 'pass' | 'locked' | 'hidden'. */
 export function state(opt, ctx) {
+  if (typeof opt.when === 'function' && !opt.when(ctx)) return 'hidden';   // a plain condition (M20 offers only the endings your life opened)
   const c = opt.check; if (!c) return 'shown';
   if (c.type === 'insight') return hasInsight(ctx) ? 'pass' : 'hidden';   // no skill -> you don't even see the lie-catch
   if (c.type === 'trust') return resolve(c, ctx) ? 'pass' : 'hidden';      // exclusive option appears only when trusted

@@ -749,6 +749,209 @@ const TESTS = [
     const four = await st();
     R.check('[conscience] switched OFF, the next owned take happens WITHOUT asking, at the same cost', !four.dlg && four.gold > s4.gold && four.pur < s4.pur, JSON.stringify({ s4, four }));
   },
+  // T19 — BREAKING THINGS + PROPERTY v1 (SPEC-OWNERSHIP §3-4; Van 2026-12-12 'break people's things' + 'buy houses
+  // like Fable'). Fresh save, an adult with a sword, REAL keys: a wild cave crate cracks (hit 1) then breaks (hit 2) at
+  // no karma cost and stops blocking; an owned store barrel shows the red J prompt and ASKS first ([Leave it] = no
+  // hit); a Saltbreak tenement (M13 done) has its deed on the bed -> buy -> the bed becomes yours -> sleep = the next
+  // day + full HP -> rent at Gouge + sleep = rent paid + purity down -> sell = 70% back + for sale again.
+  async function t19_break_and_property(page, R) {
+    await toOverworld(page);
+    await leaveInterior(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; if (!s.player.equippedIn('weapon')) s.player.equip('sword');
+      s.quests.state.M13 = 'complete'; s.inv.addGold(500); });
+    const enter = async (area) => {
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._areaT && !s._dlg; }, null, { timeout: 8000, polling: 50 }).catch(() => {});
+      await evalGame(page, (a) => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._enterArea(a); }, area);
+      await page.waitForFunction((a) => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key === a && !s._areaT; }, area, { timeout: 15000, polling: 50 }).catch(() => {});
+      await frames(page, 10);
+    };
+    // walk (sideways first: rooms spawn you on the door tile) to a point, then face a direction
+    const walkTo = async (getPt, face) => {
+      for (let i = 0; i < 60; i++) {
+        const st = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { x: s.player.x, y: s.player.y }; });
+        const t = await evalGame(page, getPt);
+        const before = st;
+        if (Math.abs(st.x - t.x) > 4) await hold(page, st.x < t.x ? 'D' : 'A', 60);
+        else if (Math.abs(st.y - t.y) > 4) await hold(page, st.y < t.y ? 'S' : 'W', 60);
+        else break;
+        const after = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { x: s.player.x, y: s.player.y }; });
+        if (Math.hypot(after.x - before.x, after.y - before.y) < 0.5 && Math.abs(st.x - t.x) > 4) await hold(page, 'W', 120);   // blocked sideways: step up and retry
+      }
+      if (face) await hold(page, face, 60);
+      await frames(page, 8);
+    };
+    const S = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      return { gold: s.inv.gold, pur: s.karma.get('purity'), mor: s.karma.get('morality'), hp: s.inv.hp, max: s.inv.stats().maxHp, day: s.tod.dayCount(),
+        dlg: s._dlg ? s._dlg.node().text : null, prompt: s._ixPrompt.visible ? s._ixPrompt.text : '', color: s._ixPrompt.style.color, owns: s._ownsHome('house_v3'), sale: !!s._forSale('house_v3') }; });
+    const closeAll = async () => { for (let i = 0; i < 8; i++) { if (!(await S()).dlg) return; await press(page, 'E', 8); } };
+
+    // 1. a WILD crate (the cave): crack, break, no karma, no longer solid
+    await enter('cave_f1');
+    await walkTo(() => { const s = window.__EMBER.scene.getScene('Overworld'); const b = s._breakables[0]; return { x: b.spr.x, y: b.spr.y + 26 }; }, 'W');
+    const w0 = await S();
+    await press(page, 'J', 20);
+    const w1 = await evalGame(page, () => { const b = window.__EMBER.scene.getScene('Overworld')._breakables[0]; return b ? b.hits : -1; });
+    await press(page, 'J', 30);
+    const w2 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const o = s._regionObjs.find((x) => x.texture && x.texture.key === 'prop_crate_broken'); return { broken: !!o, left: s._breakables.length }; });
+    const w3 = await S();
+    R.check('[break] a wild crate cracks on hit 1 and breaks on hit 2, at no karma cost', w0.prompt === 'J  Break the crate' && w1 === 1 && w2.broken && w2.left === 0 && w3.pur === w0.pur && w3.mor === w0.mor, JSON.stringify({ p: w0.prompt, w1, w2, k: [w0.pur, w3.pur, w0.mor, w3.mor] }));
+
+    // 2. an OWNED barrel (Pem's store): red J prompt + the question; Leave = no hit
+    await enter('gh_store');
+    await walkTo(() => { const s = window.__EMBER.scene.getScene('Overworld'); const b = s._breakables.find((o) => o.br.noun === 'barrel' && o.spr.x < s.player.x) || s._breakables[0]; return { x: b.spr.x + 30, y: b.spr.y - 4 }; }, 'A');
+    const o0 = await S();
+    await press(page, 'J', 20);
+    const o1 = await S();
+    await press(page, 'E', 12);   // the default = (Leave it.)
+    const o2 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return s._breakables.every((b) => b.hits === 0); });
+    R.check('[break] an owned barrel shows a RED "J  Break Pem\'s barrel (not yours)" and ASKS first; Leave = no hit', /Break Pem's barrel/.test(o0.prompt) && o0.color === '#ff7a6a' && /Break it anyway/.test(o1.dlg || '') && o2, JSON.stringify({ p: o0.prompt, c: o0.color, q: o1.dlg, o2 }));
+    await closeAll();
+
+    // 3. PROPERTY: the Saltbreak tenement — the deed on the bed, buy, sleep, rent (Gouge), sell
+    await enter('house_v3');
+    const bedPt = () => { const s = window.__EMBER.scene.getScene('Overworld'); const b = s.region.props.find((p) => /^prop_bed/.test(p.key)); return { x: b.x, y: b.y + 20 }; };
+    await walkTo(() => { const s = window.__EMBER.scene.getScene('Overworld'); const b = s.region.props.find((p) => /^prop_bed/.test(p.key)); return { x: b.x - 30, y: s.player.y }; });
+    await walkTo(() => { const s = window.__EMBER.scene.getScene('Overworld'); const b = s.region.props.find((p) => /^prop_bed/.test(p.key)); return { x: b.x - 30, y: b.y + 20 }; });
+    await walkTo(bedPt, 'W');
+    const h0 = await S();
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    const deed = (await S()).dlg;
+    await press(page, 'E', 20);   // Buy it.
+    await closeAll();
+    const h1 = await S();
+    R.check('[property] a for-sale home has the DEED on its bed; buying makes it yours (gold down, prompt = Your bed)', h0.prompt === 'E  Read the deed (for sale)' && /THE DEED/.test(deed || '') && h1.owns && h1.gold === h0.gold - 350 && h1.prompt === 'E  Your bed', JSON.stringify({ p0: h0.prompt, deed: (deed || '').slice(0, 40), owns: h1.owns, g: [h0.gold, h1.gold], p1: h1.prompt }));
+    await evalGame(page, () => { window.__EMBER.scene.getScene('Overworld').inv.hp = 5; });
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await press(page, 'E', 10);   // Sleep until morning
+    await page.waitForFunction((d) => window.__EMBER.scene.getScene('Overworld').tod.dayCount() > d, h1.day, { timeout: 8000, polling: 100 }).catch(() => {});
+    await frames(page, 60);
+    const h2 = await S();
+    R.check('[property] sleeping in your bed = the next day + full HP', h2.day === h1.day + 1 && h2.hp === h2.max, JSON.stringify({ day: [h1.day, h2.day], hp: [h2.hp, h2.max] }));
+    await closeAll();
+    // rent it out at Gouge, then sleep in the spare room -> rent paid, purity down
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await press(page, 'DOWN', 6); await press(page, 'E', 10);          // Rent it out ->
+    await press(page, 'DOWN', 6); await press(page, 'DOWN', 6); await press(page, 'E', 10);   // Gouge
+    await closeAll();
+    const r0 = await S();
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await press(page, 'E', 10);   // Sleep in the spare room
+    await page.waitForFunction((d) => window.__EMBER.scene.getScene('Overworld').tod.dayCount() > d, r0.day, { timeout: 8000, polling: 100 }).catch(() => {});
+    await frames(page, 30);
+    const r1 = await S();
+    R.check('[property] rented at Gouge, a night passing pays 9g and costs purity', r1.gold === r0.gold + 9 && r1.pur < r0.pur, JSON.stringify({ g: [r0.gold, r1.gold], pur: [r0.pur, r1.pur] }));
+    await closeAll();
+    // sell it back
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await press(page, 'DOWN', 6); await press(page, 'DOWN', 6); await press(page, 'DOWN', 6); await press(page, 'E', 10);   // Sell it ->
+    await press(page, 'E', 10);   // Sell it. (245g)
+    await closeAll();
+    const s1 = await S();
+    R.check('[property] selling returns 70% (245g) and the home is for sale again', s1.gold === r1.gold + 245 && !s1.owns && s1.sale, JSON.stringify({ g: [r1.gold, s1.gold], owns: s1.owns, sale: s1.sale }));
+  },
+  // T20 — THE ENDGAME (the Spire, M17-M20; ROADMAP 2.3). A save that has just finished M16 (four tools + four shards,
+  // Hagga believed): Sela waits at the Spire's foot; talking to her (REAL E) plays M17 with Hagga stepping in and
+  // OPPOSE offered; choosing it starts the climb at once (M18); its beats are PLACES on the ascent (REAL E at each);
+  // the summit door opens and the Binding Chamber starts M19; the Warden is a REAL fight (a real J lands the last
+  // blow); the fifth shard is claimed at the altar; M20 opens with ONLY the reachable endings; choosing one plays the
+  // ending cards (the ending's own scene first), E hurries them, and the world is yours again after.
+  async function t20_spire_endgame(page, R) {
+    await toGH(page);   // waits out the boot cottage-entry before leaving (the race that put T20 back in Mara's cottage)
+    const G = () => window.__EMBER.scene.getScene('Overworld');
+    // advance the dialogue with REAL E until it actually MOVES (a node change or the box closing) — headless drops keys
+    const adv = async () => { const before = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return s._dlg ? s._dlg.nodeId + '|' + (s._dlgPageI || 0) : null; });
+      for (let i = 0; i < 6; i++) { await press(page, 'E', 10); const now = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return s._dlg ? s._dlg.nodeId + '|' + (s._dlgPageI || 0) : null; }); if (now !== before) return; } };
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; if (!s.player.equippedIn('weapon')) s.player.equip('sword');
+      for (const q of Object.keys(s.quests.defs)) if (/^M(\d+)$/.test(q) && +q.slice(1) <= 16) s.quests.state[q] = 'complete';
+      for (const d of ['tool_lantern', 'tool_grapple', 'tool_hookshot', 'tool_firefrost', 'shard_1', 'shard_2', 'shard_3', 'shard_4', 'hagga_believed', 'cave_lore', 'mercy_shown']) s.karma.recordDeed(d);
+      s.quests.refresh(); });
+    const st0 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { m17: s.quests.status('M17'), m18: s.quests.status('M18') }; });
+    // travel to the Spire's foot (the route there is the Peaks' north seam; walking it is not what's under test)
+    const tp = async (tx, ty) => { for (let a = 0; a < 4; a++) {
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._areaT; }, null, { timeout: 8000, polling: 50 }).catch(() => {});
+      await evalGame(page, ([tx, ty]) => { const s = window.__EMBER.scene.getScene('Overworld'); const T = 32;
+        const R0 = s.constructor && null; const sp = s._spireOrigin || (s._spireOrigin = { x: 288 * T, y: 178 * T });
+        s._areaStack = []; s._inInterior = false; s.player.x = sp.x + tx * T + T / 2; s.player.y = sp.y + ty * T + T / 2; s.player.body.reset(s.player.x, s.player.y);
+        s._unloadAllRegions(); s._maybeToggleRegion(true); s._restream(true); s.cameras.main.centerOn(s.player.x, s.player.y); }, [tx, ty]);
+      await frames(page, 20);
+      const atSpire = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT && s.region && s.region.key === 'Spire'; });
+      if (await atSpire()) { await sleep(1500); if (await atSpire()) return; }   // and STILL there a moment later (the boot cottage-entry can land late)
+      await sleep(1000);   // a boot-time area swap (the cottage entry) landed after the jump: jump again
+    } };
+    await tp(33, 35);
+    const sela = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === 'Sela'); return n ? { x: n.x, y: n.y } : null; });
+    const diag = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { reg: s.region && s.region.key, act: (s._activeRegions || []).map((r) => r.key), names: (s.npcLife.movers || []).map((m) => m.npc.name), child: s.isChild, m16: s.quests.status('M16') }; });
+    R.check('[spire] after M16, M17 is AVAILABLE and Sela waits at the Spire\'s foot', st0.m17 === 'available' && !!sela, JSON.stringify({ st0, sela: !!sela, diag }));
+    if (!sela) return;
+    await walkOnto(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === 'Sela' && c.active); return n ? { x: n.x + 30, y: n.y } : null; });
+    await hold(page, 'A', 60); await frames(page, 6);
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    const D = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const d = s._dlg; return d ? { node: d.nodeId, sp: d.node().speaker, opts: (s._optView || []).map((v) => v.opt.label) } : null; });
+    // E through the lines until the 3-road choice
+    let d = await D(), seenHagga = false;
+    for (let i = 0; i < 12 && d && !/^choose/.test(d.node); i++) { if (d.sp === 'Hagga') seenHagga = true; await adv(); d = await D(); }
+    const roads = d ? d.opts : [];
+    R.check('[M17] Sela\'s reveal plays, Hagga STEPS IN (allied), and OPPOSE is one of THREE roads', seenHagga && roads.length === 3 && roads.some((l) => /Refuse her/.test(l)), JSON.stringify({ seenHagga, roads }));
+    await press(page, 'DOWN', 6); await adv();   // (Refuse her; stand with Hagga.)
+    for (let i = 0; i < 10; i++) {   // close anything else that opened (a greeting) — a player would; the climb starts once the box is clear
+      const w = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { m18: s.quests.status('M18'), node: s._dlg && s._dlg.nodeId, spk: s._dlg && s._dlg.node().speaker, txt: s._dlg && s._dlg.node().text.slice(0, 90) }; });
+      if (w.m18 === 'active' && w.node) break;
+      if (w.node) { await adv(); } else await frames(page, 30);
+    }
+    const climb = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { m17: s.quests.status('M17'), opposed: s.karma.hasDeed('sela_opposed'), m18: s.quests.status('M18'), node: s._dlg && s._dlg.nodeId }; });
+    R.check('[M17->M18] opposing Sela records it and the CLIMB begins right there', climb.m17 === 'complete' && climb.opposed && climb.m18 === 'active' && climb.node === 'climb', JSON.stringify(climb));
+    await adv();   // (Climb.) -> pauses at the echoes site
+    const p1 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { dlg: !!s._dlg, at: s.quests.resumeAt('M18') }; });
+    // the beats are places: walk-up + REAL E at each
+    const siteE = async (tx, ty) => { await tp(tx, ty + 0.6); await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true); };
+    await siteE(16, 22);
+    await adv();   // echoes -> (chicken not kicked) -> summit: pauses
+    await siteE(20, 6);
+    const sum = await D();
+    await adv();   // (Mercy, where you could afford it.)
+    await frames(page, 20);
+    const m18 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { m18: s.quests.status('M18'), mercy: s.karma.hasDeed('ascent_mercy') }; });
+    R.check('[M18] the climb pauses at PLACES on the ascent (echoes, summit) and the summit choice completes it', !p1.dlg && /^echoes/.test(p1.at || '') && sum && sum.node === 'summit' && m18.m18 === 'complete' && m18.mercy, JSON.stringify({ p1, sum: sum && sum.node, m18 }));
+    // the Binding Chamber: the summit door (walk into it)
+    await tp(18, 4.6);
+    await hold(page, 'W', 400);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key === 'dgn_spire' && !s._areaT; }, null, { timeout: 10000, polling: 100 }).catch(() => {});
+    await page.waitForFunction(() => !!window.__EMBER.scene.getScene('Overworld')._dlg, null, { timeout: 6000, polling: 100 }).catch(() => {});
+    const ch = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { reg: s.region && s.region.key, m19: s.quests.status('M19'), node: s._dlg && s._dlg.nodeId }; });
+    R.check('[M19] the summit door opens on the climb and the Binding Chamber begins M19', ch.reg === 'dgn_spire' && ch.m19 === 'active' && ch.node === 'truth', JSON.stringify(ch));
+    await adv(); await adv();   // truth -> boss: (Face it.) -> the fight
+    await frames(page, 30);
+    const f0 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { active: s._bossActive, name: s.boss && s.boss.mon && s.boss.mon.name, sheet: s.boss && s.boss.spr && s.boss.spr.texture.key }; });
+    let killed = false;
+    for (let t = 0; t < 8 && !killed; t++) {
+      await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const e = s.boss; if (!e) return; s.inv.hp = s.inv.stats().maxHp;
+        e.knockFrames = 0; if (e.spr.body) e.spr.body.setVelocity(0, 0); if (e.mon) e.mon.hp = 1;   // (no forced 'idle': a boss FSM has its own states)
+        e.spr.x = s.player.x; e.spr.y = s.player.y - 26; if (e.spr.body) e.spr.body.reset(e.spr.x, e.spr.y); s.player.facing = 'up'; s._hitFreeze = 0; s._atkReady = 0; });
+      await page.keyboard.press('j'); await frames(page, 12);
+      killed = await evalGame(page, () => !window.__EMBER.scene.getScene('Overworld')._bossActive);
+    }
+    const f1 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { at: s.quests.resumeAt('M19') }; });
+    R.check('[M19] the Warden of the Binding is a REAL fight (its own crowned sheet); a real J lands the last blow; the shard waits at the altar', f0.active && /warden$/.test(f0.sheet || '') && killed && f1.at === 'shard', JSON.stringify({ f0, killed, f1 }));
+    await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._dlg, null, { timeout: 4000, polling: 100 }).catch(() => {});
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const T = 32; s.player.x = 552 * T + 8 * T + T / 2; s.player.y = 480 * T + 3.4 * T + T / 2; s.player.body.reset(s.player.x, s.player.y); });
+    await frames(page, 10);
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await adv();   // (Take the fifth shard.)
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s.quests.status('M20') === 'active' && !!s._dlg; }, null, { timeout: 8000, polling: 100 }).catch(() => {});
+    const m20 = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const { offeredEndings } = await import('/src/data/quests/spire.js');
+      return { shard5: s.karma.hasDeed('shard_5'), m19: s.quests.status('M19'), m20: s.quests.status('M20'), opts: (s._optView || []).map((v) => v.opt.choice.id), offered: offeredEndings(s.karma) }; });
+    R.check('[M19->M20] Shard V is yours and the Choice opens, offering ONLY the reachable endings', m20.shard5 && m20.m19 === 'complete' && m20.m20 === 'active' && m20.opts.length > 0 && m20.opts.length < 5 && JSON.stringify(m20.opts) === JSON.stringify(m20.offered), JSON.stringify(m20));
+    await adv();   // the first offered ending
+    await frames(page, 30);
+    const e0 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { seq: !!s._endSeq, text: s._endSeq && s._endSeq.txt && s._endSeq.txt.text, m20: s.quests.status('M20'), saved: s.save.state.ending }; });
+    for (let i = 0; i < 30; i++) { if (!(await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._endSeq))) break; await press(page, 'E', 8); await frames(page, 10); }
+    await frames(page, 120);
+    const e1 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { seq: !!s._endSeq, banner: s.banner.visible && s.banner.text }; });
+    R.check('[M20] the choice plays THE ENDING (its own scene first), E hurries the cards, and the world is yours again after', e0.seq && /^THE /.test(e0.text || '') && e0.m20 === 'complete' && !!e0.saved && !e1.seq, JSON.stringify({ e0, e1 }));
+    await shot(page, 't20-after-ending.png').catch(() => {});
+  },
 ];
 
 // ---- runner ----------------------------------------------------------------

@@ -735,8 +735,19 @@ export const HOLLOW_SPIRE = greyboxRegion({
     [10, 2, 20, 6],    // the SUMMIT — Binding Chamber (shard_5) — meets the E flank at x28-29
     [8, 18, 7, 7],     // a hidden side-ledge (secret) — meets the W flank at x14 (kept ≤8 to stay channelled)
   ],
-  grant: { tx: 18, ty: 4, deeds: ['shard_5'], label: 'The Binding Chamber — Shard V, and the whole truth.' },
+  // (the greybox grant square is gone — Shard V is won in the Binding Chamber, dgn_spire, at the summit)
 });
+// THE SPIRE'S PEOPLE + WAY IN. Sela waits at the foot of the ascent once the fourth shard is found (M17, hosted
+// here); the Binding Chamber's door sits at the summit, opened by the climb (M18).
+{ const sx = (tx) => 288 * TILE + tx * TILE + TILE / 2, sy = (ty) => 178 * TILE + ty * TILE + TILE / 2;
+  HOLLOW_SPIRE.npcs = [{ tx: 31, ty: 34, x: sx(31), y: sy(34), facing: 'right', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', quest: 'M17',
+    showAfter: 'M16', hideAfter: 'M17',
+    parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
+    greeting: ['*the oracle stands where the ice begins, hands folded, as if she has been waiting a long time* Four shards. Come here, child.'] }];
+  HOLLOW_SPIRE.interactables = [
+    { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0xb8c2d0, scale: 0.8, solid: false, x: sx(18), y: sy(3), to: 'dgn_spire', prompt: 'The Binding Chamber',
+      gate: { quest: 'M18', done: true, msg: 'A door of old, white stone, warm to the touch. Something on the other side is breathing. Not yet — the climb is not finished.' } }];
+}
 
 // =============================================================================
 // INTERIOR / AREA-TRANSITION system (Phase 0). An interior is just a REGION placed in a reserved,
@@ -801,7 +812,8 @@ function interiorRegion(spec) {
   // FRONT-WALL EXIT in a built room = an OPENING (Van 2026-12-11 "maybe just an opening from inside coming out"):
   // no door slab poking out of the wall — the wall is cut and you see the path outside (OverworldScene._buildExitOpening).
   const isFront = (d) => (H - 1 - d.ty) <= Math.min(d.tx, d.ty, W - 1 - d.tx);
-  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, opening: !!d.opening || (!!room && d.to === 'back' && !d.stairs && isFront(d)), ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
+  const isTop = (d) => d.ty <= 1;   // a way out through the TOP edge (the towns' road out, top-left)
+  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, opening: !!d.opening || (d.to === 'back' && !d.stairs && !d.marker && (isFront(d) || isTop(d))), openingSide: (d.to === 'back' && !isFront(d) && isTop(d)) ? 'top' : 'bottom', ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
   const chestData = chests.map((c) => ({ ...c, id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 15, private: !!c.private }));
   return {
     key, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
@@ -878,6 +890,7 @@ export const TEST_CAVE_F2 = interiorRegion({
 // as a few blocks + a lane. Walls all round; the entry door at the spawn; district CHESTS (markers).
 // navGate-validated (the street grid connects spawn → exit + every chest). Greybox only — NO art.
 // =============================================================================
+const SOLID_DRESS = /^prop_(barrel|crate|well|cart|wagon|rock|boulder|statue|fountain|anvil|wreck|stump|log)/;   // town dressing that BLOCKS (docks, signs, flowers, decals stay walkable)
 function griddedSettlement(spec) {
   const { key, otx, oty, W, H, pitch = 7, street = 2, floor = 'dirt', mapColor = 0x3a3a3a, label, doors = [], chests = [],
     groundTint = null, buildings = [], npcs = [], dressing = [], spawnTile = null } = spec;
@@ -899,8 +912,24 @@ function griddedSettlement(spec) {
   }
   // REAL buildings dressed onto the block footprints (visual — the block tiles already collide) + decor.
   for (const b of buildings) props.push({ key: b.key, x: ox + b.tx * TILE + TILE / 2, y: oy + b.ty * TILE + TILE / 2 + (b.dy || 0), solid: false, scale: b.scale || 1, tint: b.tint });
-  for (const d of dressing) props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint });
-  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H) }));
+  for (const d of dressing) {
+    props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint });
+    // SOLID DRESSING (Van 2026-12-12 'object collision'): a town's barrels, crates, carts, wells were drawn with NO collider
+    // (you walked through them). Same rule as interior furniture (BUILD-RULES B4): the opaque width x a ground band at
+    // the base, centred on the sprite (drawn at its centre here), and the tile under it is carved from the nav grid.
+    const ob = OPAQUE_BOUNDS[d.key], pd = PROPS[d.key], sc = d.scale || 1;
+    if ((d.solid ?? SOLID_DRESS.test(d.key)) && ob && pd) {
+      const cw = Math.max(12, (ob.x1 - ob.x0 + 1) * sc), chh = Math.max(10, Math.min(20, (ob.y1 - ob.y0 + 1) * sc));
+      const cx = ox + d.tx * TILE + TILE / 2 + (((ob.x0 + ob.x1 + 1) / 2) - pd.width / 2) * sc;
+      const cb = oy + d.ty * TILE + TILE / 2 + (d.dy || 0) + ((ob.y1 + 1) - pd.height / 2) * sc;   // the base (sprite centred on its tile)
+      colliders.push({ x: cx, y: cb - chh / 2, w: cw, h: chh });
+      const bty = Math.floor((cb - 1 - oy) / TILE), btx = Math.floor((cx - ox) / TILE);
+      if (walkable[bty] && btx > 0 && btx < W - 1) walkable[bty][btx] = 0;
+    }
+  }
+  // the town's way OUT is an OPENING in its border (Van 2026-12-12: every way out is the new opening, no door slab)
+  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H),
+    ...(d.to === 'back' && !d.stairs ? { opening: true, openingSide: d.ty <= 1 ? 'top' : 'bottom' } : {}) }));
   const chestData = chests.map((c) => ({ ...c, id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 20, private: !!c.private }));
   const sp = spawnTile || { tx: 1, ty: 1 };
   return {
@@ -933,7 +962,7 @@ const _SB_DRESS = [];
 for (let x = 4; x <= 11; x++) _SB_DRESS.push({ tx: x, ty: 3, key: 'prop_dock' });                                                    // the boardwalk along the N waterfront
 _SB_DRESS.push({ tx: 16, ty: 2, key: 'prop_wreck', scale: 0.85 });                                                                   // the namesake beached shipwreck
 _SB_DRESS.push({ tx: 9, ty: 2, key: 'prop_boat' });                                                                                  // a rowboat at the dock
-_SB_DRESS.push({ tx: 5, ty: 5, key: 'prop_barrel' }, { tx: 12, ty: 5, key: 'prop_barrel', tint: 0x8a7a6a }, { tx: 26, ty: 12, key: 'prop_barrel' }, { tx: 12, ty: 26, key: 'prop_barrel', tint: 0x6a6258 });
+_SB_DRESS.push({ tx: 5, ty: 5, key: 'prop_barrel' }, { tx: 12, ty: 5, key: 'prop_barrel', tint: 0x8a7a6a }, { tx: 23, ty: 13, key: 'prop_barrel' }, { tx: 12, ty: 26, key: 'prop_barrel', tint: 0x6a6258 });
 export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 'SALTBREAK (city)', otx: 400, oty: 400, W: 56, H: 40, pitch: 7, street: 2, mapColor: 0x4a6e8a,
   floor: 'dirt', groundTint: 0xb3ab97, spawnTile: { tx: 4, ty: 1 },   // sandy-grey shore tint; arrive on the quayside
   doors: [
@@ -982,7 +1011,7 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],
       topics: [{ q: 'The nets', a: [`"Honest work, this. The sea gives if you don't grab. ...Not everyone here believes that."`] }] },
   ],
-  chests: [{ tx: 7, ty: 7, id: 'saltbreak_docks', gold: 40 , owner: null }, { tx: 28, ty: 14, id: 'saltbreak_market', gold: 35 , owner: null }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 , owner: 'the mansion\'s master' }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 , owner: null }] });
+  chests: [{ tx: 7, ty: 7, id: 'saltbreak_docks', gold: 40 , owner: null }, { tx: 30, ty: 14, id: 'saltbreak_market', gold: 35 , owner: null }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 , owner: 'the mansion\'s master' }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 , owner: null }] });
 export const TOWN_STONEREACH = griddedSettlement({ key: 'town_stonereach', label: 'Stonereach (town)', otx: 400, oty: 446, W: 36, H: 28, pitch: 8, street: 2, mapColor: 0x8a93a8,
   doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Stonereach' }], chests: [{ tx: 8, ty: 8, id: 'stonereach_hall', gold: 30 , owner: 'the Stonereach hall' }, { tx: 24, ty: 16, id: 'stonereach_mine', gold: 25 , owner: null }] });
 const MARSH_FOLK = [   // item 4: skin-tone + hair-colour variety across the marsh folk
@@ -1026,11 +1055,12 @@ export const TOWN_MIREFEN = griddedSettlement({ key: 'town_mirefen', label: 'Mir
 // (weathered, dim). Walk in from the Mirefen street; walk out returns to the town (return-stack).
 export const MIREFEN_HUT = interiorRegion({
   key: 'mirefen_hut', otx: 490, oty: 560, W: 11, H: 9, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 7 },
+  room: { floor: 'dark', wall: 'brown', panel: 'dark', windows: [3] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 7, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 8, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
-    { tx: 2, ty: 6, key: 'prop_bush', solid: false, scale: 0.6, tint: 0x6b7560 },
+    { tx: 2, ty: 6, key: 'prop_plant_fern', solid: false, scale: 0.9 },   // a potted marsh-fern (was a garden bush growing indoors)
   ],
   // (no NPC: Yssa keeps the boardwalk outside all day; she was ALSO standing in here — one person in two places)
   npcs: [],
@@ -1076,6 +1106,7 @@ export const VILLAGE_1 = griddedSettlement({ key: 'vil_fenwick', label: 'Fenwick
 // Fenwick's furnished cottage (proven pipeline)
 export const FENWICK_HOME = interiorRegion({
   key: 'fenwick_home', otx: 512, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'warm', wall: 'tan', panel: 'dark', windows: [3] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
@@ -1356,6 +1387,7 @@ export const GH_HOME2 = interiorRegion({
 // warm-wood floors). _resolveBuildingDoor rotates a generic home across these by a position hash.
 export const HOUSE_GENERIC = interiorRegion({   // v1 — cosy cottage
   key: 'house_generic', otx: 600, oty: 615, W: 10, H: 8, floor: 'stone', mapColor: 0x4e4636, groundTint: 0x6a5e4c, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'warm', wall: 'tan', panel: 'dark', windows: [3] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
@@ -1365,6 +1397,7 @@ export const HOUSE_GENERIC = interiorRegion({   // v1 — cosy cottage
 });
 export const HOUSE_V2 = interiorRegion({   // v2 — bookish / wardrobe
   key: 'house_v2', otx: 600, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x46443a, groundTint: 0x6e6450, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'dark', wall: 'brown', panel: 'dark', windows: [2, 5.5] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 4, ty: 1, key: 'prop_cabinet', solid: true, scale: 0.85 },
@@ -1374,6 +1407,7 @@ export const HOUSE_V2 = interiorRegion({   // v2 — bookish / wardrobe
 });
 export const HOUSE_V3 = interiorRegion({   // v3 — humble / storeroom
   key: 'house_v3', otx: 612, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x504636, groundTint: 0x73654c, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'mid', wall: 'tan', panel: 'dark', windows: [4] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
@@ -1383,6 +1417,7 @@ export const HOUSE_V3 = interiorRegion({   // v3 — humble / storeroom
 });
 export const HOUSE_V4 = interiorRegion({   // v4 — family (two beds)
   key: 'house_v4', otx: 624, oty: 560, W: 10, H: 8, floor: 'stone', mapColor: 0x4a463c, groundTint: 0x6c6250, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'light', wall: 'cream', panel: 'dark', windows: [3, 7] },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 2, key: 'prop_bed', solid: true, scale: 0.9, tint: 0xc8b8a0 },
@@ -1392,6 +1427,7 @@ export const HOUSE_V4 = interiorRegion({   // v4 — family (two beds)
 });
 export const HOUSE_V5 = interiorRegion({   // v5 — tidy / hearth-front
   key: 'house_v5', otx: 588, oty: 560, W: 10, H: 8, floor: 'stone', mapColor: 0x524a3a, groundTint: 0x70654e, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'pale', wall: 'cream', panel: 'cream', windows: [6, 8], cap: 0x2a2630, capHi: 0x5c5668 },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 7, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 4, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
@@ -1427,6 +1463,7 @@ export const GH_ORCHARD_DEN = (() => {
 })();
 export const FORGE_GENERIC = interiorRegion({
   key: 'forge_generic', otx: 612, oty: 615, W: 10, H: 8, floor: 'dirt', mapColor: 0x4a3a2e, spawn: { tx: 5, ty: 6 },
+  room: { floor: 'dark', wall: 'slate', windows: [6], cap: 0x1c1a1e, capHi: 0x4a4650, wallTint: 0x9a96a6 },   // built walls + an opening exit (Van 2026-12-12: these rendered as walled-less dirt caves)
   doors: [{ tx: 5, ty: 6, to: 'back', label: 'Step outside' }],
   furniture: [
     { tx: 2, ty: 1, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 4, ty: 3, key: 'prop_anvil', solid: true, scale: 1.3 }, { tx: 8, ty: 2, key: 'prop_barrel', solid: true },
@@ -1501,7 +1538,26 @@ export const MARA_COTTAGE = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, ...WORLD_LAYOUT];
+// THE BINDING CHAMBER (M19-M20) — the Spire's summit room: the Warden of the Binding, the fifth shard's altar, and
+// the god itself, 'vast beyond the room that cannot hold it' (pale stone, a ring of pillars, the light at the back).
+const SPIRE_STONE = 0xc8ccd8, SPIRE_GOLD = 0xf0d890;
+export const DUNGEON_SPIRE = (() => {
+  const r = interiorRegion({ key: 'dgn_spire', otx: 552, oty: 480, W: 16, H: 14, floor: 'rock', mapColor: 0xb8c2d0, groundTint: 0xb4b2c0, spawn: { tx: 8, ty: 12 },
+    doors: [{ tx: 8, ty: 12, to: 'back', label: 'Down the Spire', opening: true }],
+    furniture: [
+      { key: 'prop_altar', tx: 8, ty: 1, solid: true, scale: 0.8, tint: SPIRE_GOLD },   // the fifth shard's altar, before the god's light
+      { key: 'prop_rock_crag', tx: 2, ty: 3, solid: true, scale: 0.8, tint: SPIRE_STONE }, { key: 'prop_rock_crag', tx: 13, ty: 3, solid: true, scale: 0.8, tint: SPIRE_STONE },
+      { key: 'prop_rock_boulder', tx: 2, ty: 11, solid: true, scale: 0.8, tint: SPIRE_STONE }, { key: 'prop_rock_boulder', tx: 13, ty: 11, solid: true, scale: 0.8, tint: SPIRE_STONE },
+      // four pillars: cover in the fight
+      { key: 'prop_rock_small', tx: 4, ty: 6, solid: true, tint: SPIRE_STONE }, { key: 'prop_rock_small', tx: 11, ty: 6, solid: true, tint: SPIRE_STONE },
+      { key: 'prop_rock_small', tx: 4, ty: 10, solid: true, tint: SPIRE_STONE }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: SPIRE_STONE },
+      // the binding's sigil on the floor where the Warden stands (walkable)
+      ...[7, 8, 9].flatMap((tx) => [7, 8].map((ty) => ({ key: 'prop_seawater', tx, ty, flat: true, tint: SPIRE_GOLD }))),
+    ],
+  });
+  return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 552 + 8, ty: 480 + 5 } } };
+})();
+export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

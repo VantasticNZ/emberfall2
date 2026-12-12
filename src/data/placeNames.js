@@ -19,6 +19,7 @@ export const PLACE_NAMES = {
   mirefen_hut: 'A Mirefen Hut', town_mirefen: 'Mirefen',
   town_stonereach: 'Stonereach', city_saltbreak: 'Saltbreak',
   forge_generic: 'A Forge', dgn_keep: 'The Keep', dgn_shrine: 'The Sunken Shrine',
+  dgn_spire: 'The Binding Chamber',
 };
 
 const PREFIX = /^(gh|dgn|vil|town|city)_/;

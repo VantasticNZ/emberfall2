@@ -109,6 +109,15 @@ export class QuestEngine {
 
   /** Recompute locked/available/locked-out for every not-yet-active/complete quest. */
   refresh() {
+    // REPLAY the unlocks of what is already DONE (FLAGGED minimal fix, 2026-12-12): a quest set loaded AFTER its
+    // unlocker completed (the Spire's M17, added to a save where M16 was already finished) stayed 'locked' forever.
+    // Idempotent: a finished quest's unlocks (and its chosen choice's) are always meant to be open.
+    for (const id in this.defs) {
+      if (this.state[id] !== 'complete') continue;
+      (this.defs[id].unlocks || []).forEach((u) => this.unlocked.add(this._resolve(u)));
+      const c = this.chosen[id] && (this.defs[id].choices || []).find((x) => x.id === this.chosen[id]);
+      if (c) (c.unlocks || []).forEach((u) => this.unlocked.add(this._resolve(u)));
+    }
     for (const id in this.defs) {
       const s = this.state[id];
       if (s === 'active' || s === 'complete') continue;

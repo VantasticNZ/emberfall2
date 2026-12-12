@@ -1197,6 +1197,40 @@ const tile = (px) => Math.round(px / TILE);
   else ok('childhood-spine: M3→M4→M5→M6→M7 chain + M6 time_skip bridge + Sela placed + every start wired (M4 cave-walk · M5 festival · M5→M6 auto · M7 auto-start) — the arc plays to adulthood');
 }
 
+// EXITS-ARE-OPENINGS + HOMES-HAVE-WALLS (Van 2026-12-12: 'still some inconsistent doors — all should be the new
+//   style of an opening when inside a building or going out'). (a) Every way OUT ('back') that is not a stair or a
+//   cave-mouth marker renders as an OPENING (no door slab). (b) Every interior with a bed, fireplace, dresser or anvil
+//   is a BUILT room (walls, panelling, windows) — eight homes rendered as wall-less dirt caves.
+{
+  const slabs = [], caves = [];
+  for (const R of REGIONS) {
+    for (const d of (R.interactables || [])) if (d.via === 'door' && d.to === 'back' && !d.stairs && !d.marker && !d.opening) slabs.push(`${R.key}: '${d.prompt}'`);
+    const lived = (R.props || []).some((p) => /^prop_(bed|fireplace|dresser|anvil)/.test(p.key));
+    if (R.interior && !R.settlement && !/^dgn_/.test(R.key) && lived && !R.room) caves.push(R.key);   // (dungeons are stone by design)
+  }
+  if (slabs.length) fail('EXITS-ARE-OPENINGS: a way out still renders as a door slab:' + slabs.map((v) => '\n      ' + v).join(''));
+  else if (caves.length) fail('HOMES-HAVE-WALLS: a lived-in interior has no built room (renders as a dirt cave): ' + caves.join(', '));
+  else ok('exits-are-openings + homes-have-walls: every way out is an opening; every lived-in room is built');
+}
+
+// MAIN-SPINE-LOADED (2026-12-12) — every main-story quest (M1..M20) must be LOADED into the game's quest engine.
+//   The Spire's M17-M20 were complete, tested DATA that the running game never loaded: M16 'unlocked' a quest that
+//   did not exist, so the endgame was unreachable while every data test was green. Parse the engine's quest list in
+//   OverworldScene (the spread names + their import aliases) and check every M-quest is in it.
+{
+  const ow = readFileSync('src/scenes/OverworldScene.js', 'utf8');
+  const qi = await import('../src/data/quests/index.js');
+  const imp = ow.match(/import \{([^}]*)\} from '\.\.\/data\/quests\/index\.js'/);
+  const alias = {}; for (const part of (imp ? imp[1] : '').split(',')) { const [a, b] = part.trim().split(/\s+as\s+/); if (a) alias[(b || a).trim()] = a.trim(); }
+  const list = ow.match(/new QuestEngine\(\{[^)]*quests: \[([^\]]*)\]/);
+  const loaded = new Set();
+  for (const m of (list ? list[1] : '').matchAll(/\.\.\.(\w+)/g)) for (const q of (qi[alias[m[1]] || m[1]] || [])) loaded.add(q.id);
+  const missing = QUESTS.filter((q) => /^M\d+$/.test(q.id) && !loaded.has(q.id)).map((q) => q.id);
+  if (!list) fail('MAIN-SPINE-LOADED: could not find the QuestEngine quest list in OverworldScene');
+  else if (missing.length) fail(`MAIN-SPINE-LOADED: main quests defined but NOT loaded in the game (unreachable): ${missing.join(', ')}`);
+  else ok(`main-spine-loaded: all ${QUESTS.filter((q) => /^M\d+$/.test(q.id)).length} main quests are in the running game's engine`);
+}
+
 // L2 DIALOG-SPEAKER-PRESENT (GAME-LAWS L2) — no disembodied speakers. A dialog node's named speaker, IF it is
 //   a PLACED NPC (a real wandering NPC somewhere), must be placed in a region the quest's GIVER is also in —
 //   so the line fires only where that NPC is present. (The bug: Bram, placed at the GH forge, spoke in M1
@@ -1219,6 +1253,7 @@ const tile = (px) => Math.round(px / TILE);
     const gset = givers[q.id]; if (!gset || !gset.size) continue;   // no placed giver → not a walk-up dialog
     for (const k of Object.keys(q.dialogue.nodes)) {
       const sp = q.dialogue.nodes[k].speaker; if (!sp) continue;     // narration
+      if (q.dialogue.nodes[k].here) continue;                        // `here`: they step in BESIDE you for the line (_summonName) — present by construction
       const placed = npcRegions[sp]; if (!placed) continue;          // quest-only voice (placed nowhere) → exempt
       const shares = [...placed].some((r) => gset.has(r) || gset.has(parentOf[r]));
       if (!shares) bad.push(`${q.id}.${k}: '${sp}' speaks but is placed in [${[...placed].join(',')}], not where the quest plays [${[...gset].join(',')}]`);

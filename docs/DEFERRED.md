@@ -411,3 +411,19 @@ about the gate graffiti). WHEN: the cross-region content pass.
 - **When:** after the Spire (QUEUE 6), or when Van asks for more housing.
 - **Days pass only by sleeping** (the overworld clock is still — see DAY/NIGHT CYCLE above): rent and the mending of
   owned breakables follow sleep. When the live clock lands, they follow it with no change.
+
+## SPIRE — what v1 of the endgame leaves for later (2026-12-12)
+- **The ascent's tool gates as PLAY** (lantern-dark vault, grapple face, hookshot chasm, fire/ice seal): M18 narrates
+  them at places on the climb; the Spire is still a greybox corridor. **When:** the Spire art pass (QUEUE 8 look pass).
+- **The Warden's mixed moveset** ('shrouds like the Guardian, hooks like the Tideward...'): it fights with the shared
+  boss behaviours (shielded -> brute at half, twist 'begging'). **When:** the boss difficulty pass (QUEUE 9).
+- **The god itself on screen** in the Binding Chamber (a light/visual at the altar wall). **When:** the look pass.
+- **Ending-specific world changes after the credits** (e.g. Tyrant: people kneel; Liberator: the sky). v1: the cards
+  say it; the world is unchanged. **When:** after Van plays the ending.
+- **Emberwood side quests SE1-SE5 + PH4 are defined but not loaded** (QUEUE 7 — next).
+
+## TOWN ENTRANCE DOORS (block-grid towns) — 2026-12-12
+- Saltbreak, Stonereach, Mirefen and the five villages are block-lattice towns with building art laid on the blocks;
+  their ENTRANCE interactables are door slabs on the street beside the building, not the building's own painted
+  doorway (DOOR-SYSTEM). Ways OUT are all openings now. **When:** ROADMAP 2.4 (inline conversion of these towns to the
+  doorway system), or sooner if Van flags a specific one.

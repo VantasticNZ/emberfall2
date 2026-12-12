@@ -365,7 +365,7 @@ export const WORLD = {
       schedule: sched([['dawn', 18, 12, 'tend'], ['day', 18, 12, 'tend'], ['dusk', 19, 13, 'idle'], ['night', 19, 14, 'sleep']]) },
     // SELA, of the Oracles (adult) — sent the orphaned child west after the burning; present in the rebuilt town
     // for M7's charge. She hosts M7 (the adult-return beat also auto-opens on arrival; she's the in-world giver).
-    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'], quest: 'M7',
+    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'], quest: 'M7', hideAfter: 'M16',   // she goes north to the Spire to meet you (M17)
       greeting: ['The west road gave you back to us. The Flame is tended again — by safer hands than a grieving child\'s. Walk easy in Greenhollow.'],
       done: ['Tend to the living, child. The dead keep their own counsel — and so, for now, do the Oracles.'],
       // PURITY: an oracle reads the Flame's mark on a soul — she watches the pure with hope, the corrupt with wary calm.

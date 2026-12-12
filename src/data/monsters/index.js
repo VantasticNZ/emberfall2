@@ -176,6 +176,16 @@ export const BOSSES = {
       { belowHp: 0.5, behaviour: 'brute', twist: 'pained' },    // the twist
     ],
   },
+  warden: {
+    name: 'The Warden of the Binding', region: 'Hollow Spire',
+    stats: { hp: 220, dmg: 20, speed: 3 },
+    trick: { tool: TOOLS.tool_firefrost, desc: 'Everything the road taught you: burn or freeze the side it guards, then strike.' },
+    twistDesc: 'At half health it stops defending the god and begs you to end it.',
+    phases: [
+      { behaviour: 'shielded' },                                   // every guardian's guard, fused
+      { belowHp: 0.5, behaviour: 'brute', twist: 'begging' },      // the twist: it wants it over
+    ],
+  },
   tideward: {
     name: 'The Tideward', region: 'Tidewreck Coast',
     stats: { hp: 150, dmg: 17, speed: 3 },
