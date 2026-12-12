@@ -32,17 +32,15 @@ export const SUNDERED_PEAKS = [
         karma: { purity: -10 }, deed: 'lean_owner', ending: 'T-lean',
         note: 'Power has its uses; the miners close ranks against you.' },
     ],
-    dialogue: { start: 'climb', nodes: {
-      climb: { speaker: '', text:
-        "North of Greenhollow the green rises into grey — foothills, then a terraced stone town clinging " +
-        "to the mountainside. Above it all, ruined against the sky, the old oracle seat: Cinder Keep.",
-        options: [ { label: '(Climb into the town.)', to: 'town' } ] },
-      town: { speaker: 'Stonewright', text:
+    // PLAYED (2026-12-12): you've WALKED the climb by the time anyone speaks — the town's Stonewright greets you
+    // (he gives it), then the conversation pauses until you find the Miner (the dispute is HIS to put to you).
+    dialogue: { start: 'town', nodes: {
+      town: { speaker: 'Stonewright', step: 'town', text:
         "Lowlander. *hard eyes, not unkind* Aye, the Order ruled from the Keep, before it broke. You'll " +
         "not reach it though — the way up's sheer, needs more than fingers. And this town's too busy " +
         "tearing itself apart to help you: miners on one side, the owner on the other.",
         options: [ { label: '(Find someone who knows the route up.)', to: 'dispute' } ] },
-      dispute: { speaker: 'Miner', text:
+      dispute: { speaker: 'Miner', step: 'route', text:
         "Want the route to the Keep? I know it — climbed these crags since I could walk. But Mike Hunt " +
         "that owns the mine is squeezing us to the bone, and I'll not do favours for them as side with " +
         "him. Stand with us, and I'll guide you up myself.",

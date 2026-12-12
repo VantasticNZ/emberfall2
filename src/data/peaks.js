@@ -45,7 +45,7 @@ export const PEAKS = {
   // Townsfolk. The Miner gives M11 (arrival + dispute). Mike Hunt gives SP3
   // (faction fork), the Stranger gives SP5 (the morality TRICK). Bounty-Master = SP2.
   npcs: [
-    { tx: 18, ty: 18, facing: 'down', name: 'Miner', speed: 60, expression: 'neutral', parts: MINER, quest: 'M11',
+    { tx: 18, ty: 18, facing: 'down', name: 'Miner', speed: 60, expression: 'neutral', parts: MINER,
       greeting: ['The way up’s sheer — you’ll want the route, and the town’s say-so.'],
       // SOCIAL DEMO: TRUST — the secret-pass option appears ONLY once your deeds have
       // earned the miners' trust (e.g. standing with them). Betrayers never see it.
@@ -65,7 +65,7 @@ export const PEAKS = {
       greeting: ['*won’t meet your eye* ...later. Not here.'] },
     { tx: 28, ty: 20, facing: 'down', name: 'Bounty-Master', speed: 60, expression: 'neutral', parts: BOUNTY, quest: 'SP2',
       greeting: ['Coin on the board for the Crag Beast — if you’ve the steel.'] },
-    { tx: 15, ty: 15, facing: 'down', name: 'Stonewright', speed: 60, expression: 'neutral', parts: STONEWRIGHT,
+    { tx: 15, ty: 15, facing: 'down', name: 'Stonewright', speed: 60, expression: 'neutral', parts: STONEWRIGHT, quest: 'M11',   // M11 giver: the town greets you
       greeting: ['The Order ruled from the Keep, before it broke. Mind the crags.'] },
   ],
 
