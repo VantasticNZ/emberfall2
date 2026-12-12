@@ -825,6 +825,8 @@ export class OverworldScene extends Phaser.Scene {
     const ox = R.origin.x, oy = R.origin.y, c = (s) => ({ x: ox + s.tx * TILE + TILE / 2, y: oy + s.ty * TILE + TILE / 2 });
     this._m2Sites = { eggs: c(m2.eggs), water: c(m2.water), pen: c(m2.pen), henHome: c(m2.henHome),
       roam: { x0: ox + m2.roam.x0 * TILE, y0: oy + m2.roam.y0 * TILE, x1: ox + m2.roam.x1 * TILE, y1: oy + m2.roam.y1 * TILE } };
+    // her roost sat 48px OUTSIDE the roam box, so the first flee step clamped her in: a one-frame jump (audit 2026-12-13)
+    { const r = this._m2Sites.roam, h = this._m2Sites.henHome; r.x0 = Math.min(r.x0, h.x - 8); r.x1 = Math.max(r.x1, h.x + 8); r.y0 = Math.min(r.y0, h.y - 8); r.y1 = Math.max(r.y1, h.y + 8); }
     // INTERACTION-VERB SYSTEM (item 3): the chores resolve to real VERBS, not text steps. The action button's
     // prompt names the verb. COLLECT eggs (physical ground objects you pick up). WATER. PICK UP Henrietta.
     // EGGS — physical collectable objects at the coop nest (COLLECT verb), present while the eggs chore is current.
