@@ -1033,6 +1033,22 @@ const TESTS = [
     R.check('[ST5] walking into Cribbins Cove springs the betrayal (no giver needed)', st5.q === 'ST5' && st5.st === 'active', JSON.stringify(st5));
     R.check(`[side quests] all ${CASES.length} newly reachable side quests START with a real E at their giver or place, approached from an OPEN side (never from inside a solid)`, bad.length === 0, JSON.stringify(bad));
   },
+  // T22 — NO NPC ON A BUILDING DOORSTEP (first-hour audit 2026-12-13). Hand-built regions derive their building doors
+  // from the door ART at runtime, so the data gate NPCS-CLEAR-OF-DOORS cannot see them. Bram ambled to the forge
+  // doorway (Van's report 2026-12-11; still live): beside him, E entered the forge. Hodge (48px) and Bazy (34px) too.
+  // Fails for any NPC whose body is within 72px (just under 2 tiles) of a doorstep. Greenhollow (the first hour).
+  async function t22_npcs_clear_of_building_doors(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const ds = window.__EMBER.scene.getScene('Overworld')._buildingDoors || []; return ['gh_forge', 'tankard_f1'].every((k) => ds.some((d) => d.to === k)); }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    await frames(page, 30);
+    const near = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const out = [];
+      for (const o of s.children.list) { if (!o.active || !o.name || !o.getData || !o.getData('def')) continue;
+        for (const d of (s._buildingDoors || [])) { const dist = Math.hypot(o.x - d.dcx, o.y - d.dcy); if (dist < 72) out.push(`${o.name} ${Math.round(dist)}px from the ${d.to} doorstep`); } }
+      const ds = s._buildingDoors || []; return { doors: ds.length, forgeTavern: ['gh_forge', 'tankard_f1'].every((k) => ds.some((d) => d.to === k)), out }; });
+    R.check('[doorsteps] the forge + Tankard doors are registered (the check can see them)', near.forgeTavern, `doors=${near.doors}`);
+    R.check('[doorsteps] no Greenhollow NPC stands within 72px of a building doorstep (E would enter instead of talk)', near.out.length === 0, JSON.stringify(near.out));
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------

@@ -153,6 +153,7 @@ export const WORLD = {
     // ---- the SMITHY district (set apart, W — heat + noise) ----
     { key: 'prop_forge', tx: 10, ty: 24, solid: true, door: 'gh_forge', sign: 'prop_sign_forge' },
     { key: 'prop_barrel', tx: 8, ty: 26, solid: true }, { key: 'prop_barrel', tx: 13, ty: 25, solid: true },
+    { key: 'prop_anvil', tx: 13.8, ty: 23.8, solid: true },   // the anvil 'out front of the forge' the M1 tracker sends you to (was never placed); clear of the doorway
 
     // ---- HENRIETTA'S PEN (M2 "Chores + Mischief") — a small fenced coop in the SW meadow, by the brook.
     //      Real fence sprites (no coop sheet in the library → an honest readable pen, not a colour-box).
@@ -240,7 +241,7 @@ export const WORLD = {
     // L2 STORY-CLAIM: Bram is AT THE FORGE (the building is at tx10,24) — exactly where Mara's M1 line sends
     // you. quests:['M1'] + questNode:'forge' host the M1 forge-beat HERE, with Bram present, once Mara starts it.
     // Bram stands 1.5 tiles OFF the forge doorstep (was ON it: E entered the forge — BUILD-RULES I2)
-    { tx: 12.5, ty: 26.2, facing: 'down', name: 'Bram', childOnly: true, tempo: 'ambler', speed: 70, expression: 'neutral', parts: BRAM,
+    { tx: 14.9, ty: 23.4, facing: 'left', name: 'Bram', childOnly: true, tempo: 'ambler', speed: 0,   /* AT HIS ANVIL, a fixture (he ambled to the forge doorway, where E entered the forge instead — first-hour audit 2026-12-13) */ expression: 'neutral', parts: BRAM,
       quests: ['M1'], questNode: 'forge', greeting: [
       "There's my little terror — up early for once! The forge is hot if you've come to watch me work.",
     ],
@@ -276,8 +277,8 @@ export const WORLD = {
         steel: { speaker: 'Bram', text: "Steel? Hah — earn some years first. Master the practice blade, then we'll talk edges.", options: [{ label: '(Fair enough.)', end: true }] },
       } },
       schedule: sched([['dawn', 12, 25, 'idle'], ['day', 11, 26, 'hammer'], ['dusk', 13, 23, 'chat'], ['night', 15, 24, 'sleep']]) },
-    { tx: 7.9, ty: 26.4, facing: 'right', name: 'Hodge',   // at the forge's FRONT, left of the door (was 9,23: inside the forge's footprint, hidden behind its walls)
-      tempo: 'ambler', speed: 70, expression: 'neutral', parts: HODGE, quest: 'SG3', quests: ['PH3'],
+    { tx: 6.6, ty: 26.6, facing: 'right', name: 'Hodge',   /* 2026-12-13: moved a tile further from the forge doorway (was 48px from the doorstep) */   // at the forge's FRONT, left of the door (was 9,23: inside the forge's footprint, hidden behind its walls)
+      tempo: 'ambler', speed: 0, expression: 'neutral', parts: HODGE, quest: 'SG3', quests: ['PH3'],
       greeting: ['The forge runs hot all day. Come back when you\'ve hands for real work.'],
       greetByKarma: {   // REACTIVITY: Hodge warms to the kind, cools to the cruel
         good: ["There's a face the town's glad to see. Sit by the heat a while.", 'Heard what you did for folk. Steel\'s honest, and so are you.'],
@@ -382,7 +383,7 @@ export const WORLD = {
     { tx: 40, ty: 21, facing: 'left', name: 'Seymour Butz', speed: 0, expression: 'sad', adultOnly: true, quest: 'PH6',
       parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_maroon', 'pants_brown', 'shoes_brown'],
       greeting: ['*glaring at a mule that is glaring at two identical haystacks* Don\'t. Just... don\'t ask.'] },
-    { tx: 30, ty: 18, facing: 'down', name: 'Bazy Lastard', tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
+    { tx: 33, ty: 18.3, facing: 'left', name: 'Bazy Lastard',   /* 2026-12-13: off the tavern doorstep (34px: E entered the Tankard instead of talking) */ tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
       greeting: ['*hic* Oi. You. ...nah, later. Me back\'s gone.'],
       schedule: sched([['dawn', 30, 18, 'idle'], ['day', 30, 18, 'chat'], ['dusk', 30, 18, 'chat'], ['night', 29, 18, 'idle']]) },   // the drunk never leaves the tavern
     // PEM is NOT placed here. Per LORE-CANON + SG2 ("PEM WOZ ERE"), Pem is a LATE-GAME reveal — an elusive

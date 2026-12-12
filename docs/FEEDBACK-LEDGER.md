@@ -91,6 +91,8 @@
 
 | 2026-12-13 | (loop, self-found) The cameos were never loaded; the quest engine was never given the day/night clock, so night-only quests could never open | FIXED (this commit): cameos loaded + placed; clock wired (quests.time = tod, refresh on phase change); night-only sites show only at night; T21 +10 | CAM5 DEFERRED (roaming-encounter system needs a spec) |
 
+| 2026-12-13 | (loop, first-hour audit; RECURRING of Van's 2026-12-11 player-pass) Beside Bram at the forge door, E entered the forge instead of talking: he ambles back to the doorway. Hodge (48px) and Bazy (34px) also on doorsteps | FIXED (this commit): the anvil the M1 tracker names is placed out front, clear of the door; Bram stands at it (a fixture); Hodge and Bazy moved off the doorsteps; walked up with real keys, E talks to Bram | Systemic: BUILD-RULES I30 + runtime T22 (doorsteps) + verify NPCS-HAVE-A-BODY |
+
 ---
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open

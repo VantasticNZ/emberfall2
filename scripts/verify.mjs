@@ -1244,6 +1244,16 @@ const tile = (px) => Math.round(px / TILE);
   if (unloaded.length) console.log(`  (known, not yet loaded — BUILD-LOOP queue: ${unloaded.join(', ')})`);
 }
 
+// NPCS-HAVE-A-BODY (2026-12-13) — every placed NPC has a non-empty parts list. A `//` comment typed into a one-line
+//   NPC object silently commented out the rest of the line (Bram and Bazy lost `parts`, Bazy his quest too): the
+//   object still parsed, the NPC was an invisible, empty container that still answered E. Twice in one session.
+{
+  const { REGIONS: RG } = await import('../src/data/worldmap.js');
+  const bad = [];
+  for (const R of RG) for (const n of (R.npcs || [])) if (!Array.isArray(n.parts) || !n.parts.length) bad.push(`${R.key}: ${n.name || '(unnamed)'}`);
+  if (bad.length) fail(`NPCS-HAVE-A-BODY: ${bad.length} placed NPC(s) have no parts (invisible; check for a // comment cutting a one-line object): ${bad.join('; ')}`);
+  else ok('NPCS-HAVE-A-BODY: every placed NPC has a body');
+}
 // NPCS-CLEAR-OF-DOORS (2026-12-13) — no NPC stands ON or right beside a door tile. Hugh Jass stood one tile above the
 //   Saltbreak tenement's door: walking up to talk to him stepped you onto the door and INTO the house (T21 caught it).
 {
