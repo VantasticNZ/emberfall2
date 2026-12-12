@@ -501,6 +501,25 @@ export class OverworldScene extends Phaser.Scene {
     if (R.cliffWalls) this._buildRegionCliffs(R);   // continuous cliff faces (QUALITY-SPEC C1)
     this._buildRegionWater(R);
     this._buildRegionDecals(R);
+    // GROUND WASH (look pass): a soft colour over part of the floor — Thornwell's ash-grey west and rimed-white east.
+    // Soft radial blobs (one generated gradient texture), seeded across the patch and tinted — drifts that fade out at
+    // the edges, never a box (a hard or stepped border) or a cell mosaic.
+    if ((R.groundWash || []).length && !this.textures.exists('wash_blob')) {
+      const ct = this.textures.createCanvas('wash_blob', 64, 64), cx = ct.getContext(), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); ct.refresh();
+    }
+    for (const w of (R.groundWash || [])) {
+      let seed = ((w.tx * 7919) ^ (w.ty * 104729) ^ (w.color >>> 0)) >>> 0;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const n = Math.round(w.w * w.h * 0.9), A = w.alpha || 0.3;
+      for (let i = 0; i < n; i++) {
+        const lx = (w.tx + 0.6 + rnd() * (w.w - 1.2)) * TILE, ly = (w.ty + 0.6 + rnd() * (w.h - 1.2)) * TILE;
+        const img = this.add.image(R.origin.x + lx, R.origin.y + ly, 'wash_blob').setTint(w.color).setAlpha(A * (0.35 + 0.35 * rnd()))
+          .setScale(1.4 + rnd() * 1.6).setDepth(DEPTH.FLOOR + 1);
+        this._regionObjs.push(img);
+      }
+    }
     if (R.greybox && R.nav) this._dressGreybox(R);
     // CHANNEL COLLIDERS — invisible static tile-rects (decoupled from prop footprints so
     // walls have no vertical seams the hero slips through). Used by the WEST_BELT route.
@@ -614,6 +633,12 @@ export class OverworldScene extends Phaser.Scene {
       // FLAT decor (rugs on the floor, paintings/curtains on a wall) never occludes actors: pinned to the floor layer.
       if (p.flat) spr.setDepth(DEPTH.FLOOR + 2); else DepthSort.trackProp(spr, b);   // y-sort by the FEET (opaque base) — the one game-wide rule
       this._regionObjs.push(spr);
+      // FROST (look pass): a multiply tint can only DARKEN, so a frozen roof stayed red. A pale copy of the sprite laid
+      // over it, pinned just above it in the sort, rimes it white without new art.
+      if (p.frost) { const fr = this.add.image(spr.x, spr.y, spr.texture.key).setOrigin(spr.originX, spr.originY).setScale(spr.scaleX, spr.scaleY)
+          .setTintFill(0xeef7ff).setAlpha(0.42);
+        if (p.flat) fr.setDepth(DEPTH.FLOOR + 2); else DepthSort.trackProp(fr, b);   // same feet box = same depth; added after = drawn on top
+        this._regionObjs.push(fr); }
       // WATER SHIMMER (look pass; DEFERRED 'dungeon water reads flat'): an interior pool gets staggered glints on a third
       // of its tiles and a droplet ring now and then, so a flooded floor reads as WATER, not a teal rug. Deterministic
       // per tile (no flicker on a rebuild); offset starts so the glints never pulse in unison.

@@ -898,7 +898,7 @@ export const TEST_CAVE_F2 = interiorRegion({
 const SOLID_DRESS = /^prop_(barrel|crate|well|cart|wagon|rock|boulder|statue|fountain|anvil|wreck|stump|log)/;   // town dressing that BLOCKS (docks, signs, flowers, decals stay walkable)
 function griddedSettlement(spec) {
   const { key, otx, oty, W, H, pitch = 7, street = 2, floor = 'dirt', mapColor = 0x3a3a3a, label, doors = [], chests = [],
-    groundTint = null, buildings = [], npcs = [], dressing = [], spawnTile = null } = spec;
+    groundTint = null, buildings = [], npcs = [], dressing = [], spawnTile = null, groundWash = [] } = spec;
   const ox = otx * TILE, oy = oty * TILE;
   const walkable = [], gated = [], colliders = [], props = [], floorRects = [];
   const dressed = buildings.length > 0;   // a finished town (real buildings) suppresses the greybox footprint-markers
@@ -916,9 +916,9 @@ function griddedSettlement(spec) {
     }
   }
   // REAL buildings dressed onto the block footprints (visual — the block tiles already collide) + decor.
-  for (const b of buildings) props.push({ key: b.key, x: ox + b.tx * TILE + TILE / 2, y: oy + b.ty * TILE + TILE / 2 + (b.dy || 0), solid: false, scale: b.scale || 1, tint: b.tint });
+  for (const b of buildings) props.push({ key: b.key, x: ox + b.tx * TILE + TILE / 2, y: oy + b.ty * TILE + TILE / 2 + (b.dy || 0), solid: false, scale: b.scale || 1, tint: b.tint, frost: !!b.frost });
   for (const d of dressing) {
-    props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint });
+    props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint, frost: !!d.frost });
     // SOLID DRESSING (Van 2026-12-12 'object collision'): a town's barrels, crates, carts, wells were drawn with NO collider
     // (you walked through them). Same rule as interior furniture (BUILD-RULES B4): the opaque width x a ground band at
     // the base, centred on the sprite (drawn at its centre here), and the tile under it is carved from the nav grid.
@@ -941,7 +941,7 @@ function griddedSettlement(spec) {
     key, label, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
     route: true, interior: true, settlement: true, mapColor, groundTint,
     terrain: { patches: [{ set: floor, rects: floorRects }] },
-    colliders, props,
+    colliders, props, groundWash,
     npcs: npcs.map((n) => ({ ...n, x: ox + n.tx * TILE + TILE / 2, y: oy + n.ty * TILE + TILE / 2 })),
     chests: chestData, interactables,
     spawn: { x: ox + sp.tx * TILE + TILE / 2, y: oy + sp.ty * TILE + TILE / 2 },
@@ -1150,16 +1150,18 @@ export const VILLAGE_4 = village('vil_oasis', 'Mirage Oasis', 400, 480, 0xd4ad6a
 // (Spec size 34x28 — kept at the 20x16 greybox footprint for now: DEFERRED, see DEFERRED.md.)
 export const VILLAGE_5 = griddedSettlement({ key: 'vil_thornwell', label: 'Thornwell', otx: 424, oty: 480, W: 20, H: 16, pitch: 9, street: 2, mapColor: 0x6a5a48,
   floor: 'dirt', groundTint: 0x8a8272, spawnTile: { tx: 4, ty: 1 },
+  // the split, on the ground too: ash-grey west, rime-white east, the two-tile street down the middle left bare
+  groundWash: [{ tx: 1, ty: 1, w: 8, h: 14, color: 0x241e1a, alpha: 0.42 }, { tx: 11, ty: 1, w: 8, h: 14, color: 0xeef6ff, alpha: 0.17 }],
   doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Thornwell' }],
   buildings: [
     { tx: 5, ty: 5, key: 'prop_house_b', tint: 0x5a3e34, dy: -6 },        // burnt
     { tx: 5, ty: 12, key: 'prop_house_a', tint: 0x5a3e34, dy: -8 },       // burnt
-    { tx: 14, ty: 5, key: 'prop_house_paneled', tint: 0x7ea6d6, dy: -6 }, // frozen
-    { tx: 14, ty: 12, key: 'prop_house_b', tint: 0x7ea6d6, dy: -6 },      // frozen
+    { tx: 14, ty: 5, key: 'prop_house_paneled', tint: 0x7ea6d6, dy: -6, frost: true }, // frozen (rimed white: the frost overlay)
+    { tx: 14, ty: 12, key: 'prop_house_b', tint: 0x7ea6d6, dy: -6, frost: true },      // frozen
   ],
   dressing: [
     { tx: 2, ty: 9, key: 'prop_bush', scale: 0.7, tint: 0x3a2a24 }, { tx: 8, ty: 13, key: 'prop_bush', scale: 0.6, tint: 0x3a2a24 },
-    { tx: 17, ty: 9, key: 'prop_bush', scale: 0.7, tint: 0x80b8e8 }, { tx: 11, ty: 13, key: 'prop_bush', scale: 0.6, tint: 0x80b8e8 },
+    { tx: 17, ty: 9, key: 'prop_bush', scale: 0.7, tint: 0x80b8e8, frost: true }, { tx: 11, ty: 13, key: 'prop_bush', scale: 0.6, tint: 0x80b8e8, frost: true },
     { tx: 8, ty: 3, key: 'prop_barrel', tint: 0x6a5446 }, { tx: 11, ty: 3, key: 'prop_sign', scale: 0.8, tint: 0x9a8f6a },
   ],
   npcs: [

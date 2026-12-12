@@ -57,7 +57,7 @@
 7. ~~Emberwood side quests~~ DONE 2026-12-13: SE1-SE5 + PH4 loaded (Thornwell's Settler + Elder Ash, the Peaks bounty board, four places in the wood); the new way-in gate also found 10 loaded side quests nothing started: all now have a giver or a place (T21). Still open: Thornwell to spec size (DEFERRED), the Ashen Marsh sides + cameos (item 7b).
 7b. ~~Ashen Marsh side quests~~ DONE 2026-12-13: SA1-SA5 + PH5 loaded (Yssa/Hagga after their beats, Mother Vell new, reed sites, a shrine side-passage); the gate (now incl. twists) also caught PH1 (Miner), PH6 (Seymour Butz, new) and ST5 (springs on entering Cribbins Cove). T21: 24 quests + the trap.
 7c. ~~The cameos~~ DONE 2026-12-13: loaded; Pellamy + Diogo (Stonereach), Sisyph + a Baker (Greenhollow), Petibon + Big Sal (Saltbreak), Old Karl (Marsh), Vinizar (Emberwood camp), the Shy Fisher's flowers, the crossroads sign, and NIGHT1 (only after dark: the quest engine had never been given the clock). CAM5 deferred (needs a roaming-encounter spec).
-8. **Look pass** — water/ice surface overlays, Thornwell frost overlay, Drowned Guardian art (DEFERRED rows).
+8. ~~Look pass~~ DONE 2026-12-13: the Drowned Guardian art (2eb23fe0), the interior water shimmer (73403676), Thornwell frost/ash (this commit). Still open: pool edges (DEFERRED).
 9. **Boss difficulty pass** — after Van plays (all four fell to ~20 scripted swings).
 
 ## QUALITY AREAS (rotate the audits through these)
