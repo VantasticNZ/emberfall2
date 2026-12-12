@@ -3918,7 +3918,10 @@ export class OverworldScene extends Phaser.Scene {
       const step = id ? (def?.steps || [])[this.quests.step?.[id]] : { desc: next.hint };
       this._trkHdr.setText(id ? (def?.title || id) : next.title);
       const host = id ? this._resumeHost(id) : null;   // a paused conversation names who picks it up
-      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (host ? (host.site ? `\n> ${host.name}.` : `\n> Talk to ${host.name}.`) : '') : '');
+      // MID-FIGHT the tracker names the fight, not the place you already stand in ("Step to the still water" during the
+      // Drowned Guardian): the boss node's site is where the fight STARTED, so it is the wrong instruction now
+      const fight = this._bossActive && this._bossQuest === id && this.boss;
+      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (fight ? `\n> Defeat ${this.boss.name || 'it'}.` : host ? (host.site ? `\n> ${host.name}.` : `\n> Talk to ${host.name}.`) : '') : '');
       const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
       if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
     }
