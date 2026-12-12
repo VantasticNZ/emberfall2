@@ -72,7 +72,9 @@ export class QuestEngine {
   _resolve(target) {
     if (this.defs[target]) return target;
     let best = null;
-    for (const id in this.defs) if (target.startsWith(id) && (!best || id.length > best.length)) best = id;
+    // only a LETTER branch suffix ('SG7ally' -> 'SG7'): 'M17' must never resolve to 'M1' when M17 isn't loaded —
+    // that made M1 (the first quest of a new game) unlock-gated, i.e. LOCKED (runtime T2, 2026-12-12).
+    for (const id in this.defs) if (target.startsWith(id) && /^[a-z_-]/i.test(target.slice(id.length)) && (!best || id.length > best.length)) best = id;
     return best || target;
   }
 

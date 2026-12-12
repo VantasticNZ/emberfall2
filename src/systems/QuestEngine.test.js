@@ -124,6 +124,18 @@ assert.equal(norm.choices[0].ending, 'T-lean');
 assert.deepEqual(parseDesignKarma('+M+P').karma, { morality: KARMA_UNIT, purity: KARMA_UNIT });
 pass('normalizer: a docs/QUEST-DATA.json quest maps cleanly into the engine schema');
 
+// An unlock naming a quest that ISN'T LOADED must not prefix-resolve to another id: 'M17' -> 'M1' made M1 (a new
+// game's first quest) unlock-gated = LOCKED (runtime T2 caught it, 2026-12-12). Letter branch-suffixes still resolve.
+{
+  const qs = [ { id: 'M1', unlocks: ['M2'] }, { id: 'M2' }, { id: 'M16', unlocks: ['M17'] }, { id: 'SG7' }, { id: 'X', unlocks: ['SG7ally'] } ]
+    .map((q) => ({ title: q.id, steps: [{ id: 's', desc: 'd' }], choices: [], ...q }));
+  const e = new QuestEngine({ karma: new KarmaEngine({ storage: memoryStorage() }), storage: memoryStorage(), quests: qs });
+  assert.equal(e._resolve('M17'), 'M17', "'M17' (not loaded) must not resolve to 'M1'");
+  assert.equal(e.status('M1'), 'available', 'M1 stays a root (available) when an unloaded M17 is unlocked by M16');
+  assert.equal(e._resolve('SG7ally'), 'SG7', 'a letter branch-suffix still resolves to its quest');
+  pass("unlock targets: an unloaded 'M17' never resolves to 'M1'; 'SG7ally' -> 'SG7' still works");
+}
+
 console.log(`\nQA -> ${eng2.status('QA')}, QB -> ${eng2.status('QB')}, QC -> ${eng2.status('QC')}, QD -> ${eng2.status('QD')}`);
 console.log(`Karma after reload -> ${JSON.stringify(karma2.getStatus())}`);
 console.log(`\nALL ${n} CHECKS PASSED ✅`);
