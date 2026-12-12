@@ -93,6 +93,12 @@
 
 | 2026-12-13 | (loop, first-hour audit; RECURRING of Van's 2026-12-11 player-pass) Beside Bram at the forge door, E entered the forge instead of talking: he ambles back to the doorway. Hodge (48px) and Bazy (34px) also on doorsteps | FIXED (this commit): the anvil the M1 tracker names is placed out front, clear of the door; Bram stands at it (a fixture); Hodge and Bazy moved off the doorsteps; walked up with real keys, E talks to Bram | Systemic: BUILD-RULES I30 + runtime T22 (doorsteps) + verify NPCS-HAVE-A-BODY |
 
+| 2026-12-13 | (loop, first-hour audit) Henrietta could flee through fences and the pond (somewhere you cannot follow = M2 unfinishable), and cornered beside Cob, E opened Cob's line instead of picking her up | FIXED 3087c2fd: she flees only over walkable ground; Interaction `prefer` hook makes the quest's current target win a near-tie; chase probe 3/3 caught, M2 completes | Systemic: BUILD-RULES I31 |
+
+| 2026-12-13 | Van: "you shouldn't be able to get out of starter town until tutorials and starting things are done, and not even see the monsters in nearby areas" | FIXED (this commit): the childhood leash. Until the time skip the child is stopped at Greenhollow's edges with a line in the child's world (Mara's rules), the camera stops at the town's edge so the neighbours stay unseen, and no monster spawns anywhere. All of M1-M6 lives in Greenhollow, so nothing in the story is cut off | Systemic: BUILD-RULES I32 + runtime T23 (real keys at the west/east/north gaps; an adult walks out freely) |
+
+| 2026-12-13 | Van: "are we still increasing map size and distance between towns and making the game and map feel more polished?" | DECISION-NEEDED: not in progress and not a roadmap item until now. Scaling the world changes the locked world map (every region, route, quest site and the tests that depend on them), so per HARD RULE 12 it needs a full-expectation spec for Van first. Logged in DEFERRED as the next spec to write | Polish continues through the first-hour audit loop |
+
 ---
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open

@@ -141,3 +141,10 @@ Henrietta used to flee through fences and the pond (uncatchable = M2 unfinishabl
 line instead of the pickup. Rule: any moving quest target steps only onto non-solid ground (slide on one axis, else stop: cornered),
 and registers `prefer: () => <is the current target>` with Interaction so it wins a near-tie with a bystander NPC.
 Enforced by: `_henTick` solid check; `Interaction` `prefer` hook; eyes-on chase probe (3/3 caught, M2 completes).
+
+### I32 — Childhood is leashed to Greenhollow: no leaving, no seeing out, no monsters
+Van 2026-12-13. Until the time skip: `_childLeash` stops the child CHILD_LEASH_MARGIN inside GREENHOLLOW.bounds with a line
+from CHILD_LEASH_LINES (Mara's rules, never a system message); the outdoor camera is bound to Greenhollow (re-bound whenever
+`isChild` changes, by any path); `_buildRegionCombat` spawns nothing. Any NEW childhood content must live inside Greenhollow
+or its interiors, or the leash cuts it off.
+Enforced by: runtime T23 (real keys at three open edge gaps; adult not leashed).

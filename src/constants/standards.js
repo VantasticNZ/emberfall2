@@ -44,6 +44,8 @@
 // CONSCIENCE (Van 2026-12-12): every owned take asks first; after this many takes anyway, the Conscience toggle unlocks.
 export const CONSCIENCE_UNLOCK_TAKES = 3;
 // WITNESSES (SPEC-OWNERSHIP §2.3): anyone this close (tiles) when you take what isn't yours SEES it.
+// CHILDHOOD LEASH: how far inside Greenhollow's bounds the child is stopped (px). Childhood quests all live in GH.
+export const CHILD_LEASH_MARGIN = 20;   // [TUNE]
 export const WITNESS_TILES = 6;   // [VAN] 'if a player does a few times anyway'
 export const INTERACTION_RADIUS = 40;   // [DERIVED] ~1.25×TILE — one person-width from the entity: stand beside someone, not call across the lawn
 

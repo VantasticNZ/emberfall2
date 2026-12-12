@@ -43,7 +43,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN } from '../constants/standards.js';
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -987,6 +987,24 @@ export class OverworldScene extends Phaser.Scene {
     const nest = this._m2Sites.eggs; this._eggs = [];
     for (let i = 0; i < 3; i++) { const e = this.add.image(nest.x + (i - 1) * 9, nest.y + (i % 2) * 5 - 2, 'egg').setScale(0.62).setDepth(DEPTH.FLOOR + 4); DepthSort.trackProp(e, { offX: 0, offY: 4, w: 9, h: 7 }); this._regionObjs.push(e); this._eggs.push(e); }
   }
+  // CHILDHOOD LEASH (Van 2026-12-13): the child cannot leave Greenhollow until the time skip. Every childhood quest
+  // (M1-M6) lives here, so walking out only skipped the story. Pushing outward at the edge stops you and says why,
+  // in the child's world: Mara's rules. The camera clamp (_applyInteriorCamera) keeps the neighbours unseen.
+  _childLeash(now) {
+    const b = GREENHOLLOW.bounds, p = this.player, body = p.body; if (!b || !body) return;
+    const m = CHILD_LEASH_MARGIN, x0 = b.x + m, x1 = b.x + b.w - m, y0 = b.y + m, y1 = b.y + b.h - m;
+    let side = null;
+    if (p.x <= x0) { side = 'west'; if (body.velocity.x < 0) body.setVelocityX(0); }
+    else if (p.x >= x1) { side = 'east'; if (body.velocity.x > 0) body.setVelocityX(0); }
+    if (p.y <= y0) { side = 'north'; if (body.velocity.y < 0) body.setVelocityY(0); }
+    else if (p.y >= y1) { side = 'south'; if (body.velocity.y > 0) body.setVelocityY(0); }
+    if (!side) return;
+    const cx = Phaser.Math.Clamp(p.x, x0, x1), cy = Phaser.Math.Clamp(p.y, y0, y1);
+    if (cx !== p.x || cy !== p.y) { p.x = cx; p.y = cy; body.reset(cx, cy); }   // a dodge or a shove past the line
+    const d = this._inputDir || { dx: 0, dy: 0 };
+    const pushing = (side === 'west' && d.dx < 0) || (side === 'east' && d.dx > 0) || (side === 'north' && d.dy < 0) || (side === 'south' && d.dy > 0);
+    if (pushing && now >= (this._leashMsgAt || 0)) { this._leashMsgAt = now + 4000; this._leashSaid = OverworldScene.CHILD_LEASH_LINES[side]; this._banner(this._leashSaid, 2600); }
+  }
   _henTick(dt) {
     this._m2MaybeSpawnEggs();
     const hen = this._hen; if (!hen || !hen.active) return;
@@ -1334,7 +1352,9 @@ export class OverworldScene extends Phaser.Scene {
     } else {
       cam.setViewport(0, 0, vw, vh);   // full screen outdoors
       cam.setZoom(WORLD_ZOOM);
-      cam.setBounds(0, 0, WORLD_PX, WORLD_PX);
+      // CHILDHOOD: the view stops at Greenhollow's edge, so the neighbouring regions (and their monsters) stay unseen
+      const gb = GREENHOLLOW.bounds;
+      if (this.isChild) cam.setBounds(gb.x, gb.y, gb.w, gb.h); else cam.setBounds(0, 0, WORLD_PX, WORLD_PX);
     }
   }
 
@@ -1902,6 +1922,7 @@ export class OverworldScene extends Phaser.Scene {
   // ---- COMBAT region (Marsh): enemy spawns, no-aggro hub, shrine/boss trigger ----
   _buildRegionCombat(R) {
     const c = R.combat;
+    if (this.isChild) return;   // childhood (M1-M6): no monsters anywhere; the time skip rebuilds every region, which spawns them
     // GH3 ORCHARD DEN — the first-fight arena: only spawn the orchard-teeth while GH3 is the live quest (you reach
     // the den only by cutting in during GH3). _denArmed/_denCleared drive the cleared→mercy/cull-fork handshake.
     const isDen = R.key === 'gh_orchard_den';
@@ -2945,6 +2966,13 @@ export class OverworldScene extends Phaser.Scene {
   }
   // Ambient SFX tuning (WS3) — footstep cadence (ms) + subtle volume. [TUNE]
   static SFX = { STEP_MS_WALK: 340, STEP_MS_RUN: 250, STEP_VOL: 0.16 };
+  // what the child says at each edge of Greenhollow (the childhood leash): Mara's rules, in the child's own world
+  static CHILD_LEASH_LINES = {
+    west: "The road west runs to the Marsh. Mara said not past the stile till you're grown.",
+    east: "The coast road. Tam's da says the sea takes small ones. Not today.",
+    north: "The path climbs toward the Peaks. Far too far for a kid. Mara would have words.",
+    south: "Emberwood starts here, dark and thick. Mara said no, and she meant it.",
+  };
   // The joiner's working mutters (an occasional line while hammering).
   static REPAIR_LINES = ['The joiner mutters: "Vandals. No respect."', 'Hammering: "Hold still, you — there."', 'The joiner: "New boards, new hinges. Half a day gone."', 'Tap, tap, tap — "Almost square now."'];
   // TIME-OF-DAY HUD — friendly labels + a sun/moon icon style per TimeOfDay phase.
@@ -3653,6 +3681,8 @@ export class OverworldScene extends Phaser.Scene {
       // flush a BUFFERED attack the instant the swing is ready (crisp combat)
       if (this._atkBuffered && now <= this._atkBuffered && now >= this._atkReady && !this.player.isBusy()) { this._atkBuffered = 0; this._playerAttack(); }
     }
+    if (!this._inInterior && this._leashCam !== this.isChild) { this._leashCam = this.isChild; this._applyInteriorCamera(false); }   // age changed (any path): re-bound the view
+    if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);   // the child stays in Greenhollow (Van 2026-12-13)
     // FOOTSTEPS (WS3) — a soft step on a cadence while actually walking (quicker when running). Subtle volume.
     const F = OverworldScene.SFX, moving = !dlgOpen && this._hitFreeze <= 0 && this.player.body
       && (Math.abs(this.player.body.velocity.x) + Math.abs(this.player.body.velocity.y)) > 10;

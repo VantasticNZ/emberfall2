@@ -1049,6 +1049,54 @@ const TESTS = [
     R.check('[doorsteps] no Greenhollow NPC stands within 72px of a building doorstep (E would enter instead of talk)', near.out.length === 0, JSON.stringify(near.out));
   },
 
+
+  // T23 — THE CHILDHOOD LEASH (Van 2026-12-13: "you shouldn't be able to get out of starter town until tutorials and
+  // starting things are done, and not even see the monsters in nearby areas"). A fresh child, REAL keys: at an open
+  // gap on the west, east and north edges, run outward. The child must stay inside Greenhollow, the line must show,
+  // the camera must never show past the town, and no monster may exist. Then an ADULT is NOT leashed (walks out west).
+  async function t23_child_cannot_leave_greenhollow(page, R) {
+    await toGH(page);
+    await frames(page, 20);
+    const KEY = { west: 'a', east: 'd', north: 'w' }, out = [];
+    // a teleport re-streams regions: one rebuild can take ~25s in headless software-WebGL (the known full-rebuild
+    // streaming, DEFERRED). Count REAL frames with a long budget instead of the 4s frames() cap.
+    const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
+    const place = (side) => evalGame(page, (side) => {
+      const s = window.__EMBER.scene.getScene('Overworld'), G = { x: 9216, y: 9216, w: 1664, h: 1280 };
+      const solid = (x, y) => s.physics.overlapRect(x - 7, y - 4, 14, 8, false, true).some((b) => s.solids.contains(b.gameObject));
+      const pts = [];
+      if (side !== 'north') { const xin = side === 'west' ? G.x + 44 : G.x + G.w - 44, xout = side === 'west' ? G.x - 24 : G.x + G.w + 24;
+        for (let y = G.y + 40; y < G.y + G.h - 40; y += 8) if (!solid(xin, y) && !solid(xout, y) && !solid((xin + xout) / 2, y)) pts.push([xin, y]); }
+      else { for (let x = G.x + 40; x < G.x + G.w - 40; x += 8) if (!solid(x, G.y + 44) && !solid(x, G.y - 24) && !solid(x, G.y + 10)) pts.push([x, G.y + 44]); }
+      if (!pts.length) return false;
+      const p = pts[Math.floor(pts.length / 2)]; s.player.x = p[0]; s.player.y = p[1]; s.player.body.reset(p[0], p[1]); s._leashMsgAt = 0; s._leashSaid = ''; return true;
+    }, side);
+    const look = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), v = s.cameras.main.worldView, G = { x: 9216, y: 9216, w: 1664, h: 1280 };
+      return { x: s.player.x - G.x, y: s.player.y - G.y, inside: s.player.x > G.x && s.player.x < G.x + G.w && s.player.y > G.y && s.player.y < G.y + G.h,
+        cam: v.x >= G.x - 1 && v.y >= G.y - 1 && v.right <= G.x + G.w + 1 && v.bottom <= G.y + G.h + 1,
+        banner: s._leashSaid || '', enemies: s.combat ? s.combat.live.length : 0 }; });
+    for (const side of ['west', 'east', 'north']) {
+      if (!(await place(side))) { out.push(`${side}: no open gap`); continue; }
+      await realFrames(40);   // settle the re-stream before the real keys
+      await page.keyboard.down('Shift'); await page.keyboard.down(KEY[side]);
+      await realFrames(90);
+      const r = await look(); await page.keyboard.up(KEY[side]); await page.keyboard.up('Shift');
+      out.push({ side, ...r });
+    }
+    const gaps = out.filter((o) => typeof o === 'object');
+    R.check('[leash] an open gap was found on the west, east and north edges (the check walks real exits)', gaps.length === 3, JSON.stringify(out));
+    R.check('[leash] running at each edge, the child stays inside Greenhollow', gaps.every((o) => o.inside), JSON.stringify(gaps.map((o) => [o.side, Math.round(o.x), Math.round(o.y)])));
+    R.check('[leash] each edge says why, in the child\'s world (Mara\'s rules)', gaps.every((o) => /Mara|Not today/.test(o.banner)), JSON.stringify(gaps.map((o) => o.banner)));
+    R.check('[leash] the camera never shows past Greenhollow, and no monster exists in childhood', gaps.every((o) => o.cam && o.enemies === 0), JSON.stringify(gaps.map((o) => [o.side, o.cam, o.enemies])));
+    // the ADULT walks out freely (the leash is childhood-only)
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    await place('west'); await realFrames(40);
+    await page.keyboard.down('Shift'); await page.keyboard.down('a');
+    await realFrames(90);
+    const a = await look(); await page.keyboard.up('a'); await page.keyboard.up('Shift');
+    R.check('[leash] an adult is not leashed: running west carries them out of Greenhollow', a.x < 0, `adult x=${Math.round(a.x)} (GH-local)`);
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
