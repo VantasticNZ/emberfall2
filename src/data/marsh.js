@@ -100,7 +100,7 @@ export const MARSH = {
   ],
 
   // the SUNKEN SHRINE (M9): enter here -> the lantern + the Drowned Guardian boss.
-  shrine: { tx: 6, ty: 6, name: 'the Sunken Shrine' },
+  // (shrine: the old sign trigger is gone — the crag mouth at (36,23), across the black water from Hagga, is the one way into the real dungeon)
   bossSpawn: { tx: 8, ty: 9 },
   combatSpawn: { tx: 19, ty: 29 },   // where the player (re)spawns
 

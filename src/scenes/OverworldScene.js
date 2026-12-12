@@ -140,7 +140,10 @@ export class OverworldScene extends Phaser.Scene {
     this.karma.onDeed((id) => { if (id === 'time_skip' && this.isChild && !this._timeSkipping) this._doTimeSkip(); });
     // SPAWN: a fresh CHILD wakes in Mara's cottage (sys 2); an adult / a save with a position uses it.
     const childSpawn = CHILD_WAKE;   // Mara's cottage interior spawn (sys 2)
-    const start = (hadSave && !this.save.worldReset) ? this.save.getPosition()
+    // a saved spot must be a real place: finite + inside the world's playable band (the world's corner (0,0) was a
+    // corrupt NaN save that loaded into no region — a blank, stuck game). Otherwise the default spawn, progress kept.
+    const sp = this.save.getPosition(), inWorld = (v) => Number.isFinite(v) && v >= CHUNK_PX && v <= WORLD_PX - CHUNK_PX;
+    const start = (hadSave && !this.save.worldReset && inWorld(sp.x) && inWorld(sp.y)) ? sp
       : (this.isChild ? { x: childSpawn.x, y: childSpawn.y } : { ...GREENHOLLOW.player });
     if (this.save.worldReset) this._worldResetNotice = true;
     if (!hadSave && this.isChild) { this._bootChild = true; }   // a fresh child game → load the cottage interior on create
@@ -218,6 +221,7 @@ export class OverworldScene extends Phaser.Scene {
       this._areaStack = (sv && Array.isArray(sv.stack) && sv.stack.length) ? sv.stack.map((r) => ({ ...r })) : this._deriveAreaStack(this.region.key);
       this._maybeToggleRegion(true);   // re-run so interior isolation restricts to this one room
       this._setInteriorView(true);
+      this._questsOnEnter();           // loaded inside a quest's place: (re)start it if it has nothing to resume
     }
     // CHILDHOOD OPENING (sys 2) — a fresh CHILD game WAKES inside Mara's cottage; the door steps out to GH.
     if (this._bootChild) this.time.delayedCall(120, () => {
@@ -1120,6 +1124,7 @@ export class OverworldScene extends Phaser.Scene {
     this._setInteriorView(this._inInterior);
     // Player-facing place name (never the raw region key); outdoors needs no banner — the fade + the world say it.
     if (this._inInterior && this.region) this._banner(placeName(this.region.key), 1400);
+    this._questsOnEnter();
     this.cameras.main.fadeIn(240, 0, 0, 0);   // soft cut on every door swap — also hides the region stream-in pop
     this.time.delayedCall(DOOR.AREA_DEBOUNCE_MS, () => { this._areaT = false; });
   }
@@ -1153,6 +1158,7 @@ export class OverworldScene extends Phaser.Scene {
               if (this.quests.resumeAt('GH4') === 'descend') { this.quests.clearResume('GH4'); this._startQuestDialogue('GH4', 'descend'); return; }
               this._startGreeting('', ['Boards across the cave-mouth, old and nailed fast. The chapel keeps this shut. (The acolyte would know why.)']); return;
             }
+            if (o.gate && !this._gateOpen(o.gate)) { this._startGreeting('', [o.gate.msg || 'The way is shut.']); return; }   // quest-gated door (M9's water-stair)
             this._enterArea(o.to); return;
           }
         }
@@ -1411,14 +1417,15 @@ export class OverworldScene extends Phaser.Scene {
       if (!o.marker && !embedded) return;
       if (o.opening) { this._buildExitOpening(o); return; }                       // building entrance → invisible trigger (the building's door is the cue)
       let dk = o.marker || o.key;
-      if (dk === 'prop_cave_open' && (this.isChild || !this._caveOpen())) dk = 'prop_cave_boarded';   // boarded all childhood (M4) and until the acolyte lets you down (GH4)
+      if (dk === 'prop_cave_open' && o.to === 'cave_f1' && (this.isChild || !this._caveOpen())) dk = 'prop_cave_boarded';   // the CHAPEL cave only: boarded all childhood (M4) and until the acolyte lets you down (GH4) — it boarded every tunnel in the game (the M9 water-stair read as a mine)
+      const sealed = o.gate && !this._gateOpen(o.gate);   // a quest-gated way (M9's water-stair) reads FLOODED until it opens
       const dd = PROPS[dk]; if (!dd) return;
       // BACK-WALL door (stairs / inner rooms): set IN the wall — its bottom on the wall foot (the door tile's top
       // edge), not standing proud on the floor (Van 2026-12-11 "tavern door still off"). BUILD-RULES C5.
       const backWall = o.spriteDy != null && o.spriteDy < 0;
       const dy = backWall ? (-TILE / 2 + 2) - (dd.height / 2) : dd.anchorBottom ? TILE / 2 - dd.height / 2 : (o.spriteDy || 0);
       const dspr = this.add.sprite(o.x + (o.spriteDx || 0), o.y + dy, dk).setOrigin(0.5, 0.5);
-      if (o.scale) dspr.setScale(o.scale); if (o.tint != null) dspr.setTint(o.tint);
+      if (o.scale) dspr.setScale(o.scale); if (sealed) dspr.setTint(0x3a5a66); else if (o.tint != null) dspr.setTint(o.tint);
       const db = solidBox(dk, dd); if (!backWall) DepthSort.trackProp(dspr, db); this._regionObjs.push(dspr);
       // STAIRS (a floor-change link, not a building exit): read as a stairwell — stone-tint + a step-band
       // overlay so it's visually distinct from the wooden exit door. (FLAG: a dedicated stairs sprite is better.)
@@ -1651,14 +1658,17 @@ export class OverworldScene extends Phaser.Scene {
   playerAttackTool() { return this._bossActive ? 'tool_lantern' : null; }
   _combatRegion() { return (this.region?.combat ? this.region : (this._activeRegions || []).find((r) => r.combat)) || null; }
   _startBossFight() {
-    this._closeDialogue(); Movement.stop(this.player); this._bossActive = true;
-    const bs = this._combatRegion().combat.bossSpawn;
+    const cr = this._combatRegion(); if (!cr || !cr.combat || !cr.combat.bossSpawn) return;
+    this._pauseDialogue(); this.quests.setResume('M9', 'guardian');   // die or flee → the still water starts it again
+    Movement.stop(this.player); this._bossActive = true;
+    const bs = cr.combat.bossSpawn;
     this.boss = this.combat.spawn('drowned_guardian', { boss: true, tx: bs.tx, ty: bs.ty });
     this.player.x = bs.tx * TILE + TILE / 2; this.player.y = (bs.ty + 4) * TILE + TILE / 2; this.player.body.reset(this.player.x, this.player.y);
     this._banner('THE DROWNED GUARDIAN — your lantern strips its shroud, then strike. At half HP it rampages.', 4500);
   }
   _onBossDefeated() {
     this._bossActive = false; this.boss = null;
+    if (this.quests.status('M9') === 'active') { this._setPause('M9', 'claim'); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame(); }
     this._banner('The Guardian sinks. Something warm waits in the still water…', 3200);
   }
   _banner(text, ms = 2000) { if (!this.banner) return; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => this.banner && this.banner.setVisible(false)); }
@@ -2866,6 +2876,21 @@ export class OverworldScene extends Phaser.Scene {
   }
   // where a PAUSED quest conversation continues: { x, y, name } of the NPC sprite or the site; null if none/not here
   // the boarded cave (GH4): open once you've been let down (GH4 past its 'descend' step, or done)
+  // A quest that STARTS where you walk in (data: startOnEnter: <area key>, M9 the shrine). Also re-opens one that
+  // is active here with NOTHING to resume (a reload while its first line was up left M9 active, unresumable = stuck).
+  _questsOnEnter() {
+    const key = this.region && this.region.key, defs = this.quests.defs || {}; if (!key) return;
+    const q = Object.keys(defs).find((id) => defs[id].startOnEnter === key
+      && (this.quests.status(id) === 'available' || (this.quests.status(id) === 'active' && !this.quests.resumeAt(id))));
+    if (q) this.time.delayedCall(900, () => { if (!this._dlg && this.region && this.region.key === key) this._startQuestDialogue(q); });
+  }
+  // a door gated on quest progress: open once the quest is done, or active at/after the named step
+  _gateOpen(g) {
+    const st = this.quests.status(g.quest); if (st === 'complete') return true;
+    if (st !== 'active') return false;
+    const i = (this.quests.defs[g.quest]?.steps || []).findIndex((s) => s.id === g.step);
+    return i >= 0 && (this.quests.step[g.quest] || 0) >= i;
+  }
   _caveOpen() {
     const st = this.quests.status('GH4'); if (st === 'complete') return true;
     if (st !== 'active') return false;
@@ -2971,7 +2996,7 @@ export class OverworldScene extends Phaser.Scene {
         // a site is BUILT by whichever area it physically lies in (GH2's fenwort sits in the west belt, just
         // outside the village), so it exists however the player arrives (coords stay relative to the quest's home)
         if (o.x < b.x || o.x >= b.x + b.w || o.y < b.y || o.y >= b.y + b.h) continue;
-        Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look', when: () => this.quests.resumeAt(def.id) === node,
+        Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look', when: () => this.quests.resumeAt(def.id) === node && !this._bossActive,
           onInteract: () => { if (this._dlg) return; this.quests.clearResume(def.id); this._startQuestDialogue(def.id, node); } });
         if (nd.site.draw === 'fenwort') this._fenwortTex(); else if (nd.site.draw === 'den') this._denTex(); else if (nd.site.draw === 'shrine') this._shrineTex();
         if (nd.site.prop && this.textures.exists(nd.site.prop)) {

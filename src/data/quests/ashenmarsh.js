@@ -89,34 +89,32 @@ export const ASHEN_MARSH = [
         karma: {}, ending: '',
         note: 'The first shard, the lantern tool, and the first crack in the lie.' },
     ],
+    // PLAYED, not narrated (2026-12-12): walking into the shrine starts it; each beat is a real place in the
+    // two-room dungeon (worldmap DUNGEON_SHRINE / _INNER); the Guardian is the real boss fight, and the shard
+    // waits in the still water only once it is down (OverworldScene _startBossFight / _onBossDefeated).
+    startOnEnter: 'dgn_shrine',
     dialogue: { start: 'enter', nodes: {
-      enter: { speaker: '', text:
-        "Hagga points across the black water to a drowned arch — the Sunken Shrine. You wade in to the " +
-        "chest; the mouth of it is pitch dark, and the dark feels like it's listening.",
-        options: [ { label: '(Step into the dark.)', to: 'lantern' } ] },
-      lantern: { speaker: '', text:
-        "Blind in the black, your hand closes on cold iron — an old shuttered LANTERN, still in the grip " +
-        "of a drowned shrine-keeper's bones. You strike it. Light blooms, and the dark peels back off " +
-        "carvings no living eye has seen in an age.",
+      enter: { speaker: '', step: 'enter', text:
+        "Black water to the knee, and a cold that has nothing to do with the water. The acolyte's little " +
+        "lantern gutters in the drowned air, and goes out. The dark in here feels like it's listening.",
+        options: [ { label: '(Feel your way along the wall.)', to: 'lantern' } ] },
+      lantern: { speaker: '', step: 'lantern', site: { area: 'dgn_shrine', tx: 3, ty: 9.4, prompt: 'Search the bones', via: { Marsh: { tx: 36, ty: 23 } } }, text:
+        "Your hand finds bones, then cold iron in their grip: an old shuttered shrine-lantern, its keeper " +
+        "drowned at his post. You strike it. Light blooms, and the dark peels back off carvings no living " +
+        "eye has seen in an age.",
         options: [ { label: '(Take up the Lantern.)', deed: 'tool_lantern', meta: { tool: 'lantern' }, to: 'puzzle' } ] },
-      puzzle: { speaker: '', text:
-        "The lantern-light shows what the dark hid: narrow footing across the flooded nave, and sconces " +
-        "drowned beneath the surface. You light them one by one, and with a groan of old stone the " +
-        "water-stair rises out of the deep.",
-        options: [ { label: '(Climb to the inner shrine.)', to: 'guardian' } ] },
-      guardian: { speaker: '', text:
-        "The water detonates upward — the DROWNED GUARDIAN, vast, wound head to foot in a clinging " +
-        "shroud of black water. Blades skid off the shroud. But it flinches from the light.",
-        options: [ { label: '(Raise the Lantern — the light burns the shroud away.)', to: 'strike' } ] },
-      strike: { speaker: '', text:
-        "Stripped of its shroud, the Guardian's pale core lies bare. It LUNGES — you dodge; it looses a " +
-        "volley of black water — you block; you strike the core. Light, dodge, block, strike — three " +
-        "times the pattern, and the great shape comes apart and sinks.",
-        options: [ { label: '(Wade to the heart of the shrine.)', to: 'claim' } ] },
-      claim: { speaker: '', text:
-        "Where the Guardian sank, the still water holds a single shard of the Hearthflame — warm, " +
-        "impossibly warm, in all that cold. As your fingers close on it, for half a heartbeat you hear " +
-        "something far off, and grieving, like a voice.",
+      puzzle: { speaker: '', step: 'puzzle', site: { area: 'dgn_shrine', tx: 9, ty: 5.6, prompt: 'Light the drowned sconces', via: { Marsh: { tx: 36, ty: 23 } } }, text:
+        "In the lantern-light the sconces show beneath the surface, a row of them along the edge. You light " +
+        "them one by one, and with a groan of old stone the black water drains from the stairwell to the east.",
+        options: [ { label: '(Go down the water-stair.)', set: 'enter:dgn_shrine_inner>guardian', to: 'guardian' } ] },   // (in play the enter: command moves you + pauses on guardian; `to` keeps the pure dialogue walkable)
+      guardian: { speaker: '', step: 'boss', site: { area: 'dgn_shrine_inner', tx: 8, ty: 6.6, prompt: 'Step to the still water', via: { Marsh: { tx: 36, ty: 23 }, dgn_shrine: { tx: 16, ty: 8 } } }, text:
+        "The pool erupts. The DROWNED GUARDIAN rises, vast, wound head to foot in a shroud of black water. " +
+        "Blades will skid off that shroud. But it flinches from the light.",
+        options: [ { label: '(Raise the Lantern.)', to: 'claim' } ] },
+      claim: { speaker: '', step: 'shard', site: { area: 'dgn_shrine_inner', tx: 8, ty: 6.6, prompt: 'Reach into the still water', via: { Marsh: { tx: 36, ty: 23 }, dgn_shrine: { tx: 16, ty: 8 } } }, text:
+        "Where the Guardian sank, the still water holds a single shard of the Hearthflame, warm, impossibly " +
+        "warm, in all that cold. As your fingers close on it, for half a heartbeat you hear something far " +
+        "off, and grieving, like a voice.",
         options: [ { label: '(Claim Shard #1.)', deed: 'shard_1', meta: { shard: 1 }, choice: { quest: 'M9', id: 'clear' }, end: true } ] },
     } },
   },

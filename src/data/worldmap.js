@@ -191,9 +191,9 @@ export const ASHEN_MARSH = {
   // signpost waypost (marker), not a door. (no-floating-doors gate.)
   interactables: [
     { via: 'door', key: 'prop_door', solid: false, x: mx(9) + TILE / 2, y: my(13) + TILE / 2, to: 'mirefen_hut', prompt: "Enter Yssa's hut" },
-    { via: 'door', key: 'prop_door', marker: 'prop_rock_crag', tint: 0x4a5650, solid: false, x: mx(4) + TILE / 2, y: my(8) + TILE / 2, to: 'dgn_shrine', prompt: 'The Sunken Shrine (dungeon)' },
-    { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: mx(9) + TILE / 2, y: my(4) + TILE / 2, to: 'lost_cemetery', prompt: 'The Lost Cemetery (village — not yet inline)' },
-    { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: mx(35) + TILE / 2, y: my(20) + TILE / 2, to: 'vil_fenwick', prompt: 'Fenwick (village — not yet inline)' },
+    { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x8fa6a2, scale: 0.8, solid: false, x: mx(36) + TILE / 2, y: my(23) + TILE / 2, to: 'dgn_shrine', prompt: 'The Sunken Shrine' },   // across the black water from Hagga's (it sat under a Mirefen house front at 4,8)
+    { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: mx(9) + TILE / 2, y: my(4) + TILE / 2, to: 'lost_cemetery', prompt: 'The Lost Cemetery' },
+    { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: mx(35) + TILE / 2, y: my(20) + TILE / 2, to: 'vil_fenwick', prompt: 'Fenwick' },
   ],
   // COMBAT — enemy placements at ABSOLUTE WORLD TILES so EnemyController.spawn (tx*TILE)
   // lands them in world-coords; stable placeId per placement for kill-deltas.
@@ -796,7 +796,7 @@ function interiorRegion(spec) {
   // FRONT-WALL EXIT in a built room = an OPENING (Van 2026-12-11 "maybe just an opening from inside coming out"):
   // no door slab poking out of the wall — the wall is cut and you see the path outside (OverworldScene._buildExitOpening).
   const isFront = (d) => (H - 1 - d.ty) <= Math.min(d.tx, d.ty, W - 1 - d.tx);
-  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', stairs: !!d.stairs, opening: !!d.opening || (!!room && d.to === 'back' && !d.stairs && isFront(d)), ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
+  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, opening: !!d.opening || (!!room && d.to === 'back' && !d.stairs && isFront(d)), ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
   const chestData = chests.map((c) => ({ id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 15, private: !!c.private }));
   return {
     key, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
@@ -895,7 +895,7 @@ function griddedSettlement(spec) {
   // REAL buildings dressed onto the block footprints (visual — the block tiles already collide) + decor.
   for (const b of buildings) props.push({ key: b.key, x: ox + b.tx * TILE + TILE / 2, y: oy + b.ty * TILE + TILE / 2 + (b.dy || 0), solid: false, scale: b.scale || 1, tint: b.tint });
   for (const d of dressing) props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint });
-  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H) }));
+  const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H) }));
   const chestData = chests.map((c) => ({ id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 20, private: !!c.private }));
   const sp = spawnTile || { tx: 1, ty: 1 };
   return {
@@ -1086,11 +1086,42 @@ export const VILLAGE_3 = village('vil_cragfoot', 'Cragfoot', 528, 446, 0x93a0b8)
 // overlap (each is a separate enterable area; regionAt picks ONE).
 export const VILLAGE_4 = village('vil_oasis', 'Mirage Oasis', 400, 480, 0xd4ad6a);
 export const VILLAGE_5 = village('vil_thornwell', 'Thornwell', 424, 480, 0x4a8a40);
-export const DUNGEON_SHRINE = griddedSettlement({ key: 'dgn_shrine', label: 'Sunken Shrine (dungeon)', otx: 450, oty: 480, W: 24, H: 18, pitch: 6, street: 2, mapColor: 0x3a4a4a,
-  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave the shrine' }], chests: [{ tx: 12, ty: 12, id: 'shrine_shard', gold: 45 }] });
+// THE SUNKEN SHRINE (M9) — a real two-room dungeon, not a street grid (it was a gridded 'town' of house blocks).
+// NAVE: you wade in from the Marsh; black water fills the far end (the drowned sanctuary + altar beyond it). The
+// drowned keeper's bones hold the shrine-lantern (west); the sunken sconces at the water's edge raise the
+// water-stair (east), sealed until they're lit. ARENA (below): the still pool where the Drowned Guardian waits.
+const SHRINE_ROCK = 0x6f7a78, SHRINE_WATER = Array.from({ length: 16 }, (_, i) => [3, 4].map((ty) => ({ tx: i + 1, ty, key: 'prop_seawater', solid: true, flat: true, tint: 0x7a9a98 }))).flat();
+export const DUNGEON_SHRINE = interiorRegion({ key: 'dgn_shrine', otx: 450, oty: 480, W: 18, H: 14, floor: 'rock', mapColor: 0x2f3a3a, groundTint: 0x7d8f8c, spawn: { tx: 9, ty: 12 },
+  doors: [{ tx: 9, ty: 12, to: 'back', label: 'Wade back out', opening: true },
+    { tx: 16, ty: 8, to: 'dgn_shrine_inner', label: 'Down the water-stair', marker: 'prop_cave_open', scale: 0.55,
+      gate: { quest: 'M9', step: 'boss', msg: 'Black water fills the stairwell to the brim. The sconces along the edge are drowned and dark.' } }],
+  chests: [{ tx: 14, ty: 9, id: 'shrine_shard', gold: 45 }],
+  furniture: [...SHRINE_WATER,
+    { key: 'prop_altar', tx: 9, ty: 1, solid: true, scale: 0.8, tint: 0x8aa0a0 },
+    { key: 'prop_candle', tx: 5, ty: 5, tint: 0x6a7070 }, { key: 'prop_candle', tx: 13, ty: 5, tint: 0x6a7070 },
+    { key: 'prop_grave_open', tx: 3, ty: 9, tint: 0x8a9490 },
+    { key: 'prop_rock_boulder', tx: 1, ty: 11, solid: true, scale: 0.8, tint: SHRINE_ROCK }, { key: 'prop_rock_small', tx: 6, ty: 11, solid: true, tint: SHRINE_ROCK },
+    { key: 'prop_rock_small', tx: 12, ty: 7, solid: true, scale: 0.8, tint: SHRINE_ROCK }, { key: 'prop_rock_boulder', tx: 16, ty: 11, solid: true, scale: 0.7, tint: SHRINE_ROCK }],
+});
+export const DUNGEON_SHRINE_INNER = (() => {
+  const r = interiorRegion({ key: 'dgn_shrine_inner', otx: 450, oty: 500, W: 16, H: 14, floor: 'rock', mapColor: 0x263232, groundTint: 0x6f807e, spawn: { tx: 8, ty: 3.5 },
+    doors: [{ tx: 8, ty: 2, to: 'back', label: 'Climb the water-stair', marker: 'prop_cave_open', scale: 0.55 }],
+    furniture: [
+      { key: 'prop_rock_crag', tx: 2, ty: 3, solid: true, scale: 0.8, tint: SHRINE_ROCK }, { key: 'prop_rock_crag', tx: 13, ty: 3, solid: true, scale: 0.8, tint: SHRINE_ROCK },
+      { key: 'prop_rock_boulder', tx: 2, ty: 11, solid: true, scale: 0.8, tint: SHRINE_ROCK }, { key: 'prop_rock_boulder', tx: 13, ty: 11, solid: true, scale: 0.8, tint: SHRINE_ROCK },
+      { key: 'prop_candle', tx: 5, ty: 4, tint: 0x6a7070 }, { key: 'prop_candle', tx: 11, ty: 4, tint: 0x6a7070 },
+      { key: 'prop_grave_headstone', tx: 1, ty: 7, solid: true, tint: 0x8a9490 }, { key: 'prop_grave_headstone', tx: 14, ty: 7, solid: true, tint: 0x8a9490 },
+      // the STILL POOL (shallow — you wade in; the Guardian rises from it): flat water, walkable
+      ...[6, 7, 8, 9, 10].flatMap((tx) => [6, 7].map((ty) => ({ key: 'prop_seawater', tx, ty, flat: true, tint: 0x5f8a8a }))),
+      // four broken pillars ring the pool: cover to dodge the Guardian's volley around (and a sanctum, not a field)
+      { key: 'prop_rock_small', tx: 5, ty: 6, solid: true, tint: SHRINE_ROCK }, { key: 'prop_rock_small', tx: 11, ty: 6, solid: true, tint: SHRINE_ROCK },
+      { key: 'prop_rock_small', tx: 5, ty: 10, solid: true, tint: SHRINE_ROCK }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: SHRINE_ROCK }],
+  });
+  return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 450 + 8, ty: 500 + 6 } } };
+})();
 export const DUNGEON_KEEP = griddedSettlement({ key: 'dgn_keep', label: 'Cinder Keep (dungeon)', otx: 476, oty: 480, W: 24, H: 18, pitch: 6, street: 2, mapColor: 0x4a4040,
   doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave the keep' }], chests: [{ tx: 12, ty: 12, id: 'keep_shard', gold: 48 }] });
-export const WORLD_LAYOUT = [CITY_SALTBREAK, TOWN_STONEREACH, TOWN_MIREFEN, VILLAGE_1, VILLAGE_2, VILLAGE_3, VILLAGE_4, VILLAGE_5, DUNGEON_SHRINE, DUNGEON_KEEP];
+export const WORLD_LAYOUT = [CITY_SALTBREAK, TOWN_STONEREACH, TOWN_MIREFEN, VILLAGE_1, VILLAGE_2, VILLAGE_3, VILLAGE_4, VILLAGE_5, DUNGEON_KEEP];   // (the Sunken Shrine is a real interior now — INTERIORS)
 
 // GREENHOLLOW town interiors (Phase 2) — furnished with the available prop set (the forge anvil, barrels,
 // the fountain-as-font, the fence-as-counter/pew, a potted bush, chests). FLAG (HARD RULE 9): proper
@@ -1342,7 +1373,7 @@ export const MARA_COTTAGE = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, ...WORLD_LAYOUT];
+export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

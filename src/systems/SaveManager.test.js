@@ -96,6 +96,22 @@ const pass = (m) => { n++; console.log('  ✓ ' + m); };
   assert.deepEqual(sm.getPosition(), { x: 0, y: 0 });
   pass('corrupt save is survived (no throw); clear() wipes the slot');
 }
+{
+  // a NaN position never persists, and a save already holding one (null in JSON) loads as a world-reset
+  // (default spawn, progress kept) instead of bricking into no region (2026-12-12)
+  const store = memoryStorage();
+  const sm = new SaveManager({ storage: store });
+  sm.setPosition(100, 200); sm.setPosition(NaN, 7);
+  assert.deepEqual(sm.getPosition(), { x: 100, y: 200 });
+  const raw = JSON.parse(JSON.stringify(sm.state)); raw.pos = { x: 0, y: null }; raw.systems = { keep: 1 };
+  store.write('emberfall:world:slot1', JSON.stringify(raw));
+  const sm2 = new SaveManager({ storage: store });
+  sm2.load();
+  assert.equal(sm2.worldReset, true);
+  assert.deepEqual(sm2.getPosition(), { x: 0, y: 0 });
+  assert.deepEqual(sm2.state.systems, { keep: 1 });
+  pass('a NaN position is never saved, and a corrupt one loads at the default spawn with progress kept');
+}
 
 // 6) RE-CENTRE MIGRATION (v2 → v3): pre-recentre world coords shift by +4 chunks ----
 {

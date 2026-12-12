@@ -49,7 +49,7 @@ export class SaveManager {
   _empty() { return { v: SAVE_VERSION, wv: WORLD_VERSION, pos: { x: 0, y: 0 }, area: null, interior: null, timeFrac: 0, chunks: {}, systems: {}, lastDone: null }; }
 
   // ---- world position + meta -------------------------------------------------
-  setPosition(x, y) { this.state.pos = { x: Math.round(x), y: Math.round(y) }; return this; }
+  setPosition(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y)) return this; this.state.pos = { x: Math.round(x), y: Math.round(y) }; return this; }   // never persist a NaN spot (it bricked the save: loads into no region)
   getPosition() { return { ...this.state.pos }; }
   setArea(area, interior = null) { this.state.area = area; this.state.interior = interior; return this; }
   getArea() { return { area: this.state.area, interior: this.state.interior }; }
@@ -112,7 +112,10 @@ export class SaveManager {
     // change). Legacy saves WITHOUT wv fall through to the schema migration (which preserves/shifts the
     // position) — they predate this guard, so we don't yank them. Saves from now carry wv → future
     // layout bumps invalidate their stale position.
-    const worldStale = (s.wv != null) && (+s.wv !== WORLD_VERSION);
+    // a CORRUPT position (NaN saved as null) is treated like a stale world: spawn at the default, keep progress
+    const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+    const badPos = !!s.pos && !(fin(s.pos.x) && fin(s.pos.y));
+    const worldStale = ((s.wv != null) && (+s.wv !== WORLD_VERSION)) || badPos;
     this.worldReset = worldStale;
     return {
       v: SAVE_VERSION,
