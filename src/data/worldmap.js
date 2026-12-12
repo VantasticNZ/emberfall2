@@ -850,7 +850,8 @@ export const TANKARD_F1 = interiorRegion({
     { tx: 7, ty: 6, key: 'prop_chair_side', solid: true }, { tx: 1, ty: 4, key: 'prop_plant_fern', solid: true, dx: 4 },
     { tx: 11, ty: 5, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 12, ty: 7, key: 'prop_barrel', solid: true }, { tx: 4, ty: 5, key: 'prop_stool', solid: true }, { tx: 6, ty: 5, key: 'prop_stool', solid: true },
   ],
-  npcs: [{ tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'], greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
+  // Wayne Kerr holds the corner table (SG5 The Tankard Songs)
+  npcs: [{ tx: 10, ty: 5, facing: 'right', name: 'Wayne Kerr', speed: 0, expression: 'happy', quest: 'SG5', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_forest', 'pants_brown', 'shoes_brown'], greeting: ['*raises a tankard at nobody in particular* This corner is MINE. The songs are everybody\'s.'] }, { tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'], greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
   chests: [{ tx: 7, ty: 5, id: 'tankard_f1_chest', gold: 20 , private: true }],
 });
 export const TANKARD_F2 = interiorRegion({
@@ -989,13 +990,14 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
         { q: 'The lighthouse', a: [`"Old Holden keeps the light on the point. Kept it for his boy, once — the sea took the lad and Holden kept the lamp anyway. Go easy on him."`] },
         { q: 'The drowned oracle', a: [`"*lowers his voice* They say one of the Flame's own oracles refused the lie and washed up here, years back. Her papers are up in the lighthouse, if Holden lets you look. Some truths the sea keeps better than the temple."`] },
       ] },
-    { tx: 14, ty: 24, facing: 'down', name: 'Hugh Jass', speed: 35, expression: 'neutral', parts: COAST_FOLK[1],
+    // (15,23), not (14,24): he stood on the tenement door's approach, so walking up to talk stepped you INTO the house
+    { tx: 15, ty: 23, facing: 'down', name: 'Hugh Jass', speed: 35, expression: 'neutral', parts: COAST_FOLK[1], quest: 'ST1',
       greeting: ['*leaning in a backstreet doorway, eyeing the lane* You\'re not harbour law. Good. A body can make honest coin the dishonest way down here — if a body\'s got the nerve.', "Keep it quiet and we'll get along. The Harbourmaster's got eyes; I've got more."],
       topics: [
         { q: 'Contraband', a: [`"Tide-caves open at the ebb. Goods in, tithe-free, before the harbourmaster's done his rounds. Risk and reward, same as everything. You in?"`] },
         { q: 'The Harbourmaster', a: [`"Honest as the day's long and twice as dull. He'd love to see me swing. Won't, though — this town runs on what I move."`] },
       ] },
-    { tx: 1, ty: 8, facing: 'right', name: 'Holden McGroin', speed: 0, expression: 'sad', parts: COAST_FOLK[2],
+    { tx: 1, ty: 8, facing: 'right', name: 'Holden McGroin', speed: 0, expression: 'sad', parts: COAST_FOLK[2], quest: 'ST3',
       greeting: ['*an old man, weather-scoured, watching the water* I keep the light for the boats. ...Kept it for my boy, once — he went out in a blow and the lamp wasn\'t enough.', "You climbed all this way for an old fool's lamp? Sit, then. The sea takes its time."],
       topics: [
         { q: 'Your boy', a: [`"Out in a winter blow. I lit the lamp and lit it and lit it. The sea doesn't care how bright you burn. ...I keep it for the next man's boy now."`] },
@@ -1007,6 +1009,10 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
         { q: 'Show me your wares', openshop: 'saltbreak_market', a: [`"Coast goods and contraband's cheaper cousin. Coin first, friend."`] },
         { q: 'The town', a: [`"Loud, salt-bitten, and half-honest. You'll either love it or be robbed by it. Sometimes both before noon."`] },
       ] },
+    // the coast's bounty board, by the tavern door (ST4 The Wreck Wraith) — the same guild as the Peaks board
+    { tx: 35, ty: 22, facing: 'left', name: 'Bounty-Master', speed: 0, expression: 'neutral', quest: 'ST4',
+      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'],
+      greeting: ['*tacks a fresh notice to the board* Guild work, coast rates. Read before you ask.'] },
     { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_blond', 'shirt_teal', 'pants_brown', 'shoes_brown'],
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],
       topics: [{ q: 'The nets', a: [`"Honest work, this. The sea gives if you don't grab. ...Not everyone here believes that."`] }] },
@@ -1139,10 +1145,10 @@ export const VILLAGE_5 = griddedSettlement({ key: 'vil_thornwell', label: 'Thorn
     { tx: 8, ty: 3, key: 'prop_barrel', tint: 0x6a5446 }, { tx: 11, ty: 3, key: 'prop_sign', scale: 0.8, tint: 0x9a8f6a },
   ],
   npcs: [
-    { tx: 6, ty: 1, facing: 'down', name: 'Settler', speed: 0, expression: 'sad', quest: 'M15',
+    { tx: 6, ty: 1, facing: 'down', name: 'Settler', speed: 0, expression: 'sad', quest: 'M15', quests: ['SE2'],
       parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_maroon', 'pants_black', 'shoes_brown'],
       greeting: ['*soot down one cheek, frost-burn up the other arm* Mind the left side of the street. And the right.'] },
-    { tx: 10, ty: 9, facing: 'down', name: 'Elder Ash', speed: 0, expression: 'neutral',
+    { tx: 10, ty: 9, facing: 'down', name: 'Elder Ash', speed: 0, expression: 'neutral', quest: 'PH4',
       parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_black', 'shoes_brown'],
       greeting: ['*stands on the green line down the middle, the only place both feet are comfortable* We were one village, once. Now the street is a border.',
         'The burnt side blames the frozen side. The frozen side blames the burnt. The wood is laughing at both.'],
@@ -1404,6 +1410,7 @@ export const HOUSE_V2 = interiorRegion({   // v2 — bookish / wardrobe
     { tx: 7, ty: 1, key: 'prop_cabinet', solid: true, scale: 0.85, tint: 0x9a8a6a }, { tx: 5, ty: 4, key: 'prop_table', solid: true, scale: 0.6 },
   ],
   chests: [{ tx: 1, ty: 5, id: 'house_v2_chest', gold: 12, private: true }],
+  npcs: [{ tx: 7, ty: 4, facing: 'left', name: 'Old Crannock', speed: 0, expression: 'happy', quest: 'PH2', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_teal', 'pants_black', 'shoes_brown'], greeting: ['*taps the table* Sit. Every bet in Saltbreak gets settled at this table, sooner or later.'] }],   // PH2 The Barber of Saltbreak
 });
 export const HOUSE_V3 = interiorRegion({   // v3 — humble / storeroom
   key: 'house_v3', otx: 612, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x504636, groundTint: 0x73654c, spawn: { tx: 5, ty: 6 },

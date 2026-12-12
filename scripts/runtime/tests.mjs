@@ -952,6 +952,66 @@ const TESTS = [
     R.check('[M20] the choice plays THE ENDING (its own scene first), E hurries the cards, and the world is yours again after', e0.seq && /^THE /.test(e0.text || '') && e0.m20 === 'complete' && !!e0.saved && !e1.seq, JSON.stringify({ e0, e1 }));
     await shot(page, 't20-after-ending.png').catch(() => {});
   },
+
+  // T21 — EVERY LOADED SIDE QUEST CAN BE STARTED (2026-12-13). The new LOADED-QUESTS-HAVE-A-WAY-IN gate found ten
+  // loaded side quests nothing started (no giver, no place); the Emberwood set wasn't loaded at all. For each: meet its
+  // requirements, go to its giver or its place, and a REAL E must open ITS conversation (not a greeting).
+  async function t21_side_quests_startable(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;
+      for (const q of Object.keys(s.quests.defs)) if (/^M(\d+)$/.test(q) && +q.slice(1) <= 16) s.quests.state[q] = 'complete';
+      for (const d of ['tool_lantern', 'tool_grapple', 'tool_hookshot', 'tool_firefrost', 'shard_1', 'shard_2', 'shard_3', 'shard_4']) s.karma.recordDeed(d);
+      s.quests.refresh(); });
+    // [quest, area, giver name | null (a place: the quest's first-line site)]
+    const CASES = [
+      ['SG5', 'tankard_f1', 'Wayne Kerr'], ['PH3', 'Greenhollow', 'Hodge'], ['SG7', 'Greenhollow', null],
+      ['SP4', 'Peaks', null], ['SE5', 'Peaks', 'Bounty-Master'],
+      ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'city_saltbreak', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
+      ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'Coast', null], ['ST8', 'Coast', null],
+      ['SE1', 'Emberwood', null], ['SE3', 'Emberwood', null], ['SE4', 'Emberwood', null],
+      ['SE2', 'vil_thornwell', 'Settler'], ['PH4', 'vil_thornwell', 'Elder Ash'],
+    ];
+    const bad = [];
+    for (const [qid, area, giver] of CASES) {
+      if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh(); });   // Hodge offers one at a time: SG3 first
+      // go there (travel is not under test): outdoor = a jump onto the region; interior/town = enter its area
+      await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._areaT, null, { timeout: 8000, polling: 50 }).catch(() => {});
+      const pre = await evalGame(page, async ([qid, area]) => { const s = window.__EMBER.scene.getScene('Overworld');
+        if (s._dlg) s._cancelDialogue();
+        const { REGIONS } = await import('/src/data/worldmap.js'); const Rg = REGIONS.find((r) => r.key === area);
+        s._areaStack = []; s._inInterior = false; s._exitBlock = null;
+        if (Rg.interior || /^(city_|town_|vil_|house_|tankard_)/.test(area)) { s._enterArea(area, { x: s.player.x, y: s.player.y }); }
+        else { const T = 32, p = Rg.player || { x: Rg.origin.x + 16 * T, y: Rg.origin.y + 10 * T };
+          s.player.x = p.x; s.player.y = p.y; s.player.body.reset(p.x, p.y); s._unloadAllRegions(); s._maybeToggleRegion(true); s._restream(true); }
+        return s.quests.status(qid); }, [qid, area]);
+      await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._areaT, null, { timeout: 8000, polling: 50 }).catch(() => {});
+      await frames(page, 30);
+      // stand just below the giver / the place, facing it
+      const at = await evalGame(page, ([qid, giver]) => { const s = window.__EMBER.scene.getScene('Overworld');
+        let o = null;
+        if (giver) { const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === giver && c.active); if (n) o = { x: n.x, y: n.y }; }
+        else { const def = s.quests.defs[qid]; o = s._siteXY(qid, def.dialogue.nodes[def.dialogue.start].site); }
+        if (!o) return null;
+        if (giver) { const m = (s.npcLife.movers || []).find((mm) => mm.npc.name === giver); if (m && m.npc.body) m.npc.body.setVelocity(0, 0); }
+        return { reg: s.region && s.region.key, x: Math.round(o.x), y: Math.round(o.y) }; }, [qid, giver]);
+      // approach from below, then either side, then above (a wanderer can be against a wall), facing it
+      for (const [dx, dy, key] of [[0, 30, 'W'], [30, 0, 'A'], [-30, 0, 'D'], [0, -30, 'S']]) {
+        await evalGame(page, ([qid, giver, dx, dy]) => { const s = window.__EMBER.scene.getScene('Overworld'); let o = null;
+          if (giver) { const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === giver && c.active); if (n) { o = { x: n.x, y: n.y }; if (n.body) n.body.setVelocity(0, 0); } }
+          else { const def = s.quests.defs[qid]; o = s._siteXY(qid, def.dialogue.nodes[def.dialogue.start].site); }
+          if (o) { s.player.x = o.x + dx; s.player.y = o.y + dy; s.player.body.reset(s.player.x, s.player.y); } }, [qid, giver, dx, dy]);
+        await hold(page, key, 40); await frames(page, 6);
+        await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true).catch(() => {});
+        if (await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._dlg)) break;
+      }
+      const got = await evalGame(page, (qid) => { const s = window.__EMBER.scene.getScene('Overworld');
+        return { q: s._activeQuest, node: s._dlg && s._dlg.nodeId, st: s.quests.status(qid), prompt: s._ixPrompt.visible ? s._ixPrompt.text : '', flags: Object.keys(s).filter((k) => k.startsWith('_') && s[k] === true && !/^_(bootChild|objOn|todWired|prefetchQueued|inInterior)$/.test(k)), face: s.player.facing, pl: [Math.round(s.player.x), Math.round(s.player.y)] }; }, qid);
+      if (!(pre === 'available' && got.q === qid && got.st === 'active')) bad.push({ qid, area, giver, pre, at, got });
+      await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); });
+    }
+    R.check(`[side quests] all ${CASES.length} newly reachable side quests START with a real E at their giver or place`, bad.length === 0, JSON.stringify(bad));
+  },
 ];
 
 // ---- runner ----------------------------------------------------------------

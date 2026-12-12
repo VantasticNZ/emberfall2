@@ -62,7 +62,7 @@ export const TIDEWRECK_COAST_SIDE = [
         note: 'Tide-timed hookshot puzzles; an epic pearl circlet.' },
     ],
     dialogue: { start: 'caves', nodes: {
-      caves: { speaker: '', text:
+      caves: { site: { area: 'Coast', tx: 32, ty: 14, prompt: 'The tide-caves', prop: 'prop_cave_open', scale: 0.6 }, speaker: '', text:
         "The tide-caves open and flood with the sea's breathing. You read the rhythm, hookshot across the " +
         "drowning gaps between swells, and reach the dry shelf where a wrecker's hoard has sat untaken " +
         "since no one could time the water — until now.",
@@ -194,7 +194,7 @@ export const TIDEWRECK_COAST_SIDE = [
         note: 'Another Pem clue, bobbed all the way round the coast.' },
     ],
     dialogue: { start: 'find', nodes: {
-      find: { speaker: '', text:
+      find: { site: { area: 'Coast', tx: 31, ty: 17, prompt: 'A bottle in the tideline', prop: 'prop_rock_small', scale: 0.5, tint: 0x6aa070 }, speaker: '', text:
         "Half-buried in the tideline, a green bottle with a curl of paper inside. You work the cork and " +
         "unroll it: not a cry for help — a boast. 'PEM WOZ ERE (and on the boat, and in the sea, and " +
         "probably yer soup).' The wanderer's trail, washed all the way round the coast.",

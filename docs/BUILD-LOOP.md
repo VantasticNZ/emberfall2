@@ -54,7 +54,8 @@
 4. ~~Breakables~~ DONE: crack/break, owned asks first, seen = fine, mended after a day; in-house debris art.
 5. ~~Property v1~~ DONE: for-sale homes, the deed, bed (sleep/rent/sell), rent levels move purity. v2 in DEFERRED.
 6. ~~The Spire, M17–M20~~ DONE: loaded; Sela at the foot, the climb, the Binding Chamber + the Warden, the reachable-ending choice, the ending cards. Leftovers in DEFERRED (SPIRE).
-7. **Emberwood side quests + Thornwell to spec size** (DEFERRED row).
+7. ~~Emberwood side quests~~ DONE 2026-12-13: SE1-SE5 + PH4 loaded (Thornwell's Settler + Elder Ash, the Peaks bounty board, four places in the wood); the new way-in gate also found 10 loaded side quests nothing started: all now have a giver or a place (T21). Still open: Thornwell to spec size (DEFERRED), the Ashen Marsh sides + cameos (item 7b).
+7b. **Ashen Marsh side quests (SA1-SA5, PH5) + the cameos (CAM1-7, EDG1-2, GAG1, NIGHT1)** — defined, not loaded; give each a giver or a place the same way.
 8. **Look pass** — water/ice surface overlays, Thornwell frost overlay, Drowned Guardian art (DEFERRED rows).
 9. **Boss difficulty pass** — after Van plays (all four fell to ~20 scripted swings).
 

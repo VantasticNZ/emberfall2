@@ -63,7 +63,7 @@ export const PEAKS = {
       greeting: ['*counts coin* The mine runs on MY terms, lowlander. Settle the town first.'] },
     { tx: 12, ty: 22, facing: 'right', name: 'Desperate Stranger', speed: 60, expression: 'sad', parts: STRANGER, quest: 'SP5',
       greeting: ['*won’t meet your eye* ...later. Not here.'] },
-    { tx: 28, ty: 20, facing: 'down', name: 'Bounty-Master', speed: 60, expression: 'neutral', parts: BOUNTY, quest: 'SP2',
+    { tx: 28, ty: 20, facing: 'down', name: 'Bounty-Master', speed: 60, expression: 'neutral', parts: BOUNTY, quest: 'SP2', quests: ['SE5'],   // the board carries the Emberwood stag too
       greeting: ['Coin on the board for the Crag Beast — if you’ve the steel.'] },
     { tx: 15, ty: 15, facing: 'down', name: 'Stonewright', speed: 60, expression: 'neutral', parts: STONEWRIGHT, quest: 'M11',   // M11 giver: the town greets you
       greeting: ['The Order ruled from the Keep, before it broke. Mind the crags.'] },

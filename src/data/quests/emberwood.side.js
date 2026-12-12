@@ -27,7 +27,7 @@ export const EMBERWOOD_SIDE = [
         note: 'Confirms the wood\'s madness is the bound god\'s fever (supports M16).' },
     ],
     dialogue: { start: 'burn', nodes: {
-      burn: { speaker: '', text:
+      burn: { speaker: '', site: { tx: 24, ty: 9, prompt: 'Where fire meets frost', prop: 'prop_rock_crag', tint: 0xc8a090 }, text:
         "You walk the seam where fire meets frost — and see it isn't two forces fighting, but one thing " +
         "shaking: heat and cold pouring off the same wound by turns, the way a fever burns then chills " +
         "the same body. The wood isn't at war. The wood is SICK.",
@@ -49,6 +49,7 @@ export const EMBERWOOD_SIDE = [
   {
     id: 'SE2', title: 'The Caught Settlement', region: 'Emberwood', act: 2,
     type: 'side', tone: 'heavy', perm: true,
+    requires: { quests: ['M15'] },   // the Settler asks this AFTER sending you to the Hollow (she hosts both)
     reward: { coda: 'which_half_survives' },
     steps: [
       { id: 'both', desc: 'Both halves of the settlement are dying at once — you cannot reach both in time.' },
@@ -95,7 +96,7 @@ export const EMBERWOOD_SIDE = [
         note: 'Fire/frost puzzle treasure; the Emberfrost Band.' },
     ],
     dialogue: { start: 'puzzle', nodes: {
-      puzzle: { speaker: '', text:
+      puzzle: { speaker: '', site: { tx: 15, ty: 22, prompt: 'A sealed relic-vault', prop: 'prop_altar', scale: 0.8, solid: true }, text:
         "An old relic-vault sealed by the elements themselves: ice locks that only fire opens, fire locks " +
         "that only ice quenches, in a sequence that would have stumped you an hour ago. Now you read it " +
         "like a sentence, and the vault gives up the Emberfrost Band.",
@@ -119,7 +120,7 @@ export const EMBERWOOD_SIDE = [
         note: 'A fragment of the god\'s grief; quiet compassion that nudges the Liberator/secret path.' },
     ],
     dialogue: { start: 'find', nodes: {
-      find: { speaker: '', text:
+      find: { speaker: '', site: { tx: 32, ty: 12, prompt: 'A tree weeping embers', prop: 'prop_tree_oak', tint: 0xe8a888, solid: true }, text:
         "Deep in the grove, past the war, a single tree stands untouched by fire or frost. It is weeping " +
         "— slow embers welling from a split in the bark and falling, one by one, to hiss out in the moss. " +
         "It makes no sound. It has clearly been doing this for a very long time.",
@@ -154,7 +155,7 @@ export const EMBERWOOD_SIDE = [
         "wood alight where it passes. Bring it down before it torches what's left of the green, and the " +
         "Cinderhide Cloak is yours.",
         options: [ { label: '(Run it down across the ridges.)', to: 'hunt' } ] },
-      hunt: { speaker: '', text:
+      hunt: { speaker: '', step: 'hunt', site: { tx: 20, ty: 14, prompt: 'Scorched tracks — the Cinder Stag' }, text:
         "It leads you a burning chase across three ridges before you bring it down at the cliff edge, the " +
         "fire going out of its antlers as it falls. You take the hide that no flame can touch.",
         options: [ { label: '(Claim the Cinderhide Cloak.)', choice: { quest: 'SE5', id: 'slay' }, end: true } ] },

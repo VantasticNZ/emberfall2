@@ -123,7 +123,7 @@ export const SUNDERED_PEAKS_SIDE = [
         note: 'A pure traversal challenge; a sky-iron charm at the top.' },
     ],
     dialogue: { start: 'pass', nodes: {
-      pass: { speaker: '', text:
+      pass: { site: { area: 'Peaks', tx: 10, ty: 8, prompt: 'A glint high on the spires', prop: 'prop_rock_crag', scale: 0.8 }, speaker: '', text:
         "The High Pass spires rake the cloud — and a glint of old treasure sits where only a grapple can " +
         "reach. You hook spire to spire, swinging the gaps, until the cache is in your hand and the whole " +
         "range is laid out below you.",

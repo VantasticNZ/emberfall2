@@ -197,7 +197,7 @@ export const GREENHOLLOW_SIDE = [
         note: 'Chaotic — a light-fingered but loyal little helper.' },
     ],
     dialogue: { start: 'catch', nodes: {
-      catch: { speaker: '', text:
+      catch: { site: { tx: 22, ty: 34, prompt: 'Someone is up the apple tree' }, speaker: '', text:
         "A skinny kid is up the biggest apple tree in the orchard, pockets bulging, and has just " +
         "realised you've spotted them. They freeze, half-hopeful, half-terrified.",
         options: [ { label: '(Decide what to do with the little thief.)', to: 'decide' } ] },

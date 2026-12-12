@@ -1229,6 +1229,37 @@ const tile = (px) => Math.round(px / TILE);
   if (!list) fail('MAIN-SPINE-LOADED: could not find the QuestEngine quest list in OverworldScene');
   else if (missing.length) fail(`MAIN-SPINE-LOADED: main quests defined but NOT loaded in the game (unreachable): ${missing.join(', ')}`);
   else ok(`main-spine-loaded: all ${QUESTS.filter((q) => /^M\d+$/.test(q.id)).length} main quests are in the running game's engine`);
+  // LOADED-QUESTS-HAVE-A-WAY-IN: a loaded side quest no one gives, no place starts and no area triggers is as
+  // unreachable as an unloaded one. A way in = a placed giver (quest/quests), a site on its FIRST line, startOnEnter,
+  // or another quest's line that starts it.
+  const R2 = (await import('../src/data/worldmap.js')).REGIONS;
+  const given = new Set(); for (const R of R2) for (const n of (R.npcs || [])) for (const q of [n.quest, ...(n.quests || [])].filter(Boolean)) given.add(q);
+  const src = readFileSync('src/scenes/OverworldScene.js', 'utf8');
+  const noWay = [...loaded].map((id) => qi.QUESTS.find((q) => q.id === id)).filter((q) => q && !/^M\d+$/.test(q.id) && /^(side|job)$/.test(q.type))
+    .filter((q) => { const st = q.dialogue && q.dialogue.nodes && q.dialogue.nodes[q.dialogue.start];
+      return !given.has(q.id) && !(st && st.site) && !q.startOnEnter && !src.includes(`'${q.id}'`); }).map((q) => q.id);
+  if (noWay.length) fail(`LOADED-QUESTS-HAVE-A-WAY-IN: loaded side quests nothing starts (no giver, no first-line site, no startOnEnter): ${noWay.join(', ')}`);
+  else ok('loaded-quests-have-a-way-in: every loaded side quest has a giver, a place or a trigger');
+  const unloaded = ['ASHEN_MARSH_SIDE', 'CAMEOS'].filter((k) => !Object.values(alias).includes(k));
+  if (unloaded.length) console.log(`  (known, not yet loaded — BUILD-LOOP queue: ${unloaded.join(', ')})`);
+}
+
+// NPCS-CLEAR-OF-DOORS (2026-12-13) — no NPC stands ON or right beside a door tile. Hugh Jass stood one tile above the
+//   Saltbreak tenement's door: walking up to talk to him stepped you onto the door and INTO the house (T21 caught it).
+{
+  const { REGIONS: RG } = await import('../src/data/worldmap.js');
+  const bad = [];
+  for (const R of RG) {
+    if (!R.origin || !(R.npcs || []).length) continue;
+    const doors = (R.interactables || []).filter((it) => it.via === 'door').map((it) => ({ tx: Math.round((it.x - R.origin.x - TILE / 2) / TILE), ty: Math.round((it.y - R.origin.y - TILE / 2) / TILE), to: it.to }));
+    for (const n of R.npcs) {
+      if (n.tx == null || n.ty == null) continue;
+      const d = doors.find((dd) => Math.abs(Math.round(n.tx) - dd.tx) + Math.abs(Math.round(n.ty) - dd.ty) <= 1);
+      if (d) bad.push(`${R.key}: ${n.name} @(${n.tx},${n.ty}) beside the door to ${d.to} @(${d.tx},${d.ty})`);
+    }
+  }
+  if (bad.length) fail(`NPCS-CLEAR-OF-DOORS: ${bad.length} NPC(s) stand on/beside a door (talking to them walks you through it): ${bad.join('; ')}`);
+  else ok('npcs-clear-of-doors: no NPC stands on or beside a door tile');
 }
 
 // L2 DIALOG-SPEAKER-PRESENT (GAME-LAWS L2) — no disembodied speakers. A dialog node's named speaker, IF it is

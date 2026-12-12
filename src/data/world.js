@@ -277,7 +277,7 @@ export const WORLD = {
       } },
       schedule: sched([['dawn', 12, 25, 'idle'], ['day', 11, 26, 'hammer'], ['dusk', 13, 23, 'chat'], ['night', 15, 24, 'sleep']]) },
     { tx: 7.9, ty: 26.4, facing: 'right', name: 'Hodge',   // at the forge's FRONT, left of the door (was 9,23: inside the forge's footprint, hidden behind its walls)
-      tempo: 'ambler', speed: 70, expression: 'neutral', parts: HODGE, quest: 'SG3',
+      tempo: 'ambler', speed: 70, expression: 'neutral', parts: HODGE, quest: 'SG3', quests: ['PH3'],
       greeting: ['The forge runs hot all day. Come back when you\'ve hands for real work.'],
       greetByKarma: {   // REACTIVITY: Hodge warms to the kind, cools to the cruel
         good: ["There's a face the town's glad to see. Sit by the heat a while.", 'Heard what you did for folk. Steel\'s honest, and so are you.'],
