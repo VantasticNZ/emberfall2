@@ -866,7 +866,7 @@ export class OverworldScene extends Phaser.Scene {
         this._henState = stepId === 'hen' ? 'flee' : 'idle';
         hen.play(this._henState === 'flee' ? 'hen_down' : 'hen_peck');
       }
-      Interaction.register({ target: hen, targetOffY: -4, prompt: 'Pick up Henrietta', onInteract: () => this._henCatch() });
+      Interaction.register({ target: hen, targetOffY: -4, prompt: 'Pick up Henrietta', prefer: () => this._henState === 'flee', onInteract: () => this._henCatch() });
     }
   }
 
@@ -1006,7 +1006,12 @@ export class OverworldScene extends Phaser.Scene {
     const dx = hen.x - this.player.x, dy = hen.y - this.player.y, d = Math.hypot(dx, dy);
     if (d < 92) {
       const r = this._m2Sites.roam, sp = 78 * dt, ux = dx / (d || 1), uy = dy / (d || 1);
-      const nx = Phaser.Math.Clamp(hen.x + ux * sp, r.x0, r.x1), ny = Phaser.Math.Clamp(hen.y + uy * sp, r.y0, r.y1);
+      let nx = Phaser.Math.Clamp(hen.x + ux * sp, r.x0, r.x1), ny = Phaser.Math.Clamp(hen.y + uy * sp, r.y0, r.y1);
+      // she flees only over ground the PLAYER can walk: she used to ignore walls, fences and the pond, so she could
+      // run somewhere no one could follow (an uncatchable hen = an unfinishable M2). A blocked step slides along
+      // one axis; fully blocked, she stays put (cornered: the catch).
+      const solidAt = (x, y) => this.physics.overlapRect(x - 6, y, 12, 8, false, true).some((b) => this.solids.contains(b.gameObject));
+      if (solidAt(nx, ny)) { if (!solidAt(nx, hen.y)) ny = hen.y; else if (!solidAt(hen.x, ny)) nx = hen.x; else { nx = hen.x; ny = hen.y; } }
       const mdx = nx - hen.x, mdy = ny - hen.y; hen.x = nx; hen.y = ny;
       const dir = Math.abs(mdx) > Math.abs(mdy) ? (mdx < 0 ? 'left' : 'right') : (mdy < 0 ? 'up' : 'down');
       if (hen.anims.currentAnim?.key !== `hen_${dir}`) hen.play(`hen_${dir}`);

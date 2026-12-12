@@ -23,6 +23,7 @@ export const Interaction = {
    *   .x,.y        world anchor (the point the player approaches)
    *   .radius      forgiving reach in px (default: the canonical INTERACTION_RADIUS)
    *   .prompt      short label shown when active (e.g. "Talk", "Read")
+   *   .prefer      optional () => bool: while true, this candidate's score is halved (a quest's current target)
    *   .onInteract  fn() called on press
    *   .requireFacing  if true, player must roughly face it (default true)
    */
@@ -56,7 +57,8 @@ export const Interaction = {
       // SCORE = distance weighted by FACING (what you face wins over what's merely near: ×1 dead ahead, ×2 behind)
       // and a slight preference for PEOPLE (a moving target) over fixtures — Van's player-pass 2026-12-11: beside
       // Bram at the forge door, facing him, E entered the forge. BUILD-RULES C6.
-      const score = dist * (1 + INTERACTION.FACING_WEIGHT * (1 - dot) / 2) * (it.target ? INTERACTION.ACTOR_PREFERENCE : 1);
+      const score = dist * (1 + INTERACTION.FACING_WEIGHT * (1 - dot) / 2) * (it.target ? INTERACTION.ACTOR_PREFERENCE : 1)
+        * (it.prefer && it.prefer() ? INTERACTION.QUEST_TARGET_PREFERENCE : 1);   // the quest's CURRENT target wins a near-tie (Henrietta cornered beside Cob)
       if (score < bestScore) { bestScore = score; best = it; }
     }
     this.active = best;

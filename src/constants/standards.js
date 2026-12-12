@@ -51,6 +51,7 @@ export const INTERACTION_RADIUS = 40;   // [DERIVED] ~1.25×TILE — one person-
 export const INTERACTION = Object.freeze({
   FACING_WEIGHT: 1,         // score multiplier grows from ×1 (dead ahead) to ×(1+this) (directly behind) (Interaction.update) [TUNE]
   ACTOR_PREFERENCE: 0.8,   // a person you can talk to scores ×0.8 vs a door/sign at the same spot (Interaction.update) [TUNE]
+  QUEST_TARGET_PREFERENCE: 0.5,   // a quest's CURRENT target (register prefer:) scores x0.5, so it wins a near-tie with a bystander NPC [TUNE]
   NO_FACING_FRAC: 0.6,      // [PLAY-JUDGED] within 60% of INTERACTION_RADIUS, facing is NOT checked (close = always reachable)
   FACING_AWAY_DOT: -0.4,    // [DERIVED] further out, reject only if dot(toTarget, facing) < this — i.e. facing >~113° away (cos⁻¹(-0.4))
   ENTRY_FRAME_BUDGET: 7,    // [MEASURED] frames from stepping on a threshold to the interior (synchronous transport + 1 stream); a perf budget, not a delay

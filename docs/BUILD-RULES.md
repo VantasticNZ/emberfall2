@@ -135,3 +135,9 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | G1 | Verify in Van's exact state (cleared save, full reload, the build he loads). A test-harness artefact is not a game bug, and the reverse. | PROCESS-RETRO #10 |
 | G2 | Never run the runtime harness or tour while editing `src/` (Vite reloads; the run is invalid). | habit |
 | G3 | A green gate that contradicts Van's eyes means the GATE is wrong: fix the gate, and add the rule here. | CLAUDE.md HARD RULE 11 |
+
+### I31 — A chased or fleeing quest creature moves only where the player can walk, and wins the E-press while it is the target
+Henrietta used to flee through fences and the pond (uncatchable = M2 unfinishable) and, when cornered beside Cob, E opened Cob's
+line instead of the pickup. Rule: any moving quest target steps only onto non-solid ground (slide on one axis, else stop: cornered),
+and registers `prefer: () => <is the current target>` with Interaction so it wins a near-tie with a bystander NPC.
+Enforced by: `_henTick` solid check; `Interaction` `prefer` hook; eyes-on chase probe (3/3 caught, M2 completes).
