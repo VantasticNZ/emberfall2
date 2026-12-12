@@ -1049,10 +1049,25 @@ try {
   const RUN = only ? TESTS.filter((t) => t.name.includes(only)) : TESTS;
   for (const test of RUN) {
     console.error(`  [${++n}/${RUN.length}] ${test.name}  (+${((Date.now() - t0) / 1000).toFixed(0)}s)`);   // progress — the summary only prints at the end
-    const page = await boot(browser);   // fresh save + full reload per test (Van's exact state)
-    try { await test(page, R); }
-    catch (e) { R.check(test.name + ' (threw)', false, String(e).split('\n')[0]); await shot(page, test.name + '-ERROR.png').catch(() => {}); }
-    finally { await page.close(); }
+    // A DEV-SERVER RELOAD is not a game failure: the Vite client reloads the page whenever its socket drops (main.js
+    // also reloads on any HMR update), which wipes window.__EMBER mid-test ('Cannot read ... scene'). Seen 2026-12-13 in
+    // the long suite only (t21 alone passed). Count main-frame navigations after boot; if a test threw AFTER an
+    // unplanned reload, drop that attempt's assertions, say so, and retry once on a fresh page. A throw with no reload,
+    // or a second reload, stays a FAILURE (never a silent green).
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const page = await boot(browser);   // fresh save + full reload per test (Van's exact state)
+      let navs = 0; const vite = [];
+      page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs++; });
+      page.on('console', (m) => { const t = m.text(); if (/\[vite\]/i.test(t)) vite.push(t.slice(0, 120)); });
+      const mark = R.results.length; let retry = false;
+      try { await test(page, R); }
+      catch (e) {
+        if (navs > 0 && attempt === 1) { R.results.splice(mark); retry = true; console.error(`    ! ${test.name}: the page was reloaded mid-test (${vite.slice(-3).join(' | ') || 'no vite message'}); retrying once`); }
+        else { R.check(test.name + ' (threw)' + (navs ? ' after a page reload' : ''), false, String(e).split('\n')[0]); await shot(page, test.name + '-ERROR.png').catch(() => {}); }
+      }
+      finally { await page.close(); }
+      if (!retry) break;
+    }
   }
 } finally { await browser.close(); srv.stop(); }
 
