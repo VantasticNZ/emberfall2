@@ -321,7 +321,7 @@ export const WORLD = {
     // GH1's FAMILY on the green (the fork happens WITH them, not in narration): Wren hosts the fork node; Pip is
     // her small one (protected). They are Maren's household: once GH1 is settled they go home to her door (GH2).
     // OLD EDDA, the herb-wife (GH2's healer; Mara's 'mind Old Edda' in the childhood) — by her herb patch.
-    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'],
+    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_red', 'pants_brown', 'shoes_brown_fem'],
       greeting: ["*sorting bundles of dried herbs* Feverfew, yarrow, fenwort when I can get it. Mind the marsh, if you go west.", "Don't stand in my light, there's a good soul."] },
     { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
       greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."] },
@@ -382,7 +382,7 @@ export const WORLD = {
     // the gate-graffiti clue + the kids' whisper below.
     // KIDS — PROTECTED (unharmable/untargetable, hard rule). Smaller villager skins (proper child art = a
     // deferred ULPC fetch). Playful, with interconnection lines (they talk about the grown-ups).
-    { tx: 23, ty: 14, facing: 'down', name: 'Nettle', childOnly: true, tempo: 'brisk', speed: 78, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_green', 'child_head', 'child_hair_blond'],   // L1: clothed child body + seated child hair (ivory skin matches the one child head)
+    { tx: 23, ty: 14, facing: 'down', name: 'Nettle', childOnly: true, tempo: 'brisk', speed: 78, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_rust', 'child_head', 'child_hair_bob'],   // L1: clothed child body + seated child hair (ivory skin matches the one child head)
       greeting: ["Betcha can't catch me! ...Mum says don't bother Hodge when his hammer's going.", "There's 'PEM WOZ ERE' scratched on the gate again. Nobody's ever SEEN Pem. Spooky, eh?"],
       bark: 'Last one to the chapel\'s a rotten egg!',
       schedule: sched([['dawn', 23, 17, 'idle'], ['day', 18, 20, 'chat'], ['dusk', 17, 19, 'chat'], ['night', 34, 25, 'sleep']]) },   // item 4: plays the SW plaza edge by day (off the fountain), the cottage at night
@@ -401,7 +401,7 @@ export const WORLD = {
         { q: 'The gate', a: [`"Bess won't let a soul past she doesn't like the look of. Stern, that one. Good at it."`] },
       ],
       schedule: sched([['dawn', 16, 20, 'idle'], ['day', 24, 16, 'idle'], ['dusk', 30, 20, 'chat'], ['night', 20, 24, 'idle']]) },   // patrol = moves post by phase
-    { tx: 22, ty: 27, facing: 'up', name: 'Bess', role: 'guard', tempo: 'normal', speed: 70, expression: 'neutral', parts: GUARD,
+    { tx: 22, ty: 27, facing: 'up', name: 'Bess', role: 'guard', tempo: 'normal', speed: 70, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_auburn', 'shirt_leather', 'pants_black', 'shoes_brown_fem', 'helm_kettle'],
       greeting: ['The gate\'s mine to watch. Move along, now.'],
       bark: '*stands the post, eyes on the road*',
       schedule: sched([['dawn', 22, 27, 'idle'], ['day', 22, 27, 'idle'], ['dusk', 22, 27, 'idle'], ['night', 22, 27, 'idle']]) },   // gate post (static)

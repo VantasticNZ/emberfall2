@@ -53,11 +53,16 @@ async function waitOut(page) {
   await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 50 }).catch(() => {});
 }
 async function leaveInterior(page) {
+  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 5000, polling: 50 }).catch(() => {});   // the boot cottage-entry race (see toGH)
   await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); });
   await waitOut(page);
 }
 async function toGH(page) {
   await toOverworld(page);
+  // RACE (2026-12-12): a fresh game steps INTO Mara's cottage ~120ms after the scene starts. Checking _inInterior before
+  // that skipped the exit, the cottage entry then landed, and the next door test 'entered' the cottage instead. Wait
+  // for the boot entry to settle first (bounded: a loaded save may legitimately start outdoors).
+  await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   await evalGame(page, () => { const sc = window.__EMBER.scene.getScene('Overworld'); sc._exitBlock = null; sc._areaT = false; if (sc._inInterior) sc._enterArea('back'); });
   await waitOut(page);
   await frames(page, 12);

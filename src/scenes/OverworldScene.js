@@ -43,7 +43,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY } from '../constants/standards.js';
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -104,6 +104,7 @@ export class OverworldScene extends Phaser.Scene {
 
   create() {
     this._kicks = {};   // a scene restart kills pending timers; never leave an auto-start retry latched
+    this._lastDone = this.save?.state?.lastDone || null;   // (saved with the game: 'Next' still follows the story after a reload)
     this.time.addEvent({ delay: 450, loop: true, callback: () => this._refreshQuestMarks() });   // quest markers (A9)
     // AUTOSAVE (BUILD-RULES I14): progress was only written at a few beats (time skip, a paused conversation, F5), so
     // closing the tab after a quest lost it. Save every 20s (never mid-transition / mid-time-skip) + when the page hides.
@@ -1839,7 +1840,7 @@ export class OverworldScene extends Phaser.Scene {
     if (r.outcome === 'dodged') return;
     if (r.outcome === 'parried') { this.pc.consumeParry(); const a = this.combat.nearest(this.player); if (a) this.combat.stagger(a); this._sfx('sfx_hit', 0.85); this._hitFreeze = COMBAT.HIT_FREEZE_FRAMES + 3; this.cameras.main.shake(160, COMBAT.SHAKE_HIT); return; }
     const blocked = r.outcome === 'blocked';
-    this.inv.hp = Math.max(0, this.inv.hp - r.taken);
+    this.inv.hp = Math.max(0, this.inv.hp - r.taken); this._lastHurt = this.time.now;
     if (!blocked) this._bloodFx(this.player.x, this.player.y, this.inv.hp <= 0);   // the player bleeds too (gore modifier, item 2)
     this._sfx(blocked ? 'sfx_hit' : 'sfx_charge_impact', blocked ? 0.5 : 0.7);
     this._playerFlash = Math.round(COMBAT.FLASH_MS / 16); this._hitFreeze = COMBAT.HIT_FREEZE_FRAMES + (blocked ? 0 : 2);
@@ -1849,7 +1850,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this.inv.hp <= 0) this._playerDown();
   }
   _onPlayerRecoil(dmg) {
-    this.inv.hp = Math.max(0, this.inv.hp - dmg);
+    this.inv.hp = Math.max(0, this.inv.hp - dmg); this._lastHurt = this.time.now;
     this._playerFlash = Math.round(COMBAT.FLASH_MS / 16); this._hitFreeze = COMBAT.HIT_FREEZE_FRAMES;
     this.cameras.main.shake(140, COMBAT.SHAKE_CHARGE);
     if (this.inv.hp <= 0) this._playerDown();
@@ -2994,6 +2995,7 @@ export class OverworldScene extends Phaser.Scene {
     this.dlgBox.setVisible(false); this._optTexts.forEach((t) => t.destroy()); this._optTexts = []; this._dlg = null; this._activeQuest = null;
     this._buildPortrait(null);   // clear the speaker face
     if (completed) this._onChildQuestComplete(completed);   // childhood spine: chain the festival → the burning
+    if (completed) { this._lastDone = completed; this.save.state.lastDone = completed; }   // the tracker's 'Next' follows the story you're in
     if (completed) this._applyMoveAfter(completed);         // NPCs whose home changes when this quest settles go there now
     if (completed && this.saveGame) this.saveGame();       // a finished quest is SAVED at once (it was lost on a reload before the next save)
   }
@@ -3315,7 +3317,18 @@ export class OverworldScene extends Phaser.Scene {
 
     this._ring[this._ri] = delta; this._ri = (this._ri + 1) % this._ring.length;
     if (delta > this._maxMs) this._maxMs = delta;
+    this._tickRecovery(now, delta);
     this._updateWorldHud();
+  }
+  // RECOVERY: calm for DELAY_MS (no hit, no live foe near) → creep back to FLOOR×maxHp. Never above the floor, never
+  // while dead, never during a fight. Fractional hp is accumulated so the integer hp (and the hearts) stay whole.
+  _tickRecovery(now, delta) {
+    const max = this.inv.stats().maxHp, floor = Math.round(max * RECOVERY.FLOOR);
+    if (this.inv.hp <= 0 || this.inv.hp >= floor || now - (this._lastHurt || 0) < RECOVERY.DELAY_MS) { this._regenAcc = 0; return; }
+    const foe = this.combat && this.combat.nearest && this.combat.nearest(this.player);
+    if (foe && Math.hypot(foe.x - this.player.x, foe.y - this.player.y) < 320) { this._regenAcc = 0; return; }
+    this._regenAcc = (this._regenAcc || 0) + RECOVERY.PER_SEC * delta / 1000;
+    if (this._regenAcc >= 1) { const n = Math.floor(this._regenAcc); this._regenAcc -= n; this.inv.hp = Math.min(floor, this.inv.hp + n); }
   }
 
   // ---- WORLD HUD (ported from RegionScene; pinned by zoom-1.0 + scrollFactor 0) ----
@@ -3523,13 +3536,15 @@ export class OverworldScene extends Phaser.Scene {
     let next = null;
     if (!active.length) {
       const defs = this.quests.defs || {};
-      const id = Object.keys(defs).find((q) => {
-        const d = defs[q]; if (d.type !== 'main' || this.quests.status(q) !== 'available') return false;
-        return this.isChild === (/^M\d/.test(q) && d.act === 1);
-      });
+      const ok = (q) => { const d = defs[q]; if (!d || !['main', 'dungeon'].includes(d.type) || this.quests.status(q) !== 'available') return false;
+        return this.isChild === (/^M\d/.test(q) && d.act === 1); };
+      // STORY CONTINUITY: point at what the quest you JUST finished opened (Hagga: 'the Sunken Shrine first' → M9),
+      // not the first offerable id in the file (it sent you back to the village's GH1 mid-Marsh)
+      const fresh = this._lastDone && (defs[this._lastDone]?.unlocks || []).find(ok);
+      const id = fresh || Object.keys(defs).find(ok);
       if (id) {
         const giver = (this.region && this.region.npcs || []).find((n) => n.quest === id || (n.quests || []).includes(id));
-        next = { title: `Next: ${defs[id].title}`, hint: defs[id].hint || (giver ? `Talk to ${giver.name}.` : 'Explore the village.') };
+        next = { title: `Next: ${defs[id].title}`, hint: defs[id].hint || (giver ? `Talk to ${giver.name}.` : (defs[id].steps?.[0]?.desc || 'Explore the village.')) };   // giver not nearby: say where the quest starts (M8: 'Travel west…'), not 'explore the village'
       }
     }
     const show = this._trkState > 0 && (active.length > 0 || !!next);

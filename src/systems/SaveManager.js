@@ -46,7 +46,7 @@ export class SaveManager {
   }
 
   _key() { return `emberfall:world:${this.slot}`; }
-  _empty() { return { v: SAVE_VERSION, wv: WORLD_VERSION, pos: { x: 0, y: 0 }, area: null, interior: null, timeFrac: 0, chunks: {}, systems: {} }; }
+  _empty() { return { v: SAVE_VERSION, wv: WORLD_VERSION, pos: { x: 0, y: 0 }, area: null, interior: null, timeFrac: 0, chunks: {}, systems: {}, lastDone: null }; }
 
   // ---- world position + meta -------------------------------------------------
   setPosition(x, y) { this.state.pos = { x: Math.round(x), y: Math.round(y) }; return this; }
@@ -123,6 +123,7 @@ export class SaveManager {
       timeFrac: +s.timeFrac || 0,
       chunks: s.chunks && typeof s.chunks === 'object' ? s.chunks : {},
       systems: s.systems && typeof s.systems === 'object' ? s.systems : {},
+      lastDone: typeof s.lastDone === 'string' ? s.lastDone : null,   // the last quest completed (the tracker's 'Next' follows the story)
     };
   }
   _migrateToV2(s) {

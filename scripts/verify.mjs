@@ -1315,6 +1315,23 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`no-duplicate-named-npc: ${named} named NPC placement(s) — no name spawns twice in one region (no double-spawn)`);
 }
 
+// 25c) EVERY NAMED NPC LOOKS LIKE THEMSELF (BUILD-RULES L7; player-pass 2026-12-12): two different people must not
+//      wear the identical part-set (Hagga = Marsh-wife Bett = Trader Pell were one sprite), and NO NPC may wear the
+//      HERO's exact outfit (Old Sedge rendered as the player). The same NAME in several areas is one person — fine.
+{
+  const HERO_SET = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_chestnut', 'shirt_blue', 'pants_black', 'shoes_brown'].sort().join('+');
+  const byLook = new Map(), bad = [];
+  for (const R of REGIONS) for (const n of (R.npcs || [])) {
+    if (!n.name || !Array.isArray(n.parts)) continue;
+    const look = [...n.parts].sort().join('+');
+    if (look === HERO_SET) bad.push(`'${n.name}' (${R.key}) wears the HERO's exact outfit`);
+    if (!byLook.has(look)) byLook.set(look, new Set()); byLook.get(look).add(n.name);
+  }
+  for (const names of byLook.values()) if (names.size > 1) bad.push(`identical look shared by: ${[...names].join(' / ')}`);
+  if (bad.length) fail('NPC LOOK CLONES (different people, one sprite):' + [...new Set(bad)].map((v) => '\n      ' + v).join(''));
+  else ok(`npc-distinct-looks: ${byLook.size} distinct looks — no two named people share a sprite, none wears the hero's outfit`);
+}
+
 // 26) PANEL-BOUNDS-INSIDE-VIEWPORT — every UI PANEL (a scrollFactor-0 OVERLAY container) MUST be registered
 //     with the uiCamera via _registerUIPanel (or be in the _setupUICamera _uiList). A panel that isn't
 //     renders on the ZOOMED main camera and gets pushed off-screen (Van's clipped-panel bug). Static scan

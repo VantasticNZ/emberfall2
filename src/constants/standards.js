@@ -119,6 +119,15 @@ export const COMBAT = Object.freeze({
   PARRY_STUN_MS: 900,       // enemy stagger after a successful parry         [feel-tune]
 });
 
+// RECOVERY [GENRE: Diablo/Hades-lite out-of-combat regen; Stardew/Zelda heal only by item or rest] — after a fight
+// the player creeps back to a FLOOR, never to full: food/potions stay the way to top up, but nobody limps out of a den
+// at 4 HP with no way back (player-pass 2026-12-12; the beds are decor, food was the only heal). Van to tune.
+export const RECOVERY = Object.freeze({
+  DELAY_MS: 6000,      // [FEEL] calm this long after the last hit before regen starts
+  PER_SEC: 2,          // [FEEL] hp per second (≈ 25 s from 0 to the floor at maxHp 100)
+  FLOOR: 0.5,          // [DESIGN] regen stops at this fraction of maxHp — the rest is food / rest
+});
+
 // NPC LIFE — per-agent jitter that keeps a crowd from moving in "creepy clockwork"
 // lockstep (Part 2.6 Pillar 2: believable crowds are NOISY, not uniform). Seeded
 // per NPC so it's stable within a session (no nondeterminism). Tune the feel here.

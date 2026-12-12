@@ -68,6 +68,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 |---|---|---|---|---|
 | E1 | No visible blank ground: an unbuilt (greybox) region gets the woodland fill on its wall tiles until its art pass. | `_dressGreybox` | ENFORCED | 2026-12-11 "very blank area off to the right" |
 | E2 | Region crossings must not freeze. (Open world still rebuilds all regions at once: see DEFERRED "incremental region streaming".) | — | MANUAL (deferred engine item) | 2026-12-11 |
+| E7 | A ground tint is a MULTIPLIER over the grass art (avg 70,130,50), never the target colour: check the RESULT is legible ground at midday. | worldmap `BOG_GROUND_MUL` comment + eyes-on | EYES-ON | 2026-12-12 the whole Marsh rendered near-black at noon |
 
 ## F. NPC life
 
@@ -77,6 +78,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | F2 | Every timed NPC behaviour is per-NPC seeded + re-rolled per occurrence (nothing in unison). | NpcLife rng | ENFORCED | 2026-06 + 2026-12-11 |
 | F3 | Free villagers run pathed errands between real places; posted NPCs (keepers, quest-givers) stay findable. | NpcLife `_startErrand` + `posted` | ENFORCED | 2026-12-11 "need walking paths" |
 | F4 | A speed-0 / posted NPC never walks in place: a seek that makes no progress gives up and settles. | NpcLife stuck give-up | ENFORCED (batch 3) | 2026-12-11 tavern keeper stuck |
+| F7 | Every named person has their OWN look: no two named NPCs share an identical part-set, and none wears the hero's outfit (same name across areas = the same person, allowed). A 'child' uses clothed child_* parts. | verify `npc-distinct-looks` + KIDS-PROTECTED + L1 | ENFORCED | 2026-12-12 Old Sedge rendered as the player; Hagga/Bett/Pell one sprite (18 clone groups) |
 
 ## I. Player guidance and interaction (from the 2026-12-11 opening play-through)
 
@@ -97,6 +99,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | I13 | A quest's places are REAL places. A door the dialogue talks about is a building door (`set: 'qdoor:<to>:key|break'` acts on it: unlock persists as `door_open_<to>`, a break reuses `door_broken_` + the joiner); a sick person is abed IN their home (`abed: true`); a `here` speaker who isn't in the area steps in beside you, on a free spot; a `site` is built by whichever area it lies in. Someone waiting at a door with a paused conversation speaks before the knock menu. | `_runQuestDoor`, `abed` in `_buildRegionNpc`, `_summonName` guests, `_buildResumeSites` bounds test, `_openDoorChoice` resume check. Eyes-on: GH2 Tam > Pip at Maren's door > key opens it > Maren in bed > Edda steps in > fenwort on the west path > Edda > Maren. |
 | I14 | Progress is never lost to a closed tab, and a save made indoors loads with its way OUT. Autosave every 20s + on page-hide + the moment a quest completes (GH2's completion vanished on reload; only a few beats saved). The interior return-stack is saved with the game, and an interior with none derives it from the door that leads in (`_deriveAreaStack`) — a save made inside a building used to load with a dead exit (walking out did nothing; climbing a cave floor dropped the indoor camera). | `saveGame` stores `{stack}` in the save's `interior`; create() restores it; `_enterArea('back')` derives if empty. Eyes-on: GH4 save in cave_f2 → reload → climbed f2→f1→meadow. |
 | I15 | No NPC is hidden behind a building. Hodge (the smith, a quest giver) stood at 9,23, inside the forge's PICTURE but outside its collider, all day; nothing caught it until his quest marker floated over the roof. Every NPC and every waking schedule post must be visible: no opaque building pixel drawn in front of its torso (going indoors to `sleep` is exempt). | runtime T17 (pixel-accurate scan, now + all waking posts). Hodge moved to the forge front, clear of the doorway. |
+| I16 | The tracker's 'Next' follows the story you are in: what the quest you just finished unlocked comes first (saved as `lastDone`), dungeon quests included. | OverworldScene next-quest pointer | ENFORCED | 2026-12-12 finishing M8 in the Marsh pointed you home to GH1 |
 
 ## H. Code habits (bugs that hid in one character)
 

@@ -93,6 +93,10 @@ const mx = (tx) => MARSH_ORIGIN.x + tx * TILE;
 const my = (ty) => MARSH_ORIGIN.y + ty * TILE;
 const MARSH_OT = { x: MARSH_ORIGIN.x / TILE, y: MARSH_ORIGIN.y / TILE };
 export const BOG_TINT = MARSH.tint.ground;   // 0x5a6357 — the eerie murky grey-teal bog ground colour
+// The GROUND is a MULTIPLY tint over grass (avg rgb 70,130,50): BOG_TINT itself took it to (25,50,17) = a black void
+// (Van-facing: the Marsh read as unlit at midday). This multiplier lands a murky olive-grey (~59,81,44): clearly
+// bog, clearly darker than Greenhollow, still legible ground. (BUILD-RULES A7: a tint is a MULTIPLIER, not a colour.)
+export const BOG_GROUND_MUL = 0xd8a0e0;
 
 export const ASHEN_MARSH = {
   key: 'Marsh',
@@ -142,7 +146,7 @@ export const ASHEN_MARSH = {
     // herb-wife (forage), fisher (net loop), mire-folk (slow stroll), a bog-trader (keeper) — NO guards
     // (the bog is lawless). Schedules use ABSOLUTE world tiles (MARSH_OT + local) so NpcLife retargets them;
     // topics weave the cast together (Yssa/Hagga/the black water). Built on the frozen NpcLife/dialog/shop.
-    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: MARSH.haggaParts,
+    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_teal', 'pants_brown', 'shoes_brown_fem'],
       greeting: ["Mind the black water, love — it looks like good ground right up till it isn't.", "Fenwort by the fringe, bog-cotton by the pools. I forage what the mire'll give."],
       topics: [
         { q: 'The marsh', a: [`"Folk call it Ashen now. Weren't always. Something soured the water long back — Elder Yssa knows more than she'll say."`] },
@@ -150,7 +154,7 @@ export const ASHEN_MARSH = {
         { q: 'Hagga', a: [`"The witch across the water? Folk fear her. I don't. She fled something — she didn't bring it."`] },
       ],
       schedule: [{ phase: 'dawn', tx: MARSH_OT.x + 5, ty: MARSH_OT.y + 11, do: 'tend' }, { phase: 'day', tx: MARSH_OT.x + 6, ty: MARSH_OT.y + 12, do: 'tend' }, { phase: 'dusk', tx: MARSH_OT.x + 8, ty: MARSH_OT.y + 14, do: 'chat' }, { phase: 'night', tx: MARSH_OT.x + 5, ty: MARSH_OT.y + 16, do: 'sleep' }] },
-    { name: 'Fisher Coll', x: mx(12) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: MARSH.base,
+    { name: 'Fisher Coll', x: mx(12) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_forest', 'pants_brown', 'shoes_brown'],
       greeting: ["*hauling a dripping net* Eels, mostly. And things that ain't eels. You learn not to look too close.", "Tide's no tide out here — the water just sulks and waits."],
       topics: [
         { q: 'The fishing', a: [`"Eel and bog-carp keep Mirefen fed. The net brings up odd things some nights — bones, mostly. Best thrown back."`] },
@@ -160,7 +164,7 @@ export const ASHEN_MARSH = {
     { name: 'Reed-boy Tam', x: mx(7) + TILE / 2, y: my(18) + TILE / 2, facing: 'down', speed: 60, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_blue', 'child_head', 'child_hair_ginger'],   // L1: clothed child + seated child hair
       greeting: ["Bet you can't skip a stone all the way to the witch's hut! ...Don't, though. Mum says don't.", "I caught a frog THIS big. It got away. It always gets away."] },
     // MIRE-FOLK — a slow bog-stroller (the spec's 'mire-folk: slow stroll').
-    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: MARSH.base,
+    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown'],
       greeting: ["*moves like the bog itself — slow, in no hurry for anyone* ...Outsider. The mire don't like being hurried. Nor do I."],
       topics: [
         { q: 'Mirefen', a: [`"Stilts and mud and good neighbours. We keep to ourselves and the bog keeps to itself, mostly. Mostly."`] },
@@ -168,7 +172,7 @@ export const ASHEN_MARSH = {
       ],
       schedule: [{ phase: 'dawn', tx: MARSH_OT.x + 10, ty: MARSH_OT.y + 16, do: 'idle' }, { phase: 'day', tx: MARSH_OT.x + 12, ty: MARSH_OT.y + 17, do: 'chat' }, { phase: 'dusk', tx: MARSH_OT.x + 11, ty: MARSH_OT.y + 18, do: 'idle' }, { phase: 'night', tx: MARSH_OT.x + 10, ty: MARSH_OT.y + 19, do: 'sleep' }] },
     // BOG-TRADER — the keeper (the frozen shop system; mirefen_trader stock). Posted at the square (no schedule).
-    { name: 'Trader Pell', x: mx(8) + TILE / 2, y: my(11) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: MARSH.haggaParts, shop: 'mirefen_trader',
+    { name: 'Trader Pell', x: mx(8) + TILE / 2, y: my(11) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_ginger', 'shirt_amber', 'pants_brown', 'shoes_brown'], shop: 'mirefen_trader',
       greeting: ['"Oil for your lantern, a draught for your hurts, stew to line your belly. The bog gives little; I sell the rest."'],
       topics: [
         { q: 'Your wares', a: [`"Lantern oil — you'll WANT that, deeper in. Bog-iron, fresh eel, marsh stew. And a blessed charm, if your heart's clean enough to carry it."`] },
@@ -412,7 +416,7 @@ function _buildPeaksProps() {
 
 // re-place the canonical discrete cast (peaks.js) into the town — keep ALL quest/social/
 // greeting DATA (the SSOT), only override positions for the larger world layout.
-const PK_CAST_POS = { Miner: [29, 37], 'Mike Hunt': [34, 36], 'Desperate Stranger': [20, 41], 'Bounty-Master': [36, 38], Stonewright: [25, 34] };
+const PK_CAST_POS = { Miner: [29, 37], 'Mike Hunt': [34, 36], 'Desperate Stranger': [24, 43], 'Bounty-Master': [36, 38], Stonewright: [25, 34] };
 
 export const SUNDERED_PEAKS = {
   key: 'Peaks',
@@ -490,21 +494,21 @@ export const SUNDERED_PEAKS = {
     // systems (the proven Mirefen pattern). Role palette per the spec sketch: ore-haulers + a stonemason +
     // a protected crag-child + the keeper (peaks_merchant). Schedules stay on the stone town plaza (walkable,
     // inside the no-aggro ring). Quest cast above is UNTOUCHED — this only adds ambient presence.
-    { name: 'Ore-hauler Brock', x: pkx(33) + TILE / 2, y: pky(41) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: PEAKS.minerParts,
+    { name: 'Ore-hauler Brock', x: pkx(33) + TILE / 2, y: pky(41) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_auburn', 'shirt_leather', 'pants_black', 'shoes_brown'],
       greeting: ['*shoulders a sack of ore* Up and down the quarry road all day. The Order pays in stone and silence.', "Mind the slopes past the ring — the crag rams don't care whose town this is."],
       topics: [
         { q: 'The quarry', a: [`"Sky-iron and crag-stone, hauled down to the forges. Hard rock, harder winters. It's a living."`] },
         { q: 'Cinder Keep', a: [`"The Order keeps to the keep, up the cleft. We haul, they record. Don't go asking what they record."`] },
       ],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 35, ty: PEAKS_OT.y + 40, do: 'tend' }, { phase: 'day', tx: PEAKS_OT.x + 28, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'dusk', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 39, do: 'chat' }, { phase: 'night', tx: PEAKS_OT.x + 33, ty: PEAKS_OT.y + 43, do: 'sleep' }] },
-    { name: 'Ore-hauler Senna', x: pkx(27) + TILE / 2, y: pky(42) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: PEAKS.strangerParts,
+    { name: 'Ore-hauler Senna', x: pkx(27) + TILE / 2, y: pky(42) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_ginger', 'shirt_leather', 'pants_black', 'shoes_brown_fem'],
       greeting: ["*sets down a laden basket, rolls a shoulder* You'll want good boots up here. And better lungs.", "Stonereach folk think we're hard for living this high. Let them think it."],
       topics: [
         { q: 'The haul', a: [`"Ore down, supplies up. Bread comes from Stonereach, oil from whatever pedlar's passing. We trade or we go hungry."`] },
         { q: 'The cleft pass', a: [`"North, past the storm-crawler ground. Lightning lives in the rock up there. I don't haul that road after dark."`] },
       ],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 25, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'day', tx: PEAKS_OT.x + 34, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'dusk', tx: PEAKS_OT.x + 30, ty: PEAKS_OT.y + 41, do: 'idle' }, { phase: 'night', tx: PEAKS_OT.x + 27, ty: PEAKS_OT.y + 44, do: 'sleep' }] },
-    { name: 'Mason Garrow', x: pkx(26) + TILE / 2, y: pky(37) + TILE / 2, facing: 'down', speed: 36, expression: 'neutral', parts: PEAKS.huntParts,
+    { name: 'Mason Garrow', x: pkx(26) + TILE / 2, y: pky(37) + TILE / 2, facing: 'down', speed: 36, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_amber', 'pants_black', 'shoes_brown'],
       greeting: ["*chips at a block, not looking up* Every wall in this town passed through my hands. Mind you don't lean on the fresh courses."],
       topics: [
         { q: 'The stonework', a: [`"Terraces, walls, the keep-road kerbs. Stone holds where timber rots — and up here, that's the whole difference."`] },
@@ -516,7 +520,7 @@ export const SUNDERED_PEAKS = {
       greeting: ["I can name every peak! ...That one's Big Tooth. That one's the Other Tooth. I'm still working on the rest.", "Da says don't climb the scree. So I only climb the SMALL scree."],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 43, do: 'idle' }, { phase: 'day', tx: PEAKS_OT.x + 30, ty: PEAKS_OT.y + 42, do: 'idle' }, { phase: 'dusk', tx: PEAKS_OT.x + 32, ty: PEAKS_OT.y + 43, do: 'chat' }, { phase: 'night', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 44, do: 'sleep' }] },
     // THE KEEPER — peaks_merchant stock on the frozen shop system. Posted at the plaza stall (no schedule).
-    { name: 'Pedlar Hesk', x: pkx(32) + TILE / 2, y: pky(38) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: PEAKS.bountyParts, shop: 'peaks_merchant',
+    { name: 'Pedlar Hesk', x: pkx(32) + TILE / 2, y: pky(38) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_auburn', 'shirt_plum', 'pants_brown', 'shoes_brown'], shop: 'peaks_merchant',
       greeting: ['"Mountain goods for mountain coin. Mail that turns a crag-ram\'s horn, draughts that turn a bad day. What\'ll it be?"'],
       topics: [
         { q: 'Your wares', a: [`"Peak mail, a proper crag maul, sky-iron charms for luck on the slopes — and major draughts. You'll want those past the ring."`] },
@@ -623,7 +627,7 @@ export const FOOTHILL_ROUTE = {
   },
   npcs: [{
     name: 'Pell', x: fhx(10) + TILE / 2, y: fhy(8) + TILE / 2, facing: 'up', speed: 0, expression: 'neutral',
-    parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_brown', 'shoes_brown'],
+    parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_amber', 'pants_black', 'shoes_brown'],
     greeting: [
       'Headed up? The trail forks past the cairn — quarry-road\'s the gentle way, keep-road\'s the climb.',
       'Mind the top, though. The Order brought half the cliff down across the pass. No one\'s through since.',
@@ -829,7 +833,7 @@ export const TANKARD_F1 = interiorRegion({
     { tx: 7, ty: 6, key: 'prop_chair_side', solid: true }, { tx: 1, ty: 4, key: 'prop_plant_fern', solid: true, dx: 4 },
     { tx: 11, ty: 5, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 12, ty: 7, key: 'prop_barrel', solid: true }, { tx: 4, ty: 5, key: 'prop_stool', solid: true }, { tx: 6, ty: 5, key: 'prop_stool', solid: true },
   ],
-  npcs: [{ tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: KEEP_OLD, greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
+  npcs: [{ tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'], greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
   chests: [{ tx: 7, ty: 5, id: 'tankard_f1_chest', gold: 20 }],
 });
 export const TANKARD_F2 = interiorRegion({
@@ -944,7 +948,7 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
   ],
   dressing: _SB_DRESS,
   npcs: [
-    { tx: 8, ty: 7, facing: 'down', name: 'Harbourmaster', speed: 0, expression: 'neutral', parts: COAST_FOLK[0], quests: ['M13'],
+    { tx: 8, ty: 7, facing: 'down', name: 'Harbourmaster', speed: 0, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_teal', 'pants_black', 'shoes_brown'], quests: ['M13'],
       greeting: ['*squints out at the grey swell* Another inland face. Mind yourself here — half this town runs honest nets and the other half runs Hugh Jass\'s contraband, and the two are a bad word from blood.', "Storm's always coming in off the Tidewreck. Keep your feet on the boards and your nose out of the backstreets."],
       topics: [
         { q: 'The smugglers', a: [`"Hugh Jass and his crew. Run goods past the king's tithe through the tide-caves. Half the harbour looks the other way — the other half I'd hang if the law reached this far out."`] },
@@ -969,7 +973,7 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
         { q: 'Show me your wares', openshop: 'saltbreak_market', a: [`"Coast goods and contraband's cheaper cousin. Coin first, friend."`] },
         { q: 'The town', a: [`"Loud, salt-bitten, and half-honest. You'll either love it or be robbed by it. Sometimes both before noon."`] },
       ] },
-    { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, expression: 'neutral', parts: COAST_FOLK[3],
+    { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_blond', 'shirt_teal', 'pants_brown', 'shoes_brown'],
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],
       topics: [{ q: 'The nets', a: [`"Honest work, this. The sea gives if you don't grab. ...Not everyone here believes that."`] }] },
   ],
@@ -1007,15 +1011,14 @@ export const TOWN_MIREFEN = griddedSettlement({ key: 'town_mirefen', label: 'Mir
     { tx: 6, ty: 8, key: 'prop_sign', scale: 0.8, tint: 0x9a8f6a },
   ],
   npcs: [
-    { tx: 8, ty: 4, facing: 'down', name: 'Marsh-wife Bett', speed: 40, expression: 'neutral', parts: MARSH_FOLK[2] },
-    { tx: 16, ty: 8, facing: 'down', name: 'Fisher Coll', speed: 40, expression: 'neutral', parts: MARSH_FOLK[1] },
+    { tx: 8, ty: 4, facing: 'down', name: 'Marsh-wife Bett', speed: 40, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_teal', 'pants_brown', 'shoes_brown_fem']},
+    { tx: 16, ty: 8, facing: 'down', name: 'Fisher Coll', speed: 40, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_forest', 'pants_brown', 'shoes_brown']},
     { tx: 9, ty: 16, facing: 'right', name: 'Old Mire', speed: 0, expression: 'sad', parts: MARSH_FOLK[0] },
     { tx: 24, ty: 9, facing: 'down', name: 'Reed-boy Tam', speed: 55, expression: 'happy', parts: MARSH_FOLK[3] },
   ],
   chests: [{ tx: 8, ty: 8, id: 'mirefen_elder', gold: 22 }] });
 // A FURNISHED Mirefen home (Elder Yssa's hut) — the proven interiorRegion+furniture pipeline, marsh-themed
 // (weathered, dim). Walk in from the Mirefen street; walk out returns to the town (return-stack).
-const YSSA_HUT = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'];
 export const MIREFEN_HUT = interiorRegion({
   key: 'mirefen_hut', otx: 490, oty: 560, W: 11, H: 9, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 7 },
   doors: [{ tx: 5, ty: 7, to: 'back', label: 'Step outside' }],
@@ -1024,10 +1027,8 @@ export const MIREFEN_HUT = interiorRegion({
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 2, ty: 6, key: 'prop_bush', solid: false, scale: 0.6, tint: 0x6b7560 },
   ],
-  npcs: [
-    { tx: 6, ty: 5, facing: 'down', name: 'Elder Yssa', speed: 0, expression: 'sad', parts: YSSA_HUT,
-      greeting: ['Sit, if you must. The fire is more honest than most folk. Hagga waits across the black water — mind it.'] },
-  ],
+  // (no NPC: Yssa keeps the boardwalk outside all day; she was ALSO standing in here — one person in two places)
+  npcs: [],
   chests: [{ tx: 9, ty: 5, id: 'mirefen_hut_chest', gold: 18 }],
 });
 const village = (key, label, otx, oty, color) => griddedSettlement({ key, label, otx, oty, W: 20, H: 16, pitch: 9, street: 2, mapColor: color, doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave ' + label }], chests: [{ tx: 9, ty: 9, id: key + '_chest', gold: 16 }] });
@@ -1052,14 +1053,14 @@ export const VILLAGE_1 = griddedSettlement({ key: 'vil_fenwick', label: 'Fenwick
   // shop here (economy gives Fenwick no keeper); speed-based wander keeps them on the walkable streets
   // (griddedSettlement does not offset schedule tiles, so these rely on wander, not phase schedules).
   npcs: [
-    { tx: 8, ty: 1, facing: 'down', name: 'Fen-warden Harl', speed: 40, expression: 'neutral', parts: MARSH_FOLK[1],
+    { tx: 8, ty: 1, facing: 'down', name: 'Fen-warden Harl', speed: 40, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_leather', 'pants_black', 'shoes_brown'],
       greeting: ['*leans on a staff, watching the reed-line* Fenwick. Last dry ground before the fen swallows it. Keep to the planks and you keep your boots.', "We don't bar the road, but we watch it. Strangers who mean well have nothing to fear from me."],
       topics: [
         { q: 'The village', a: [`"A dozen souls on the last firm ground. We fish the fringe, cut reed, and trade what the bog spares us. It's enough."`] },
         { q: 'The black water', a: [`"East, where the ground stops pretending. Looks like meadow, drinks like a grave. Children know to stay this side of the warden-stones."`] },
         { q: 'Mirefen', a: [`"Our nearest neighbours, up the bog-road. Stilt-houses and stubborn folk. We trade fish for their iron and pretend not to fear the witch they keep."`] },
       ] },
-    { tx: 10, ty: 9, facing: 'down', name: 'Widow Sedge', speed: 0, expression: 'sad', parts: MARSH_FOLK[2],
+    { tx: 10, ty: 9, facing: 'down', name: 'Widow Sedge', speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_auburn', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],
       greeting: ['*sits by a cold doorstep, hands folded* My man went to cut reed three winters past. The fen kept him. I keep his chair.', "Talk if you like. The quiet in this house is too loud some days."],
       topics: [
         { q: 'Your husband', a: [`"He knew the fen better than his own hands — and it took him anyway. That's the bog. It doesn't hate you. It just doesn't care."`] },
@@ -1075,7 +1076,7 @@ export const FENWICK_HOME = interiorRegion({
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
   ],
-  npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Fenwick child', speed: 0, expression: 'happy', parts: MARSH_FOLK[3] }],
+  npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Fenwick child', speed: 0, expression: 'happy', kid: true, protected: true, scale: 0.95, parts: ['child_body_tan_green', 'child_head', 'child_hair_black'] }],
   chests: [{ tx: 8, ty: 5, id: 'fenwick_home_chest', gold: 14 }],
 });
 export const VILLAGE_2 = village('vil_cribbins', 'Cribbins Cove', 504, 446, 0x4a90cf);
@@ -1126,7 +1127,7 @@ export const GH_STORE = interiorRegion({
     { tx: 6, ty: 4, key: 'prop_box_open', dx: 0, dy: -22 }, { tx: 2, ty: 3, key: 'prop_basket_cloth', solid: true }, { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_crate', solid: true },
     { tx: 8, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },   // stock: sacks/goods so Pem's store reads stocked, not bare
   ],
-  npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Shopkeeper', speed: 0, expression: 'happy', parts: KEEP_OLD, shop: 'pem_store', greeting: ['"Mind the shelves — coin first, then the goods."'] }],
+  npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Shopkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_ginger', 'shirt_amber', 'pants_brown', 'shoes_brown'], shop: 'pem_store', greeting: ['"Mind the shelves — coin first, then the goods."'] }],
   chests: [{ tx: 9, ty: 5, id: 'gh_store_chest', gold: 20 }],
 });
 export const GH_CHAPEL = interiorRegion({
@@ -1143,7 +1144,7 @@ export const GH_CHAPEL = interiorRegion({
     { tx: 2, ty: 5, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 }, { tx: 7, ty: 5, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 },
     { tx: 2, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 }, { tx: 7, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 },
   ],
-  npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Chaplain', speed: 0, expression: 'sad', parts: KEEP_OLD, greeting: ['The chaplain bows. "Light keep you. Sit, if your heart is heavy."'] }],
+  npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Chaplain', speed: 0, expression: 'sad', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown'], greeting: ['The chaplain bows. "Light keep you. Sit, if your heart is heavy."'] }],
   chests: [{ tx: 9, ty: 9, id: 'gh_chapel_chest', gold: 15 }],
 });
 export const GH_HOME1 = interiorRegion({
@@ -1156,7 +1157,7 @@ export const GH_HOME1 = interiorRegion({
     { tx: 3, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
     { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
   ],
-  npcs: [{ tx: 4, ty: 3, facing: 'down', name: 'Resident', speed: 0, expression: 'neutral', parts: KEEP_FEM, greeting: ['"Oh — a visitor. Mind the mess."'] }],
+  npcs: [{ tx: 4, ty: 3, facing: 'down', name: 'Resident', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'], greeting: ['"Oh — a visitor. Mind the mess."'] }],
   chests: [{ tx: 8, ty: 5, id: 'gh_home1_chest', gold: 18 }],
 });
 export const GH_HOME2 = interiorRegion({
@@ -1386,7 +1387,7 @@ function stoneness(x, y) {
 export function groundTintAt(x, y) {
   const s = stoneness(x, y); if (s > 0) return tintLerp(STONE_TINT, s);
   const t = bogness(x, y); if (t <= 0) return 0xffffff;
-  return tintLerp(BOG_TINT, t);
+  return tintLerp(BOG_GROUND_MUL, t);
 }
 export { bogness, stoneness };
 

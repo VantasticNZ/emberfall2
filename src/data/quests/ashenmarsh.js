@@ -32,11 +32,9 @@ export const ASHEN_MARSH = [
         karma: { morality: -10 }, deed: 'bogfolk_cruel', ending: 'T-lean',
         note: 'The bog-folk stonewall you; a harder marsh.' },
     ],
-    dialogue: { start: 'approach', nodes: {
-      approach: { speaker: '', text:
-        "West of Greenhollow the wood thickens, the ground goes soft and black, and the trees stand " +
-        "knee-deep in still water. Ahead, lamplit on crooked stilts above the mire: Mirefen.",
-        options: [ { label: '(Climb the boardwalk into Mirefen.)', to: 'yssa' } ] },
+    // Starts AT Yssa on the boardwalk (you walked here: the arrival is the walk itself, not a narration read in front
+    // of her). Hagga is a real person across the black water — the hand-off pauses until you reach her.
+    dialogue: { start: 'yssa', nodes: {
       yssa: { speaker: 'Elder Yssa', text:
         "Far enough, stranger. *she leans on a staff hung with charms* Outsiders bring the oracles' " +
         "troubles on their boots. The bog-folk are watching you — they always watch. State your " +
@@ -59,7 +57,7 @@ export const ASHEN_MARSH = [
         "oracles remember mercy. ...Hagga's across the black water. The order cast her out. Go trouble " +
         "her, and leave honest folk be.",
         options: [ { label: '(Cross to Hagga.)', to: 'hagga' } ] },
-      hagga: { speaker: 'Hagga', text:
+      hagga: { speaker: 'Hagga', step: 'hagga', text:
         "So. Sela sent you west, and west you came. *sharp eyes, an old grief under them* Sit, child. " +
         "There's a truth here the oracles would burn me twice over for — but not yet; you'd not believe " +
         "it yet. First, the Sunken Shrine, out in the black water. Bring back what sleeps down there, " +
