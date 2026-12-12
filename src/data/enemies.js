@@ -25,7 +25,7 @@ export const ENEMY_SKINS = {
 // BOSS skins. FLAG: no armoured-construct sprite exists in the set — the Keep
 // Sentinel uses an iron-tinted pumpking (a big looming hulk) as the closest.
 export const BOSS_SKINS = {
-  drowned_guardian: { name: 'The Drowned Guardian', sheet: 'man_eater_flower', scale: 1.4, base: 0x9fd6d0 },
+  drowned_guardian: { name: 'The Drowned Guardian', sheet: 'drowned_guardian', scale: 2.4, base: 0xffffff },   // a vast shape wound in black water (in-house recolour of the LPC ghost; was the green man-eater flower)
   keep_sentinel: { name: 'The Keep Sentinel', sheet: 'keep_sentinel', scale: 1.6, base: 0xffffff },   // a great-helmed iron knight (LPC plate composite)
   tideward: { name: 'The Tideward', sheet: 'tideward', scale: 1.6, base: 0xffffff },
   feverheart: { name: 'The Feverheart', sheet: 'feverheart', scale: 1.8, base: 0xffffff },   // half ember, half frost (ghost, split-recoloured)                  // a barnacled sea-lamprey (big_worm, sea-recoloured)
