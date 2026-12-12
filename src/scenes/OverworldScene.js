@@ -52,7 +52,7 @@ import { TERRAIN } from '../data/terrainTiles.js';
 import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS } from '../data/quests/index.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
-import { buildingDeed, BUILDING_DEEDS } from '../data/buildingDeeds.js';
+import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../data/buildingDeeds.js';
 import { shop as shopDef, buyPrice, sellPrice, availableStock } from '../systems/Economy.js';
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
@@ -140,6 +140,7 @@ export class OverworldScene extends Phaser.Scene {
     // TRANSITION (sys 4) — when M6 records `time_skip` (the village burns, the child flees), the childhood ENDS:
     // a held "Ten winters gone" beat, then the child becomes the adult and returns to a changed Greenhollow.
     this.karma.onDeed((id) => { if (id === 'time_skip' && this.isChild && !this._timeSkipping) this._doTimeSkip(); });
+    this.tod.onDayChange((d, prev) => this._payRent(Math.max(0, d - prev)));   // PROPERTY: rent per day passed
     // THE STANDING CARD (SPEC-OWNERSHIP-AND-PROPERTY §2.2): the first time your morality or purity moves, a one-time
     // note says what the two meters are + where to read them — shown when the moment's dialogue ends, then never again.
     { const k0 = { m: this.karma.get('morality'), p: this.karma.get('purity') };
@@ -595,6 +596,11 @@ export class OverworldScene extends Phaser.Scene {
       }
       // BREAKABLE (SPEC-OWNERSHIP §3): barrels/crates crack then break under a sword swing; owned ones ask first
       if (ic.breakable) this._addBreakable(p, spr, rect, ic.breakable, R);
+      if (/^prop_bed/.test(p.key) && BUILDING_DEEDS[R.key]?.home) {   // PROPERTY: the deed lies on the bed of a home for sale; once yours, the bed is yours
+        const k = R.key;
+        Interaction.register({ x: p.x, y: p.y + 6, prompt: 'Your bed', when: () => this._ownsHome(k), onInteract: () => this._homeMenu(k) });
+        Interaction.register({ x: p.x, y: p.y + 6, prompt: `Read the deed (for sale)`, when: () => !!this._forSale(k), onInteract: () => this._saleMenu(k) });
+      }
       // READABLE (signs/notice boards/waystones) — press-E to read the placement's `text`. Consistent
       // in every region; no more walk-through-can't-read white squares.
       if (ic.readable && p.text) Interaction.register({ x: p.x, y: p.y + 8, prompt: 'Read the sign', onInteract: () => this._startGreeting('', Array.isArray(p.text) ? p.text : [p.text]) });
@@ -1377,6 +1383,7 @@ export class OverworldScene extends Phaser.Scene {
   // Who owns this container? an explicit `owner` wins (null = free); a `private` one belongs to the building's deed
   // owner; anything else (wild caches, dungeons, your own) is free.
   _ownerOf(o, R = this.region) {
+    if (R && this._ownsHome(R.key)) return null;   // your own house: everything in it is yours
     if (o.owner !== undefined) return o.owner;
     if (o.private) return buildingDeed(R && R.key).owner;   // the chest's OWN region (built before this.region moves)
     return null;
@@ -1429,11 +1436,76 @@ export class OverworldScene extends Phaser.Scene {
     } else if (mode === 'keep' && e.seen) this.karma.commit({ deed: 'stole', morality: -2, meta: { owner: name, kept: true } });
     if (this.saveGame) this.saveGame();
   }
+  // ---- PROPERTY v1 (SPEC-OWNERSHIP §4; Fable) -----------------------------------------------------------------
+  _homes() { const sy = this.save.state.systems || (this.save.state.systems = {}); return sy.homes || (sy.homes = {}); }
+  _ownsHome(k) { return !!(k && this._homes()[k]); }
+  _forSale(k) {
+    const d = BUILDING_DEEDS[k]; if (!d || !d.home || !d.price || this._ownsHome(k) || this._isOccupied(k)) return null;
+    if (d.after && this.quests.status(d.after) !== 'complete') return null;
+    return d;
+  }
+  _saleMenu(k) {
+    const sale = this._forSale(k); if (!sale) return;
+    const Nm = sale.name[0].toUpperCase() + sale.name.slice(1);
+    const nodes = { s0: { speaker: '', text: `THE DEED — ${Nm}, ${sale.price}g. Live in it (a bed of your own, to sleep and mend in), or rent it out for ${sale.rentRate}g a day. It would sell back for ${Math.round(sale.price * HOME_SELL_PCT)}g.`,
+      options: [this.inv.gold >= sale.price ? { label: `Buy it. (${sale.price}g)`, set: 'home:buy', end: true } : { label: `(You have ${this.inv.gold}g. Not enough.)`, end: true }, { label: '(Not now.)', end: true }] } };
+    this._homeKey = k; this._activeQuest = null; this._dlg = new Dialogue({ start: 's0', nodes }, this._dlgCtx()); this._openDlg();
+  }
+  _homeMenu(k) {
+    const h = this._homes()[k], d = BUILDING_DEEDS[k]; if (!h || !d) return;
+    const sellFor = Math.round(d.price * HOME_SELL_PCT), lv = RENT_LEVELS[h.rent || 'fair'];
+    const opts = h.mode === 'rent'
+      ? [{ label: 'Sleep in the spare room', set: 'home:sleep', end: true }, { label: 'Change the rent', to: 'rent' }, { label: 'Move back in (end the lease)', set: 'home:live', end: true }]   // the landlord keeps a room (and, with the overworld clock still, sleeping is what passes the days rent is paid on)
+      : [{ label: 'Sleep until morning', set: 'home:sleep', end: true }, { label: `Rent it out (${d.rentRate}g a day, fair)`, to: 'rent' }];
+    opts.push({ label: `Sell it (${sellFor}g)`, to: 'sell' }, { label: '(Leave it.)', end: true });
+    const nodes = {
+      h0: { speaker: '', text: h.mode === 'rent' ? `Your tenants keep it tidy. Rent: ${Math.round(d.rentRate * lv.mult)}g a day (${lv.label.split(' —')[0]}).` : 'Your bed. Your roof.', options: opts },
+      rent: { speaker: '', text: 'What will you ask of a tenant?', options: [
+        ...Object.entries(RENT_LEVELS).map(([id, L]) => ({ label: `${L.label} (${Math.round(d.rentRate * L.mult)}g a day)`, set: `home:rent:${id}`, end: true })), { label: '(Back.)', to: 'h0' }] },
+      sell: { speaker: '', text: `Sell it for ${sellFor}g? The bed and the rent go with it.`, options: [{ label: `Sell it. (${sellFor}g)`, set: 'home:sell', end: true }, { label: '(Keep it.)', to: 'h0' }] },
+    };
+    this._homeKey = k; this._activeQuest = null; this._dlg = new Dialogue({ start: 'h0', nodes }, this._dlgCtx()); this._openDlg();
+  }
+  _homeCmd(cmd) {
+    const homes = this._homes();
+    if (cmd === 'buy') {
+      const k = this._homeKey, sale = this._forSale(k); if (!sale || this.inv.gold < sale.price) return;
+      this.inv.addGold(-sale.price); homes[k] = { mode: 'live', rent: 'fair' };
+      this.karma.recordDeed('home_bought', { home: k, price: sale.price }); this._sfx('sfx_confirm', 0.8);
+      this._banner(`${sale.name[0].toUpperCase() + sale.name.slice(1)} is yours.`, 1800); if (this.saveGame) this.saveGame();
+      return;
+    }
+    const k = this._homeKey, h = homes[k], d = BUILDING_DEEDS[k]; if (!h || !d) return;
+    if (cmd === 'sleep') this._sleep();
+    else if (cmd === 'live') { h.mode = 'live'; this._banner('The lease is over. It is just yours again.', 1600); }
+    else if (cmd.startsWith('rent:')) { h.mode = 'rent'; h.rent = cmd.slice(5); this._banner(`Rented out — ${Math.round(d.rentRate * RENT_LEVELS[h.rent].mult)}g a day.`, 1600); }
+    else if (cmd === 'sell') { const g = Math.round(d.price * HOME_SELL_PCT); this.inv.addGold(g); delete homes[k]; this.karma.recordDeed('home_sold', { home: k, gold: g }); this._banner(`Sold for ${g}g. It isn't yours any more.`, 1800); }
+    if (this.saveGame) this.saveGame();
+  }
+  // SLEEP — the night passes (fade), you wake the next day, healed; rent and repairs come due
+  _sleep() {
+    Movement.stop(this.player); const cam = this.cameras.main;
+    cam.fadeEffect.start(true, 500, 0, 0, 0, true);
+    cam.once('camerafadeoutcomplete', () => {
+      this.tod.setFrac(0.35, this.tod.dayCount() + 1);   // the normal waking hour (the overworld clock is otherwise still: DEFERRED day/night)
+      this.inv.hp = this.inv.stats().maxHp; if (this.saveGame) this.saveGame();
+      this.time.delayedCall(400, () => { cam.fadeIn(600, 0, 0, 0); this._banner(`Day ${this.tod.dayCount() + 1}. You slept the night through, and wake rested.`, 1800); });
+    });
+  }
+  _payRent(days) {
+    if (!days) return; let gold = 0;
+    for (const [k, h] of Object.entries(this._homes())) {
+      if (h.mode !== 'rent') continue; const d = BUILDING_DEEDS[k], L = RENT_LEVELS[h.rent || 'fair']; if (!d) continue;
+      gold += Math.round(d.rentRate * L.mult) * days;
+      if (L.purity || L.morality) this.karma.commit({ deed: L.purity > 0 ? 'rent_kind' : 'rent_gouged', purity: L.purity * days, morality: (L.morality || 0) * days, meta: { home: k } });
+    }
+    if (gold > 0) { this.inv.addGold(gold); this.time.delayedCall(1400, () => this._banner(`Rent collected: +${gold}g.`, 1600)); }
+  }
   // ---- BREAKING THINGS (SPEC-OWNERSHIP §3) -------------------------------------------------------------------
   // who owns a barrel/crate here: a home/shop's deed owner · a town's square = the townsfolk · Greenhollow's own
   // street = the village · caves, dungeons, the wilds and your own cottage = no one (free; wild ones regrow)
   _breakOwner(R) {
-    if (!R || /^(dgn_|cave_)/.test(R.key) || R.key === 'mara_cottage') return null;
+    if (!R || /^(dgn_|cave_)/.test(R.key) || R.key === 'mara_cottage' || this._ownsHome(R.key)) return null;
     if (BUILDING_DEEDS[R.key]) return BUILDING_DEEDS[R.key].owner;
     if (/^(vil_|town_|city_)/.test(R.key)) return 'the townsfolk';
     if (R.key === 'Greenhollow') return 'the village';
@@ -2568,6 +2640,7 @@ export class OverworldScene extends Phaser.Scene {
     if (typeof cmd !== 'string') return;
     if (cmd.startsWith('door:')) this._doorAction(cmd.slice(5));
     else if (cmd.startsWith('steal:')) { const [, mode, name] = cmd.split(':'); this._stealAction(mode, name); }
+    else if (cmd.startsWith('home:')) this._homeCmd(cmd.slice(5));
     else if (cmd === 'take:yes') { const f = this._pendingTake; this._pendingTake = null; if (f) this.time.delayedCall(60, () => { f(); this._countTake(); }); }   // the theft confirm: Take it
     else if (cmd.startsWith('fine:')) this._fineAction(cmd.slice(5));
     else if (cmd.startsWith('sfx:')) this._sfx('sfx_' + cmd.slice(4), 0.55);   // WS3: a dialogue option fires a sound (e.g. a knock)
@@ -2600,7 +2673,8 @@ export class OverworldScene extends Phaser.Scene {
       if (h && Number.isFinite(h.x) && Math.hypot(h.x - d.dcx, h.y - d.dcy) < TILE * 3 && this._resumeFor(h.name)) return;
     }
     this._pendingDoor = d;
-    this._lastTile = { tx: d.tx, ty: d.ty };   // STEP-AWAY fix: mark the doorway tile as "current" so closing the menu (step-away) on it does NOT re-open — you must step off + back on
+    this._lastTile = { tx: d.tx, ty: d.ty };
+    if (this._ownsHome(d.to)) { this._doorAction('home'); return; }   // PROPERTY: your own door just opens   // STEP-AWAY fix: mark the doorway tile as "current" so closing the menu (step-away) on it does NOT re-open — you must step off + back on
     const who = d.owner ? `${d.owner}'s ` : 'The ';
     const occupied = this._isOccupied(d.to); d._occupied = occupied;   // someone home? → knock gets a reply; entering uninvited is a worse deed
     const abed = occupied && (REGIONS.find((r) => r.key === d.to)?.npcs || []).every((n) => n.abed);   // too ill to come to the door
@@ -2632,6 +2706,11 @@ export class OverworldScene extends Phaser.Scene {
         knock: { speaker: '', text: knockText, options: [{ label: '(Back.)', to: 'd0' }] },
       };
     }
+    const sale = this._forSale(d.to);   // PROPERTY v1: an empty home for sale — look around freely; the deed is inside, on the bed
+    if (sale) {
+      nodes.d0.text += ` A sign by the door: FOR SALE — ${sale.price}g. See the deed inside.`;
+      nodes.d0.options.splice(0, 0, { label: 'Go in and look around.', set: 'door:view', end: true });
+    }
     this._activeQuest = null; this._dlg = new Dialogue({ start: 'd0', nodes }, this._dlgCtx()); this._openDlg();
   }
   // Is the interior behind this door OCCUPIED right now? (a resident NPC lives there.) Drives the knock
@@ -2649,6 +2728,8 @@ export class OverworldScene extends Phaser.Scene {
       this._registerBrokenDoor(d);                                   // REPAIR-WORKER event: a joiner comes to mend it
       this._addFine(60 + 30 * o, 'forcing a door');                  // ALARM → fineable (worse if occupied)
       this._emitNoise(d.dcx, d.dcy + TILE, GUARD_HEARING.FORCE_DOOR_PX * (d.breakStrength || 1), 'forcing a door'); }   // NOISE radiates from the walkable threshold → in-earshot guards come to investigate
+    else if (mode === 'home') this._banner('Home.', 900);
+    else if (mode === 'view') this._banner('An empty house, for sale.', 1200);   // viewing a for-sale home is no trespass
     else if (mode === 'key') { if (d.key) this.inv.remove(d.key, 1); this._banner('The key turns; the door swings open.', 1400); }
     this._openDoorVisual(d);                              // the door VISIBLY opens (sprite swaps to the threshold)
     const ret = { x: d.dcx, y: d.landY != null ? d.landY : d.dcy };                  // EXIT lands directly in front of the door (the doorway tile)

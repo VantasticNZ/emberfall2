@@ -52,7 +52,7 @@
 2. ~~Quality quick-fix~~ the owned tell reads '(not yours)' as well as red.
 3. ~~Ownership step 3~~ DONE: witnesses, the owner remembers, give it back; fines saved (I23).
 4. ~~Breakables~~ DONE: crack/break, owned asks first, seen = fine, mended after a day; in-house debris art.
-5. **Property v1** — deed board, buy, bed/stash, rent level, evict, sell (§4).
+5. ~~Property v1~~ DONE: for-sale homes, the deed, bed (sleep/rent/sell), rent levels move purity. v2 in DEFERRED.
 6. **The Spire, M17–M20** — load the quest set; played dungeons; the five-ending choice screen (ROADMAP 2.3).
 7. **Emberwood side quests + Thornwell to spec size** (DEFERRED row).
 8. **Look pass** — water/ice surface overlays, Thornwell frost overlay, Drowned Guardian art (DEFERRED rows).

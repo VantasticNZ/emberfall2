@@ -400,3 +400,14 @@ about the gate graffiti). WHEN: the cross-region content pass.
 | **Thornwell full build + Emberwood side quests** | DEFERRED (roadmap 2.1) | Thornwell is dressed as the caught settlement (burnt west / frozen east, the Settler gives M15, Elder Ash) on the old 20x16 greybox footprint; the spec says 34x28 and the SE1–SE5 side quests (emberwood.side.js) are not loaded or given yet. Emberwood itself is still a greybox region. | Roadmap 2.1: grow Thornwell to spec size (re-site it so it can't overlap the dungeon interiors), load EMBERWOOD_SIDE and place its givers (Elder Ash = SE2 frame), dress the Emberwood region. |
 | **Thornwell's frozen half reads weakly** | DEFERRED (art) | Multiply tints darken the burnt west half convincingly but cannot WHITEN the east into frost (red roofs stay reddish). | A frost overlay (snow-cap / rime decal sprite, CC0 or drawn) on the east-half roofs + frost ground patches; or a lighten blend pass. |
 | **After M16 'Next' falls back to a Greenhollow side quest** | DEFERRED (roadmap 2.3) | M17+ live in the Spire quest set, which the scene doesn't load yet, so after Ember Hollow the tracker suggests 'Cold Hearth'. The Spire region also still has a greybox grant square (Shard V). | Roadmap 2.3: load SPIRE into the scene, make M17-M20 played (same dungeon pattern + the ending UI). |
+
+## PROPERTY v2 (SPEC-OWNERSHIP §4) — deferred from v1 (2026-12-12)
+- **Eviction** (buying an OCCUPIED home, morality -10, the family remembers) — v1 sells only EMPTY homes, because the
+  occupied ones are quest NPCs' homes (Maren is GH2). Needs a per-home 'can be bought out' flag + an NPC relocation.
+- **Shared stash chest** across your homes — needs an inventory-transfer panel.
+- **Visible tenants** in a rented home (an NPC who lives there; complains at Gouge). v1: the bed menu says it.
+- **Furnishing / upgrades / buying shops** (a cut of trade) / a spouse + family (its own spec).
+- **Containers inside a just-bought home** read as yours only after you next enter (owner resolves at build).
+- **When:** after the Spire (QUEUE 6), or when Van asks for more housing.
+- **Days pass only by sleeping** (the overworld clock is still — see DAY/NIGHT CYCLE above): rent and the mending of
+  owned breakables follow sleep. When the live clock lands, they follow it with no change.

@@ -33,6 +33,8 @@ export const DEEDS = ids(
   'entered_uninvited', 'entered_occupied_home', 'forced_entry',
   // OWNERSHIP (SPEC-OWNERSHIP-AND-PROPERTY §2): taking from an owned container; the earned Conscience off-switch
   'stole', 'conscience_unlocked', 'stolen_returned', 'theft_seen', 'vandalised',
+  // PROPERTY v1 (SPEC-OWNERSHIP §4)
+  'home_bought', 'home_sold', 'rent_kind', 'rent_gouged',
   // SLICE GH-ARC (GH1-GH4 — SPEC-QUESTS-M1-4.md, Van-approved): the four playable slice quests.
   'hearth_shared', 'hearth_hoarded',          // GH1 Cold Hearth — give the fuel to the family vs keep it
   'maren_healed', 'maren_failed',             // GH2 Nobody Answered — the cure in time vs the soft-fail warn
