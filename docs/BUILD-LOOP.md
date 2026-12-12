@@ -60,7 +60,7 @@
 8. ~~Look pass~~ DONE 2026-12-13: the Drowned Guardian art (2eb23fe0), the interior water shimmer (73403676), Thornwell frost/ash (this commit). Still open: pool edges (DEFERRED).
 9. **Boss difficulty pass** — after Van plays (all four fell to ~20 scripted swings).
 
-10. **Audit log** — 2026-12-13 first-hour pass: a fresh game drew Greenhollow for a beat before the cut into the cottage (fixed: the world camera holds black until the cottage fade-in). Mid-boss-fight tracker named the fight spot, not the boss (fixed, cf13792a).
+10. **Audit log** — 2026-12-13 first-hour pass: a fresh game drew Greenhollow for a beat before the cut into the cottage (fixed: the world camera holds black until the cottage fade-in). Mid-boss-fight tracker named the fight spot, not the boss (fixed, cf13792a). Opening played in order with real keys (wake, Mara, out, Bram, greet two, M1 done, on to M2): Bram on the forge doorstep (fixed 2136e6ee, T22); the greet step never said it needs TWO villagers (tracker now counts 0/2, banner says two). Probe lessons: topic menus close with B/Q (Esc is the game menu); naive steering walks into doors, so start final approaches from an open spot.
 
 ## QUALITY AREAS (rotate the audits through these)
 1. **First hour** — title -> char select -> M1 -> first fight: is every step clear without a manual? any dead air?

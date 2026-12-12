@@ -2707,7 +2707,7 @@ export class OverworldScene extends Phaser.Scene {
     const c = opt.choice || {};
     this._pledge = { quest: c.quest, id: c.id, kind: opt.pledge, greeted: new Set(), spotX: this.player.x, spotY: this.player.y };
     if (c.quest === 'M1' && this.quests.step['M1'] === 1) { this.quests.advance('M1'); this._refreshTracker && this._refreshTracker(); }   // step 1 forge → 2 'Say hello around the square'
-    if (opt.pledge === 'greet') this._banner('Say hello around the square.', 2200);
+    if (opt.pledge === 'greet') this._banner('Say hello to two villagers around the square.', 2400);
     else this._banner('You keep your head down, and pass on by.', 2000);
   }
   // Fire a pending pledge's choice + complete its quest — called from the action handlers (a real greeting
@@ -3928,7 +3928,10 @@ export class OverworldScene extends Phaser.Scene {
       // MID-FIGHT the tracker names the fight, not the place you already stand in ("Step to the still water" during the
       // Drowned Guardian): the boss node's site is where the fight STARTED, so it is the wrong instruction now
       const fight = this._bossActive && this._bossQuest === id && this.boss;
-      this._trkBody.setText(this._trkState === 2 && step ? step.desc + (fight ? `\n> Defeat ${this.boss.name || 'it'}.` : host ? (host.site ? `\n> ${host.name}.` : `\n> Talk to ${host.name}.`) : '') : '');
+      // a PLEDGE in progress shows its count (M1 'say hello around the square' completes at two DIFFERENT villagers —
+      // the tracker said only 'around the square', so a player could not tell who counted or when it would end)
+      const pl = this._pledge, pledgeTxt = pl && pl.kind === 'greet' && pl.quest === id ? ` (${Math.min(2, pl.greeted.size)}/2 villagers greeted)` : '';
+      this._trkBody.setText(this._trkState === 2 && step ? step.desc + pledgeTxt + (fight ? `\n> Defeat ${this.boss.name || 'it'}.` : host ? (host.site ? `\n> ${host.name}.` : `\n> Talk to ${host.name}.`) : '') : '');
       const h = this._trkState === 2 && step ? 30 + this._trkBody.height : 30;
       if (this._trkPanel.height !== h) this._trkPanel.setSize(this._trkW, h);
     }
