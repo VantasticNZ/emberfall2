@@ -614,6 +614,18 @@ export class OverworldScene extends Phaser.Scene {
       // FLAT decor (rugs on the floor, paintings/curtains on a wall) never occludes actors: pinned to the floor layer.
       if (p.flat) spr.setDepth(DEPTH.FLOOR + 2); else DepthSort.trackProp(spr, b);   // y-sort by the FEET (opaque base) — the one game-wide rule
       this._regionObjs.push(spr);
+      // WATER SHIMMER (look pass; DEFERRED 'dungeon water reads flat'): an interior pool gets staggered glints on a third
+      // of its tiles and a droplet ring now and then, so a flooded floor reads as WATER, not a teal rug. Deterministic
+      // per tile (no flicker on a rebuild); offset starts so the glints never pulse in unison.
+      if (p.key === 'prop_seawater' && R.interior && this.anims.exists('water_glint')) {
+        const h = ((Math.round(p.x / TILE) * 73856093) ^ (Math.round(p.y / TILE) * 19349663)) >>> 0;
+        const anim = h % 7 === 1 ? 'water_drop' : (h % 3 === 0 ? (h % 2 ? 'water_glint' : 'water_glint_s') : null);
+        if (anim) {
+          const below = (R.props || []).some((q) => q.key === 'prop_seawater' && q.tx === p.tx && q.ty === p.ty + 1);   // the pool's bottom row: keep the glint ON the water
+          const g = this.add.sprite(p.x + ((h >> 4) % 9) - 4, p.y + (below ? ((h >> 8) % 9) - 4 : -15), 'fx_water', 0).setDepth(DEPTH.FLOOR + 3).setAlpha(0.85);
+          g.anims.playAfterDelay(anim, (h >> 12) % 1800); this._regionObjs.push(g);
+        }
+      }
     }
     this._clearDoorwayThresholds();   // UNIFORM: guarantee every building's doorway tile is walkable (clear any scattered rock/prop that landed on a threshold) — no building un-enterable due to placement
     for (const n of R.npcs) this._buildRegionNpc(n);

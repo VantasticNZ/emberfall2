@@ -53,6 +53,7 @@ export class BootScene extends Phaser.Scene {
     // FIRE FX — the eliza campfire (OGA-BY 3.0; scripts/build_fire_fx.py): the festival bonfire + M6's burning roofs.
     this.load.spritesheet('fx_campfire', 'art/fx/campfire.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('fx_flame', 'art/fx/flame.png', { frameWidth: 32, frameHeight: 24 });
+    this.load.spritesheet('fx_water', 'art/fx/water_glint.png', { frameWidth: 32, frameHeight: 32 });   // ElizaWy water reflections (OGA-BY 3.0): glints + droplet rings
     // ITEM ICONS — inventory/buy/sell pictures (eliza-objects Small Items, OGA-BY 3.0; scripts/build_item_icons.py).
     // Only the items eliza-objects clearly covers (food + materials); the rest show their name (honest fallback).
     for (const id of ITEM_ICONS) this.load.image(`icon_${id}`, `art/icons/${id}.png`);
@@ -109,6 +110,11 @@ export class BootScene extends Phaser.Scene {
       if (!this.anims.exists(`hen_${dir}`)) this.anims.create({ key: `hen_${dir}`, frames: this.anims.generateFrameNumbers('hen', { frames: [0, 1, 2, 3].map((i) => row * 4 + i) }), frameRate: 9, repeat: -1 });
     }
     if (!this.anims.exists('campfire_burn')) this.anims.create({ key: 'campfire_burn', frames: this.anims.generateFrameNumbers('fx_campfire', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    if (!this.anims.exists('water_glint')) {   // the water shimmer (interior pools): two glint rows + a droplet ring, each with a rest between plays
+      this.anims.create({ key: 'water_glint', frames: this.anims.generateFrameNumbers('fx_water', { start: 0, end: 3 }), frameRate: 5, repeat: -1, repeatDelay: 900 });
+      this.anims.create({ key: 'water_glint_s', frames: this.anims.generateFrameNumbers('fx_water', { start: 4, end: 7 }), frameRate: 5, repeat: -1, repeatDelay: 1300 });
+      this.anims.create({ key: 'water_drop', frames: this.anims.generateFrameNumbers('fx_water', { start: 8, end: 11 }), frameRate: 7, repeat: -1, repeatDelay: 2800 });
+    }
     if (!this.anims.exists('flame_burn')) this.anims.create({ key: 'flame_burn', frames: this.anims.generateFrameNumbers('fx_flame', { start: 0, end: 3 }), frameRate: 9, repeat: -1 });
     if (!this.anims.exists('hen_peck')) this.anims.create({ key: 'hen_peck', frames: this.anims.generateFrameNumbers('hen', { frames: [8, 9] }), frameRate: 3, repeat: -1 });   // down-row, slow
     // Boot into the SEAMLESS OVERWORLD (world-migration): a fresh, normal session
