@@ -3387,7 +3387,7 @@ export class OverworldScene extends Phaser.Scene {
     this._checkDoorWalk();   // WALK-IN / WALK-OUT building + interior + stairs transitions
     const ixA = Interaction.update(this.player);
     if (this._ixPrompt) { const show = ixA && ixA.prompt && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT; this._ixPrompt.setVisible(!!show);
-      if (show) this._ixPrompt.setText(`E  ${ixA.prompt}`).setColor(ixA.owned ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58); }
+      if (show) this._ixPrompt.setText(`E  ${ixA.prompt}${ixA.owned ? '  (not yours)' : ''}`).setColor(ixA.owned ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58); }
     if (this._standingCardDue && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT) this._showStandingCard();
     this._updatePlayerVisual(now);
     this._canopyFade(now);

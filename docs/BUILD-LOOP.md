@@ -24,15 +24,32 @@
 7. **LOG + COMMIT + PUSH** — FEEDBACK-LEDGER row, DEFERRED rows (with triggers), ROADMAP progress; one commit per item.
 8. **REPORT** in 5 lines max: built / proven / for Van's eyes (feel items) / asset HAVE vs GAP / next. Then go to 1.
 
+## Always productive — check-ins + wait-time lanes (Van, 2026-12-12)
+> Van: *"keep running and do check-ins periodically to see if anything you are waiting on has happened ... take any
+> other planning, checking, improving, building, researching, quality-checking actions in the meantime ... always keep
+> productive, plus deep-think about how we can improve quality and experience in all areas."*
+- **Self-paced `/loop`.** Every wake (a finished background job, or the fallback timer ~20-25 min) is a CHECK-IN:
+  1. read every finished background result (runtime suite, long verify) and act on it FIRST (a red = top priority);
+  2. re-read the QUEUE + FEEDBACK-LEDGER for anything new from Van (Van's word always jumps the queue);
+  3. pick the next action from the lane that is legal RIGHT NOW (below) — never idle.
+- **Lanes (what is legal while something runs):**
+  | State | Legal work |
+  |---|---|
+  | Nothing running | BUILD the top QUEUE item (src edits, live play) |
+  | Runtime suite running (no src edits) | write the next spec · prepare the next build as a script on a COPY (dry-run, `node --check`) · art edits in a scratch folder · docs/ledgers · a QUALITY AUDIT (below) · research the genre reference |
+  | Waiting on Van (a MUST-decision) | park that item, take the next one; batch the questions into the next report |
+- **Quality deep-think — one audit per few iterations**, rotating through the AREAS list; each audit = play the
+  relevant slice as a player, write findings into the QUALITY BACKLOG (below) as concrete, fixable rows, then the
+  rows feed the QUEUE by impact (first-hour experience first).
+
 ## Never
 - Never commit with a red verify, never skip the live play for anything visible, never "it should work".
 - Never wait idle on the runtime suite — do the next doc/spec/art task, then read its result before the next src edit.
 - Never build a MUST-decision; never re-ask a decision Van already made (it lives in the charter/spec).
 
 ## QUEUE (top = next; edit as items land)
-1. **Ownership step 1** — owner on every container/breakable + the red owner-named prompt + confirm EVERY time
-   + the earned Conscience toggle (`SPEC-OWNERSHIP-AND-PROPERTY.md` §2.1).
-2. **Ownership step 2** — the introduction: Mara's lesson + the first-purity card (§2.2).
+1. ~~Ownership steps 1+2~~ DONE `cd21dd30` (red tell, confirm, Conscience toggle, Mara's lesson, standing card).
+2. ~~Quality quick-fix~~ the owned tell reads '(not yours)' as well as red.
 3. **Ownership step 3** — witnesses, stolen items, returning them (§2.3).
 4. **Breakables on the sword arc** + owned vandalism + repair + debris art (§3).
 5. **Property v1** — deed board, buy, bed/stash, rent level, evict, sell (§4).
@@ -40,3 +57,25 @@
 7. **Emberwood side quests + Thornwell to spec size** (DEFERRED row).
 8. **Look pass** — water/ice surface overlays, Thornwell frost overlay, Drowned Guardian art (DEFERRED rows).
 9. **Boss difficulty pass** — after Van plays (all four fell to ~20 scripted swings).
+
+## QUALITY AREAS (rotate the audits through these)
+1. **First hour** — title -> char select -> M1 -> first fight: is every step clear without a manual? any dead air?
+2. **Clarity** — prompts, tracker, map, what-is-ok-to-do (the ownership tell), consequence feedback.
+3. **Feel** — movement, hits (hit-stop, shake, sfx), pickups, door transitions, boss patterns.
+4. **Look** — consistent scale/palette per region, no flat placeholder surfaces, readable UI at 768x432.
+5. **Story continuity** — every NPC line agrees with what the player did (deeds), no claims that aren't true, the
+   tracker never points backward.
+6. **Systems depth** — morality/purity shows in the world (prices, greetings, endings), not just a number.
+7. **Audio** — every region has an ambient bed; every action has a sound; no silence holes.
+8. **Accessibility** — never colour-only signals, readable text sizes, rebindable everything.
+9. **Robustness** — save/load anywhere, reload mid-beat, no soft-locks, no exploit farms.
+
+## QUALITY BACKLOG (findings -> fixes; top = most impact)
+- ~~[Clarity/Access] owned tell colour-only~~ DONE: the prompt also says '(not yours)'.
+- ~~[Continuity] 'Next: Cold Hearth' after M16~~ CHECKED, not a bug: GH1 is an open adult main quest that save skipped; the
+  tracker is honest. After the Spire load, 'Next' follows M16 -> M17.
+- [Feel] All four bosses fell to ~20 plain swings — no phase change or pattern the player must learn. Needs a
+  per-boss tell/phase pass (QUEUE 9), after Van plays.
+- [Systems depth] Theft is felt only as a number + banner. Witnesses (QUEUE 3) + owners who remember (a line when
+  you next talk to them) make it social.
+- [Look] Dungeon water bands flat; Thornwell frost weak (DEFERRED rows) — QUEUE 8.
