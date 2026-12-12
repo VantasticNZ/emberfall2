@@ -672,6 +672,83 @@ const TESTS = [
     });
     R.check('T17 no NPC (now or any waking schedule post) is hidden behind a building', bad.length === 0, bad.join(' | ') || 'none');
   },
+  // T18 — OWNERSHIP + CONSCIENCE (SPEC-OWNERSHIP-AND-PROPERTY §2; Van 2026-12-12 'give you a chance before you take
+  // something that isn't yours'). Fresh save, REAL keys: an owned chest's prompt is RED + names the owner + says
+  // '(not yours)'; E asks first with [Leave it] the default; Leave = nothing changes; Take = gold up, purity down,
+  // deed; after 3 takes the Conscience setting unlocks; switched off, the 4th take happens without asking (same
+  // cost). A wild cave chest stays a plain cream 'Open the chest'. Mara's M1 lesson line exists.
+  async function t18_ownership_conscience(page, R) {
+    await toOverworld(page);
+    const enterLog = [];
+    const toChest = async (area) => {
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._areaT && !s._dlg; }, null, { timeout: 8000, polling: 50 }).catch(() => {});
+      const lock = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { areaT: !!s._areaT, dlg: !!s._dlg }; });
+      if (lock.areaT || lock.dlg) R.check(`[harness] ${area}: the scene is free to change area`, false, JSON.stringify(lock));
+      const ent = await evalGame(page, (a) => { const s = window.__EMBER.scene.getScene('Overworld'); const b = { areaT: !!s._areaT, from: s.region && s.region.key, inInt: !!s._inInterior }; s._enterArea(a); return { ...b, after: s.region && s.region.key, areaT2: !!s._areaT }; }, area);
+      enterLog.push(area + JSON.stringify(ent));
+      await page.waitForFunction((a) => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key === a && !s._areaT; }, area, { timeout: 15000, polling: 50 }).catch(() => {});
+      await frames(page, 10);
+      for (let k = 0; k < 3; k++) {   // the harness JUMPS between interiors; if the region refresh raced it back, jump again (flips logged)
+        if (await evalGame(page, (a) => window.__EMBER.scene.getScene('Overworld').region?.key === a, area)) break;
+        enterLog.push('FLIP:' + area);
+        await evalGame(page, (a) => { const s = window.__EMBER.scene.getScene('Overworld'); s._areaT = false; s._enterArea(a); }, area); await frames(page, 20);
+      }
+      const ch = () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.region.chests[0]; return { x: c.x, y: c.y + 16 }; };
+      for (let i = 0; i < 40; i++) {   // line up under the chest, then face up
+        const st = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { x: s.player.x, y: s.player.y }; });
+        const t = await evalGame(page, ch);
+        // sideways FIRST: rooms spawn you on the door tile, so a step DOWN off it walks you straight back out
+        if (Math.abs(st.x - t.x) > 4) await hold(page, st.x < t.x ? 'D' : 'A', 70);
+        else if (Math.abs(st.y - t.y) > 4) await hold(page, st.y < t.y ? 'S' : 'W', 70);
+        else break;
+      }
+      await hold(page, 'W', 90); await frames(page, 8);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.region.chests[0]; return { text: s._ixPrompt.visible ? s._ixPrompt.text : '', color: s._ixPrompt.style.color, at: [Math.round(s.player.x - c.x), Math.round(s.player.y - c.y), s.region.key, s.player.facing, !!s._dlg] }; });
+    };
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      return { gold: s.inv.gold, pur: s.karma.get('purity'), dlg: s._dlg ? s._dlg.node().text : null, takes: (s.save.state.systems.conscience || {}).takes || 0, unlocked: s.conscienceUnlocked(), deed: s.karma.hasDeed('home_looted') || s.karma.hasDeed('stole') }; });
+    const closeAll = async () => { for (let i = 0; i < 8; i++) { if (!(await st()).dlg) return; await press(page, 'E', 8); } };
+
+    await closeAll();   // a new game may open on a line
+    const lesson = await evalGame(page, () => (window.__EMBER.scene.getScene('Overworld').quests.defs.M1.dialogue.nodes.mine || {}).text || '');
+    R.check('[ownership] Mara teaches it in M1 (the "isn\'t yours" lesson line exists)', /isn't yours/.test(lesson), lesson.slice(0, 60));
+
+    const free = await toChest('cave_f1');
+    R.check('[ownership] a wild cave chest is a plain cream "Open the chest" (free, not red)', free.text === 'E  Open the chest' && free.color === '#ffe9c2', JSON.stringify(free));
+
+    const p = await toChest('gh_store');
+    R.check('[ownership] an owned chest is RED, names the owner, and says (not yours)', /Take from Pem's chest/.test(p.text) && /\(not yours\)/.test(p.text) && p.color === '#ff7a6a', JSON.stringify(p));
+    const s0 = await st();
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    const ask = await st();
+    R.check('[ownership] E asks first ("This belongs to Pem ... Take it anyway?")', /belongs to Pem/.test(ask.dlg || ''), ask.dlg);
+    await press(page, 'E', 10);   // the default = (Leave it.)
+    const left = await st();
+    R.check('[ownership] [Leave it] (the default) changes nothing', !left.dlg && left.gold === s0.gold && left.pur === s0.pur && left.takes === 0, JSON.stringify(left));
+    await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+    await press(page, 'DOWN', 6); await press(page, 'E', 30);
+    const took = await st();
+    R.check('[ownership] [Take it] = gold up, purity down, deed recorded, 1 take counted', took.gold > s0.gold && took.pur < s0.pur && took.deed && took.takes === 1, JSON.stringify(took));
+    await closeAll();
+
+    const seen = [];
+    for (const a of ['gh_forge', 'gh_home1']) {
+      { const r = await toChest(a); seen.push(a + '=' + r.text + JSON.stringify(r.at)); }
+      await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true);
+      await press(page, 'DOWN', 6); await press(page, 'E', 30);
+      if (a === 'gh_forge') await closeAll();
+    }
+    await frames(page, 90);   // the conscience line arrives ~0.9s after the 3rd take
+    const three = await st();
+    R.check('[conscience] after 3 takes the Conscience setting unlocks (with its quiet line)', three.takes === 3 && three.unlocked && /conscience goes quiet/i.test(three.dlg || ''), JSON.stringify(three) + ' prompts: ' + seen.join(' | ') + ' enters: ' + enterLog.join(' '));
+    await closeAll();
+    await evalGame(page, () => window.__EMBER.scene.getScene('Overworld').setConscience(false));
+    const p4 = await toChest('gh_home2');
+    const s4 = { ...(await st()), prompt: p4.text, at: p4.at };
+    await press(page, 'E', 20);
+    const four = await st();
+    R.check('[conscience] switched OFF, the next owned take happens WITHOUT asking, at the same cost', !four.dlg && four.gold > s4.gold && four.pur < s4.pur, JSON.stringify({ s4, four }));
+  },
 ];
 
 // ---- runner ----------------------------------------------------------------

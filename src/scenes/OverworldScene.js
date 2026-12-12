@@ -43,7 +43,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES } from '../constants/standards.js';
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -129,7 +129,8 @@ export class OverworldScene extends Phaser.Scene {
       .link('karma', this.karma).link('inv', this.inv).link('quests', this.quests).link('time', this.tod)
       .link('shopstock', this.shopStock);
     const hadSave = this.save.load();
-    this._lastDone = (hadSave && this.save.state.lastDone) || null;   // AFTER the load (read before it, it was always null): 'Next' still follows the story after a reload
+    this._lastDone = (hadSave && this.save.state.lastDone) || null;
+    { const law = (hadSave && this.save.state.systems?.law) || {}; this._fineOwed = law.owed | 0; this._fineReason = law.reason || null; this._offenseCount = law.offenses | 0; }   // an owed fine survives a reload (else steal-seen + reload = free)   // AFTER the load (read before it, it was always null): 'Next' still follows the story after a reload
     // WORLD-VERSION guard: a save from an OLD world layout has a stale position → spawn at Greenhollow
     // (its progress is kept; only the coords are reset). Prevents loading into a void / old-world spot.
     // AGE-STATE (sys 1) — child vs adult is DERIVED from the `time_skip` deed (recorded at the end of M6),
@@ -1362,7 +1363,7 @@ export class OverworldScene extends Phaser.Scene {
         if (looted || this.save.isOpened(cx, cy, c.id)) return;
         looted = true;
         this.inv.addGold(c.gold);
-        if (owner) { this.karma.commit({ deed: c.private ? 'home_looted' : 'stole', morality: -4, purity: -3, meta: { owner } }); this._banner('You took what was not yours.', 1400); }   // the cost (SPEC-INTERIORS (c)); witnesses = ownership step 3
+        if (owner) this._theft(owner, c.gold, c.private ? 'home_looted' : 'stole');   // the cost: unseen = the soul knows; seen = they know too
         this.save.recordOpened(cx, cy, c.id);
         spr.setVisible(false).setActive(false); DepthSort.untrack(spr);
         this._sfx('sfx_pickup', 0.85); this._itemGetFx(c.x, c.y - 4);   // feedback + the 2D item-get flourish
@@ -1384,6 +1385,47 @@ export class OverworldScene extends Phaser.Scene {
     this._startGreeting('', ['What you do stays with you. Your choices shape who you become.',
       'MORALITY is how you treat people. PURITY is the state of your soul — it knows even when no one sees.',
       'Both are under Gear & Stats in the menu (Esc).']);
+  }
+  // THEFT (SPEC-OWNERSHIP §2.3): unseen = purity (the soul always knows) + a little morality; SEEN by anyone within
+  // WITNESS_TILES = more morality, a fine the guards collect, and the owner REMEMBERS (asks for it back).
+  _theft(owner, gold, deed) {
+    const w = this._witness();
+    this.karma.commit({ deed, morality: w ? -8 : -4, purity: -3, meta: { owner, seen: !!w } });
+    const sy = this.save.state.systems || (this.save.state.systems = {}); const led = sy.stolen || (sy.stolen = {});
+    const e = led[owner] || (led[owner] = { gold: 0, seen: false, offered: false });
+    e.gold += gold | 0; e.seen = e.seen || !!w; e.offered = false;
+    if (w) { this.karma.recordDeed('theft_seen', { owner, by: w.name }); this._addFine(Math.max(10, (gold | 0) * 2), `take from ${this._poss(owner)} chest`, `${w.name} saw that.`); }
+    else this._banner('You took what was not yours. No one saw — but you know.', 1800);
+  }
+  // the nearest person (not you) close enough to see — every NPC in the region is in npcLife
+  _witness() {
+    let best = null, bd = WITNESS_TILES * TILE;
+    for (const m of (this.npcLife?.movers || [])) { const n = m.npc; if (!n || !n.active || !n.visible) continue;
+      const d = Math.hypot(n.x - this.player.x, n.y - this.player.y); if (d <= bd) { bd = d; best = n; } }
+    return best;
+  }
+  // RETURN: talk to someone you stole from -> a chance to give it back (seen: they ask; unseen: your conscience does)
+  _offerReturn(n) {
+    const led = this.save.state.systems?.stolen; const e = led && led[n.name];
+    if (!e || !(e.gold > 0) || e.offered) return false;
+    e.offered = true; if (this.saveGame) this.saveGame();   // asked once per theft; a new theft asks again
+    const can = this.inv.gold >= e.gold;
+    const text = e.seen ? `${n.name}, arms folded: "You know what you took from me. ${e.gold} gold. I'd like it back."`
+      : `(You still have the ${e.gold} gold you took from ${n.name}. They don't know.)`;
+    const nodes = { r0: { speaker: e.seen ? n.name : '', text, options: [
+      can ? { label: e.seen ? `Give it back. (${e.gold}g)` : `Give it back and own up. (${e.gold}g)`, set: `steal:return:${n.name}`, end: true }
+          : { label: `(You don't have ${e.gold}g any more.)`, end: true },
+      { label: e.seen ? '(Keep it.)' : '(Say nothing.)', set: `steal:keep:${n.name}`, end: true } ] } };
+    this._activeQuest = null; this._dlg = new Dialogue({ start: 'r0', nodes }, this._dlgCtx()); this._openDlg();
+    return true;
+  }
+  _stealAction(mode, name) {
+    const led = this.save.state.systems?.stolen; const e = led && led[name]; if (!e) return;
+    if (mode === 'return' && this.inv.gold >= e.gold) {
+      this.inv.addGold(-e.gold); this.karma.commit({ deed: 'stolen_returned', morality: 3, purity: 5, meta: { owner: name, gold: e.gold } });
+      delete led[name]; this.time.delayedCall(80, () => this._startGreeting(name, [e.seen ? '"...Thank you. That took something."' : '"You... took it? And brought it back? Well. Thank you for telling me."']));
+    } else if (mode === 'keep' && e.seen) this.karma.commit({ deed: 'stole', morality: -2, meta: { owner: name, kept: true } });
+    if (this.saveGame) this.saveGame();
   }
   _poss(owner) { return /s$/.test(owner) ? `${owner}'` : `${owner}'s`; }
   _conscience() { const st = this.save.state; st.systems = st.systems || {}; return st.systems.conscience || (st.systems.conscience = { takes: 0, off: false }); }
@@ -2040,6 +2082,7 @@ export class OverworldScene extends Phaser.Scene {
     if (n.role === 'guard' && this._fineOwed > 0) { this._confront = null; this._guardConfront(null); return; }
     this._tallyGreet(n);   // talking to ANYONE is saying hello (M1 'greet'): quest-givers and keepers count too
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
+    if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
     // (so a slice giver can carry GH-arc + childhood quests without clobbering either; Decision A).
@@ -2471,6 +2514,7 @@ export class OverworldScene extends Phaser.Scene {
   _onDlgSet(cmd) {
     if (typeof cmd !== 'string') return;
     if (cmd.startsWith('door:')) this._doorAction(cmd.slice(5));
+    else if (cmd.startsWith('steal:')) { const [, mode, name] = cmd.split(':'); this._stealAction(mode, name); }
     else if (cmd === 'take:yes') { const f = this._pendingTake; this._pendingTake = null; if (f) this.time.delayedCall(60, () => { f(); this._countTake(); }); }   // the theft confirm: Take it
     else if (cmd.startsWith('fine:')) this._fineAction(cmd.slice(5));
     else if (cmd.startsWith('sfx:')) this._sfx('sfx_' + cmd.slice(4), 0.55);   // WS3: a dialogue option fires a sound (e.g. a knock)
@@ -2560,12 +2604,13 @@ export class OverworldScene extends Phaser.Scene {
   // ---- REACTIVITY: GUARD CONFRONT + FINE -------------------------------------------------------------
   // A WITNESSED/ALARMED crime adds to the fine owed (escalating with each offence). The next time a guard
   // gets close, they confront the player → pay (gold) or a warning if broke; refuse keeps it owed (escalates).
-  _addFine(base, reason) {
+  _addFine(base, reason, who = null) {
     this._offenseCount = this._offenseCount | 0;
     const fine = Math.round(base * (1 + 0.5 * this._offenseCount));
-    this._fineOwed = (this._fineOwed | 0) + fine; this._fineReason = reason; this._offenseCount++;
-    this._banner(`A guard marked that — ${fine}g fine owed.`, 1800);
+    this._fineOwed = (this._fineOwed | 0) + fine; this._fineReason = reason; this._offenseCount++; this._saveLaw();
+    this._banner(who ? `${who} The guards will hear of it — ${fine}g fine owed.` : `A guard marked that — ${fine}g fine owed.`, 2000);
   }
+  _saveLaw() { const sy = this.save.state.systems || (this.save.state.systems = {}); sy.law = { owed: this._fineOwed | 0, reason: this._fineReason || null, offenses: this._offenseCount | 0 }; if (this.saveGame) this.saveGame(); }
   _guardConfront(guard) {
     if (this._dlg || this._shopOpen || !(this._fineOwed > 0)) return;
     this._guardBusy = true; this._guardCooldown = this.time.now + 8000;
@@ -2607,7 +2652,7 @@ export class OverworldScene extends Phaser.Scene {
     if (mode === 'pay') { const f = this._fineOwed; this.inv.addGold(-f); if (this.inv.save) this.inv.save(); this._banner(`Fine paid (${f}g). "Keep your nose clean."`, 1700); this._fineOwed = 0; }
     else if (mode === 'cant') { this._banner('"No coin? A warning, then — this once. Don\'t let me see it again."', 2200); this._fineOwed = 0; }   // warning if broke
     else { this._banner('The guard\'s eyes narrow. "Refuse, will you. We\'ll be watching — and it won\'t go cheaper."', 2200); }   // refuse → fine stays, escalates next offence
-    this._guardBusy = false;
+    this._guardBusy = false; this._saveLaw();
   }
   // Per-frame reactivity: drive the guard CONFRONT LADDER + advance the repair worker.
   _reactivityTick(dlgOpen, now) {

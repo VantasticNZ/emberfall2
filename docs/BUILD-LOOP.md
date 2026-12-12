@@ -50,7 +50,7 @@
 ## QUEUE (top = next; edit as items land)
 1. ~~Ownership steps 1+2~~ DONE `cd21dd30` (red tell, confirm, Conscience toggle, Mara's lesson, standing card).
 2. ~~Quality quick-fix~~ the owned tell reads '(not yours)' as well as red.
-3. **Ownership step 3** — witnesses, stolen items, returning them (§2.3).
+3. ~~Ownership step 3~~ DONE: witnesses, the owner remembers, give it back; fines saved (I23).
 4. **Breakables on the sword arc** + owned vandalism + repair + debris art (§3).
 5. **Property v1** — deed board, buy, bed/stash, rent level, evict, sell (§4).
 6. **The Spire, M17–M20** — load the quest set; played dungeons; the five-ending choice screen (ROADMAP 2.3).
@@ -78,4 +78,16 @@
   per-boss tell/phase pass (QUEUE 9), after Van plays.
 - [Systems depth] Theft is felt only as a number + banner. Witnesses (QUEUE 3) + owners who remember (a line when
   you next talk to them) make it social.
+- [Continuity] The forge has TWO smiths: Hodge (outside, SG3) and a 'Smith' behind the counter inside who sells
+  "Hodge's Forge" stock. Either the counter is Hodge's apprentice (give him a name + a line saying so) or Hodge
+  moves inside by day. — S, needs a one-line call (QUESTIONS FOR VAN).
+- [Continuity] 'Pem' is a childhood playmate in WORLD-BIBLE, but the store's sign, shop data and deed say "Pem's
+  General Store", and its keeper is an unnamed 'Shopkeeper'. Is the store Pem's family's? (QUESTIONS FOR VAN.)
 - [Look] Dungeon water bands flat; Thornwell frost weak (DEFERRED rows) — QUEUE 8.
+
+## QUESTIONS FOR VAN (batched — the loop keeps building around them)
+1. **Pem's store** — WORLD-BIBLE says Pem is a child friend and the shopkeeper is someone else; the sign/shop/deed
+   all say "Pem's General Store". Proposed: the store is Pem's family's (the keeper is Pem's mum or dad, named on
+   the counter). OK?
+2. **The forge's two smiths** — Hodge stands outside; an unnamed 'Smith' runs the counter inside. Proposed: the
+   counter is Hodge's apprentice (named, says so). OK?
