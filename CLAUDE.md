@@ -11,6 +11,8 @@ until you know which SLICE ORDER step you are on.
 - **`docs/DECISION-CHARTER.md`** — ★★ the SESSION GOVERNING doc: the feel bible + locked intents + the
   self-authorise rules (MAY decide alone vs MUST surface to Van) + the quality gates + the build loop. Read
   it first; it tells you when to decide from the spec yourself vs stop and ask. Living doc.
+- **`docs/BUILD-LOOP.md`** — ★ the continuous build -> check -> improve loop (one iteration per pass) + the ordered
+  work QUEUE. Unattended / `/loop` sessions run this.
 - **`docs/BUILD-RULES.md`** — ★ the LEARNED-RULES ledger: every class of bug Van has found, turned into a rule
   plus what enforces it (code path / gate / eyes-on). READ the relevant section BEFORE building art, rooms, doors,
   regions or NPCs; when a report exposes a new class, ADD the rule in the same commit as the fix.
