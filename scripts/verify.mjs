@@ -1350,6 +1350,20 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`npc-distinct-looks: ${byLook.size} distinct looks — no two named people share a sprite, none wears the hero's outfit`);
 }
 
+// 25e) OWNERSHIP DECLARED (SPEC-OWNERSHIP-AND-PROPERTY §2; Van 2026-12-12 'it can be unclear what is ok to take'):
+//      every chest inside a home / shop / hut must DECLARE whose it is — `private` (the building's deed owner) or an
+//      explicit `owner` (null = free on purpose). Dungeons, caves and your own home are free by place.
+{
+  const FREE_PLACE = /^(dgn_|cave_)|^mara_cottage$/;
+  const bad = [];
+  for (const R of REGIONS) {
+    if (!R.interior || FREE_PLACE.test(R.key)) continue;
+    for (const c of (R.chests || [])) if (!c.private && c.owner === undefined) bad.push(`${R.key}: chest '${c.id}' has no owner (add private: true, or owner: null if it is free on purpose)`);
+  }
+  if (bad.length) fail('OWNERSHIP UNDECLARED (a chest in someone\'s place, silently free):' + bad.map((v) => '\n      ' + v).join(''));
+  else ok('ownership-declared: every chest inside a home/shop/hut says whose it is (no silently-free theft)');
+}
+
 // 25d) NO DEV TEXT ON SCREEN (BUILD-RULES H8; player-pass 2026-12-12): the tracker showed M15's step as
 //      "...(To be authored.)". Every player-facing quest string — title, step desc, dialogue text, option label, site
 //      prompt, boss banner — must be free of dev markers. (NPC/region strings are covered by the same scan below.)

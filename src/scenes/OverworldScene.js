@@ -43,7 +43,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES } from '../constants/standards.js';
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -52,6 +52,7 @@ import { TERRAIN } from '../data/terrainTiles.js';
 import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS } from '../data/quests/index.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
+import { buildingDeed } from '../data/buildingDeeds.js';
 import { shop as shopDef, buyPrice, sellPrice, availableStock } from '../systems/Economy.js';
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
@@ -138,6 +139,11 @@ export class OverworldScene extends Phaser.Scene {
     // TRANSITION (sys 4) — when M6 records `time_skip` (the village burns, the child flees), the childhood ENDS:
     // a held "Ten winters gone" beat, then the child becomes the adult and returns to a changed Greenhollow.
     this.karma.onDeed((id) => { if (id === 'time_skip' && this.isChild && !this._timeSkipping) this._doTimeSkip(); });
+    // THE STANDING CARD (SPEC-OWNERSHIP-AND-PROPERTY §2.2): the first time your morality or purity moves, a one-time
+    // note says what the two meters are + where to read them — shown when the moment's dialogue ends, then never again.
+    { const k0 = { m: this.karma.get('morality'), p: this.karma.get('purity') };
+      this.karma.onDeed(() => { const sy = this.save.state.systems || (this.save.state.systems = {});
+        if (!sy.standingCard && (this.karma.get('morality') !== k0.m || this.karma.get('purity') !== k0.p)) this._standingCardDue = true; }); }
     // SPAWN: a fresh CHILD wakes in Mara's cottage (sys 2); an adult / a save with a position uses it.
     const childSpawn = CHILD_WAKE;   // Mara's cottage interior spawn (sys 2)
     // a saved spot must be a real place: finite + inside the world's playable band (the world's corner (0,0) was a
@@ -595,7 +601,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     this._clearDoorwayThresholds();   // UNIFORM: guarantee every building's doorway tile is walkable (clear any scattered rock/prop that landed on a threshold) — no building un-enterable due to placement
     for (const n of R.npcs) this._buildRegionNpc(n);
-    for (const c of (R.chests || [])) this._buildRegionChest(c);
+    for (const c of (R.chests || [])) this._buildRegionChest(c, R);
     for (const o of (R.interactables || [])) this._buildInteractable(o);   // cut / push / search (INTERACTABLES-DESIGN)
     // COMBAT — a non-safe region (Marsh/Peaks) spawns its enemies + hub; a safe region
     // (Greenhollow/Belt/Foothill) spawns none. With several loaded, only the combat
@@ -1337,25 +1343,70 @@ export class OverworldScene extends Phaser.Scene {
     this.children.list.forEach((o) => { if (o instanceof Character) this._scaleHead(o); });
   }
 
-  _buildRegionChest(c) {
+  _buildRegionChest(c, R = this.region) {
     const [cx, cy] = cidOf(c.x, c.y);
     if (this.save.isOpened(cx, cy, c.id)) return;          // already looted (delta) → don't spawn
     const spr = this.physics.add.sprite(c.x, c.y, 'prop_chest').setOrigin(0.5, 0.72);
     DepthSort.trackProp(spr, solidBox('prop_chest', PROPS['prop_chest'])); this._regionObjs.push(spr); this._chestSprites.push(spr);
     let looted = false;
+    const owner = this._ownerOf(c, R);   // OWNERSHIP: a named owner = someone else's (SPEC-OWNERSHIP-AND-PROPERTY §2)
     Interaction.register({
-      x: c.x, y: c.y + 6, prompt: 'Open the chest',
+      x: c.x, y: c.y + 6, prompt: owner ? (c.takePrompt || `Take from ${this._poss(owner)} chest`) : 'Open the chest', owned: !!owner,
       onInteract: () => {
         if (looted || this.save.isOpened(cx, cy, c.id)) return;   // OBJECT PERMANENCE: looted once, never re-claimed
+        if (owner) return this._confirmTake(owner, () => loot());   // a chance BEFORE you take it (Van 2026-12-12)
+        loot();
+      },
+    });
+    const loot = () => {
+        if (looted || this.save.isOpened(cx, cy, c.id)) return;
         looted = true;
         this.inv.addGold(c.gold);
-        if (c.private) { this.karma.commit({ deed: 'home_looted', morality: -4, purity: -3 }); this._banner('You took what was not yours.', 1400); }   // SPEC-INTERIORS (c): private-home looting allowed, at a Karma cost
+        if (owner) { this.karma.commit({ deed: c.private ? 'home_looted' : 'stole', morality: -4, purity: -3, meta: { owner } }); this._banner('You took what was not yours.', 1400); }   // the cost (SPEC-INTERIORS (c)); witnesses = ownership step 3
         this.save.recordOpened(cx, cy, c.id);
         spr.setVisible(false).setActive(false); DepthSort.untrack(spr);
         this._sfx('sfx_pickup', 0.85); this._itemGetFx(c.x, c.y - 4);   // feedback + the 2D item-get flourish
-        this._startGreeting('', [c.line]);
-      },
-    });
+        if (c.line) this._startGreeting('', [c.line]);
+    };
+  }
+
+  // ---- OWNERSHIP + CONSCIENCE (SPEC-OWNERSHIP-AND-PROPERTY §2; Van 2026-12-12) ----------------------------------
+  // Who owns this container? an explicit `owner` wins (null = free); a `private` one belongs to the building's deed
+  // owner; anything else (wild caches, dungeons, your own) is free.
+  _ownerOf(o, R = this.region) {
+    if (o.owner !== undefined) return o.owner;
+    if (o.private) return buildingDeed(R && R.key).owner;   // the chest's OWN region (built before this.region moves)
+    return null;
+  }
+  _showStandingCard() {
+    this._standingCardDue = false; const sy = this.save.state.systems || (this.save.state.systems = {});
+    if (sy.standingCard) return; sy.standingCard = true; if (this.saveGame) this.saveGame();
+    this._startGreeting('', ['What you do stays with you. Your choices shape who you become.',
+      'MORALITY is how you treat people. PURITY is the state of your soul — it knows even when no one sees.',
+      'Both are under Gear & Stats in the menu (Esc).']);
+  }
+  _poss(owner) { return /s$/.test(owner) ? `${owner}'` : `${owner}'s`; }
+  _conscience() { const st = this.save.state; st.systems = st.systems || {}; return st.systems.conscience || (st.systems.conscience = { takes: 0, off: false }); }
+  conscienceUnlocked() { return this.karma.hasDeed('conscience_unlocked'); }
+  conscienceOn() { return !(this.conscienceUnlocked() && this._conscience().off); }
+  setConscience(on) { this._conscience().off = !on; if (this.saveGame) this.saveGame(); }
+  // EVERY owned take asks first — [Leave it] is the default — until the player has earned + switched Conscience off.
+  _confirmTake(owner, act) {
+    if (!this.conscienceOn()) { act(); this._countTake(); return; }
+    this._pendingTake = act;
+    const nodes = { t0: { speaker: '', text: `This belongs to ${owner}, not you. Take it anyway?`, options: [
+      { label: '(Leave it.)', end: true },
+      { label: 'Take it.', set: 'take:yes', end: true } ] } };
+    this._activeQuest = null; this._dlg = new Dialogue({ start: 't0', nodes }, this._dlgCtx()); this._openDlg();
+  }
+  _countTake() {
+    const c = this._conscience(); c.takes = (c.takes | 0) + 1;
+    if (c.takes >= CONSCIENCE_UNLOCK_TAKES && !this.conscienceUnlocked()) {
+      this.karma.recordDeed('conscience_unlocked');
+      this.time.delayedCall(900, () => this._startGreeting('', ["Your conscience goes quiet. You know what you're doing now.",
+        '(Settings: CONSCIENCE can now be switched off, so taking what is not yours stops asking first.)']));
+    }
+    if (this.saveGame) this.saveGame();
   }
 
   // --- INTERACTABLES (cut / push / search) — DATA-driven, reuses Interactables.js + the
@@ -1670,6 +1721,8 @@ export class OverworldScene extends Phaser.Scene {
     this._hpBarFill = this.add.rectangle(16, hpY + 80, 160, 12, 0x5fcf6a, 1).setOrigin(0, 0.5).setScrollFactor(0);
     this._hpLabel = this.add.text(182, hpY + 73, '', { fontFamily: 'monospace', fontSize: '13px', color: '#cfe8d6' }).setScrollFactor(0);
     this.playerHpUI.add([panel, this._hpBarBg, this._hpBarFill, this._hpLabel]);
+    // CONTEXT PROMPT — what E will do here ('E  Open the chest'); RED for someone else's things (the Fable/Skyrim tell)
+    this._ixPrompt = this.add.text(this.scale.width / 2, this.scale.height - 58, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
   _canAct() { return !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
@@ -2418,6 +2471,7 @@ export class OverworldScene extends Phaser.Scene {
   _onDlgSet(cmd) {
     if (typeof cmd !== 'string') return;
     if (cmd.startsWith('door:')) this._doorAction(cmd.slice(5));
+    else if (cmd === 'take:yes') { const f = this._pendingTake; this._pendingTake = null; if (f) this.time.delayedCall(60, () => { f(); this._countTake(); }); }   // the theft confirm: Take it
     else if (cmd.startsWith('fine:')) this._fineAction(cmd.slice(5));
     else if (cmd.startsWith('sfx:')) this._sfx('sfx_' + cmd.slice(4), 0.55);   // WS3: a dialogue option fires a sound (e.g. a knock)
     // QUEST DOOR: a quest choice acts on a REAL building door ('qdoor:<to>:key|break') — run when the box closes/pauses
@@ -3331,7 +3385,10 @@ export class OverworldScene extends Phaser.Scene {
       if (nx !== this.player.x || ny !== this.player.y) { this.player.x = nx; this.player.y = ny; this.player.body.reset(nx, ny); this.pc.dodgeMoveUntil = 0; }
     }
     this._checkDoorWalk();   // WALK-IN / WALK-OUT building + interior + stairs transitions
-    Interaction.update(this.player);
+    const ixA = Interaction.update(this.player);
+    if (this._ixPrompt) { const show = ixA && ixA.prompt && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT; this._ixPrompt.setVisible(!!show);
+      if (show) this._ixPrompt.setText(`E  ${ixA.prompt}`).setColor(ixA.owned ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58); }
+    if (this._standingCardDue && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT) this._showStandingCard();
     this._updatePlayerVisual(now);
     this._canopyFade(now);
     DepthSort.update();
@@ -3622,7 +3679,7 @@ export class OverworldScene extends Phaser.Scene {
   // enumerate the world once — _reconcileCameras re-ignores all non-UI children, and is
   // called after every streaming/region/combat creation + once per frame as insurance.
   _setupUICamera() {
-    this._uiList = [this.hud2, this.dlgBox, this.playerHpUI, this.banner, this._helpText, this._fullMap].filter(Boolean);
+    this._uiList = [this.hud2, this.dlgBox, this.playerHpUI, this.banner, this._helpText, this._fullMap, this._ixPrompt].filter(Boolean);
     this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.uiCamera.setScroll(0, 0);
     this.cameras.main.ignore(this._uiList);   // world camera never draws the HUD

@@ -802,7 +802,7 @@ function interiorRegion(spec) {
   // no door slab poking out of the wall — the wall is cut and you see the path outside (OverworldScene._buildExitOpening).
   const isFront = (d) => (H - 1 - d.ty) <= Math.min(d.tx, d.ty, W - 1 - d.tx);
   const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, opening: !!d.opening || (!!room && d.to === 'back' && !d.stairs && isFront(d)), ...(d.marker ? { marker: d.marker, scale: d.scale, spriteDy: 0 } : doorWallOffset(d.tx, d.ty, W, H)) }));   // a marker stands ON its floor tile (a back-wall inset clipped it off-camera)   // d.marker: a non-door way through (a cave's tunnel down)
-  const chestData = chests.map((c) => ({ id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 15, private: !!c.private }));
+  const chestData = chests.map((c) => ({ ...c, id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 15, private: !!c.private }));
   return {
     key, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
     route: true, interior: true, mapColor, groundTint,
@@ -839,7 +839,7 @@ export const TANKARD_F1 = interiorRegion({
     { tx: 11, ty: 5, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 12, ty: 7, key: 'prop_barrel', solid: true }, { tx: 4, ty: 5, key: 'prop_stool', solid: true }, { tx: 6, ty: 5, key: 'prop_stool', solid: true },
   ],
   npcs: [{ tx: 12, ty: 4, facing: 'down', name: 'Tavernkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'], greeting: ['The keeper polishes a tankard. "Ale or a room? Rooms are upstairs."'] }],
-  chests: [{ tx: 7, ty: 5, id: 'tankard_f1_chest', gold: 20 }],
+  chests: [{ tx: 7, ty: 5, id: 'tankard_f1_chest', gold: 20 , private: true }],
 });
 export const TANKARD_F2 = interiorRegion({
   key: 'tankard_f2', otx: 590, oty: 520, W: 14, H: 10, floor: 'dirt', mapColor: 0x7a5638, spawn: { tx: 11, ty: 2 },
@@ -849,7 +849,7 @@ export const TANKARD_F2 = interiorRegion({
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 5, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 8, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 },
     { tx: 11, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },
   ],
-  chests: [{ tx: 6, ty: 5, id: 'tankard_f2_chest', gold: 30 }],
+  chests: [{ tx: 6, ty: 5, id: 'tankard_f2_chest', gold: 30 , private: true }],
 });
 export const TEST_CAVE_F1 = interiorRegion({
   key: 'cave_f1', otx: 520, oty: 590, W: 14, H: 10, floor: 'rock', mapColor: 0x4a4540, spawn: { tx: 3, ty: 8 },
@@ -901,7 +901,7 @@ function griddedSettlement(spec) {
   for (const b of buildings) props.push({ key: b.key, x: ox + b.tx * TILE + TILE / 2, y: oy + b.ty * TILE + TILE / 2 + (b.dy || 0), solid: false, scale: b.scale || 1, tint: b.tint });
   for (const d of dressing) props.push({ key: d.key, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2 + (d.dy || 0), solid: false, scale: d.scale || 1, tint: d.tint });
   const interactables = doors.map((d) => ({ via: 'door', key: 'prop_door', solid: false, x: ox + d.tx * TILE + TILE / 2, y: oy + d.ty * TILE + TILE / 2, to: d.to, prompt: d.label || 'Go', gate: d.gate || null, stairs: !!d.stairs, ...doorWallOffset(d.tx, d.ty, W, H) }));
-  const chestData = chests.map((c) => ({ id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 20, private: !!c.private }));
+  const chestData = chests.map((c) => ({ ...c, id: c.id, x: ox + c.tx * TILE + TILE / 2, y: oy + c.ty * TILE + TILE / 2, gold: c.gold || 20, private: !!c.private }));
   const sp = spawnTile || { tx: 1, ty: 1 };
   return {
     key, label, origin: { x: ox, y: oy }, widthTiles: W, heightTiles: H, bounds: { x: ox, y: oy, w: W * TILE, h: H * TILE },
@@ -982,9 +982,9 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],
       topics: [{ q: 'The nets', a: [`"Honest work, this. The sea gives if you don't grab. ...Not everyone here believes that."`] }] },
   ],
-  chests: [{ tx: 7, ty: 7, id: 'saltbreak_docks', gold: 40 }, { tx: 28, ty: 14, id: 'saltbreak_market', gold: 35 }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 }] });
+  chests: [{ tx: 7, ty: 7, id: 'saltbreak_docks', gold: 40 , owner: null }, { tx: 28, ty: 14, id: 'saltbreak_market', gold: 35 , owner: null }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 , owner: 'the mansion\'s master' }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 , owner: null }] });
 export const TOWN_STONEREACH = griddedSettlement({ key: 'town_stonereach', label: 'Stonereach (town)', otx: 400, oty: 446, W: 36, H: 28, pitch: 8, street: 2, mapColor: 0x8a93a8,
-  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Stonereach' }], chests: [{ tx: 8, ty: 8, id: 'stonereach_hall', gold: 30 }, { tx: 24, ty: 16, id: 'stonereach_mine', gold: 25 }] });
+  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Stonereach' }], chests: [{ tx: 8, ty: 8, id: 'stonereach_hall', gold: 30 , owner: 'the Stonereach hall' }, { tx: 24, ty: 16, id: 'stonereach_mine', gold: 25 , owner: null }] });
 const MARSH_FOLK = [   // item 4: skin-tone + hair-colour variety across the marsh folk
   ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_leather', 'pants_brown', 'shoes_brown_fem'],         // Hagga-ish (tan, black)
   ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_forest', 'pants_brown', 'shoes_brown'],            // a fisher (deep skin)
@@ -1021,7 +1021,7 @@ export const TOWN_MIREFEN = griddedSettlement({ key: 'town_mirefen', label: 'Mir
     { tx: 9, ty: 16, facing: 'right', name: 'Old Mire', speed: 0, expression: 'sad', parts: MARSH_FOLK[0] },
     { tx: 24, ty: 9, facing: 'down', name: 'Reed-boy Tam', speed: 55, expression: 'happy', parts: MARSH_FOLK[3] },
   ],
-  chests: [{ tx: 8, ty: 8, id: 'mirefen_elder', gold: 22 }] });
+  chests: [{ tx: 8, ty: 8, id: 'mirefen_elder', gold: 22 , owner: 'the Elder' }] });
 // A FURNISHED Mirefen home (Elder Yssa's hut) — the proven interiorRegion+furniture pipeline, marsh-themed
 // (weathered, dim). Walk in from the Mirefen street; walk out returns to the town (return-stack).
 export const MIREFEN_HUT = interiorRegion({
@@ -1034,9 +1034,9 @@ export const MIREFEN_HUT = interiorRegion({
   ],
   // (no NPC: Yssa keeps the boardwalk outside all day; she was ALSO standing in here — one person in two places)
   npcs: [],
-  chests: [{ tx: 9, ty: 5, id: 'mirefen_hut_chest', gold: 18 }],
+  chests: [{ tx: 9, ty: 5, id: 'mirefen_hut_chest', gold: 18 , private: true }],
 });
-const village = (key, label, otx, oty, color) => griddedSettlement({ key, label, otx, oty, W: 20, H: 16, pitch: 9, street: 2, mapColor: color, doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave ' + label }], chests: [{ tx: 9, ty: 9, id: key + '_chest', gold: 16 }] });
+const village = (key, label, otx, oty, color) => griddedSettlement({ key, label, otx, oty, W: 20, H: 16, pitch: 9, street: 2, mapColor: color, doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave ' + label }], chests: [{ tx: 9, ty: 9, id: key + '_chest', gold: 16, owner: null }] });
 // FENWICK — a real small marsh-edge village (dressed). NOTE: its intended entry is the ⚡electric spur
 // (Mirefen↔Fenwick) — DEFERRED to the abilities session; for now it stays reachable via the walk approach
 // from the GH board (the door above) so the place is NOT orphaned. Flag: gate the board-door on electric
@@ -1072,7 +1072,7 @@ export const VILLAGE_1 = griddedSettlement({ key: 'vil_fenwick', label: 'Fenwick
         { q: 'Staying on', a: [`"Where would I go? His grave's the fen, his chair's by my fire. A widow stays where her grief is buried. ...Mind the black water, you."`] },
       ] },
   ],
-  chests: [{ tx: 9, ty: 9, id: 'vil_fenwick_chest', gold: 16 }] });
+  chests: [{ tx: 9, ty: 9, id: 'vil_fenwick_chest', gold: 16, owner: null }] });
 // Fenwick's furnished cottage (proven pipeline)
 export const FENWICK_HOME = interiorRegion({
   key: 'fenwick_home', otx: 512, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 6 },
@@ -1082,7 +1082,7 @@ export const FENWICK_HOME = interiorRegion({
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
   ],
   npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Fenwick child', speed: 0, expression: 'happy', kid: true, protected: true, scale: 0.95, parts: ['child_body_tan_green', 'child_head', 'child_hair_black'] }],
-  chests: [{ tx: 8, ty: 5, id: 'fenwick_home_chest', gold: 14 }],
+  chests: [{ tx: 8, ty: 5, id: 'fenwick_home_chest', gold: 14 , private: true }],
 });
 export const VILLAGE_2 = village('vil_cribbins', 'Cribbins Cove', 504, 446, 0x4a90cf);
 export const VILLAGE_3 = village('vil_cragfoot', 'Cragfoot', 528, 446, 0x93a0b8);
@@ -1270,7 +1270,7 @@ export const GH_FORGE = interiorRegion({
     { tx: 10, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
   ],
   npcs: [{ tx: 6, ty: 2, facing: 'down', name: 'Smith', speed: 0, expression: 'neutral', parts: KEEP_SMITH, shop: 'hodge_forge', greeting: ['The smith wipes soot from his hands. "Steel is honest work. What do you need?"'] }],
-  chests: [{ tx: 9, ty: 5, id: 'gh_forge_chest', gold: 25 }],
+  chests: [{ tx: 9, ty: 5, id: 'gh_forge_chest', gold: 25 , private: true }],
 });
 export const GH_STORE = interiorRegion({
   key: 'gh_store', otx: 470, oty: 615, W: 12, H: 9, floor: 'dirt', mapColor: 0x5a4a32, spawn: { tx: 6, ty: 7 },
@@ -1287,7 +1287,7 @@ export const GH_STORE = interiorRegion({
     { tx: 8, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },   // stock: sacks/goods so Pem's store reads stocked, not bare
   ],
   npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Shopkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_ginger', 'shirt_amber', 'pants_brown', 'shoes_brown'], shop: 'pem_store', greeting: ['"Mind the shelves — coin first, then the goods."'] }],
-  chests: [{ tx: 9, ty: 5, id: 'gh_store_chest', gold: 20 }],
+  chests: [{ tx: 9, ty: 5, id: 'gh_store_chest', gold: 20 , private: true }],
 });
 export const GH_CHAPEL = interiorRegion({
   key: 'gh_chapel', otx: 500, oty: 615, W: 11, H: 12, floor: 'dirt', mapColor: 0x4a4658, spawn: { tx: 5, ty: 10 },
@@ -1304,7 +1304,7 @@ export const GH_CHAPEL = interiorRegion({
     { tx: 2, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 }, { tx: 7, ty: 7, key: 'prop_bench', solid: true, scale: 0.9, tint: 0x9a7458 },
   ],
   npcs: [{ tx: 5, ty: 4, facing: 'down', name: 'Chaplain', speed: 0, expression: 'sad', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown'], greeting: ['The chaplain bows. "Light keep you. Sit, if your heart is heavy."'] }],
-  chests: [{ tx: 9, ty: 9, id: 'gh_chapel_chest', gold: 15 }],
+  chests: [{ tx: 9, ty: 9, id: 'gh_chapel_chest', gold: 15 , private: true }],
 });
 export const GH_HOME1 = interiorRegion({
   key: 'gh_home1', otx: 530, oty: 615, W: 10, H: 8, floor: 'dirt', mapColor: 0x5a4636, spawn: { tx: 5, ty: 6 },
@@ -1317,7 +1317,7 @@ export const GH_HOME1 = interiorRegion({
     { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
   ],
   npcs: [{ tx: 4, ty: 3, facing: 'down', name: 'Resident', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'], greeting: ['"Oh — a visitor. Mind the mess."'] }],
-  chests: [{ tx: 8, ty: 5, id: 'gh_home1_chest', gold: 18 }],
+  chests: [{ tx: 8, ty: 5, id: 'gh_home1_chest', gold: 18 , private: true }],
 });
 export const GH_HOME2 = interiorRegion({
   key: 'gh_home2', otx: 560, oty: 615, W: 10, H: 8, floor: 'dirt', mapColor: 0x4e4a38, spawn: { tx: 5, ty: 6 },
@@ -1329,7 +1329,7 @@ export const GH_HOME2 = interiorRegion({
     { tx: 3, ty: 5, key: 'prop_rug_teal', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
     { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
   ],
-  chests: [{ tx: 8, ty: 5, id: 'gh_home2_chest', gold: 16 }],
+  chests: [{ tx: 8, ty: 5, id: 'gh_home2_chest', gold: 16 , private: true }],
   // MAREN'S COTTAGE (GH2 "Nobody Answered"): she is abed here, too ill to reach the door
   npcs: [
     { tx: 2, ty: 1.3, facing: 'down', name: 'Maren', adultOnly: true, speed: 0, abed: true, ghost: true, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],   // item 6: distinct from Mara (was MARA's skin)
@@ -1431,7 +1431,7 @@ export const FORGE_GENERIC = interiorRegion({
   furniture: [
     { tx: 2, ty: 1, key: 'prop_table', solid: true, scale: 0.7 }, { tx: 4, ty: 3, key: 'prop_anvil', solid: true, scale: 1.3 }, { tx: 8, ty: 2, key: 'prop_barrel', solid: true },
   ],
-  chests: [{ tx: 8, ty: 5, id: 'forge_generic_chest', gold: 14 }],
+  chests: [{ tx: 8, ty: 5, id: 'forge_generic_chest', gold: 14 , private: true }],
 });
 
 // THE LOST CEMETERY (Van's new node, MASTER-WORLD-SPEC §0.5) — the Marsh's grief/night vignette. An
@@ -1463,7 +1463,7 @@ export const LOST_CEMETERY = interiorRegion({
     { tx: 15, ty: 11, facing: 'right', name: 'Mother Cray', speed: 0, expression: 'sad', parts: MOURNER,
       greeting: ['Another name the water took. I dig the graves now — no one else remembers how. Stay if you like. The dead are poor company, but honest.'] },
   ],
-  chests: [{ tx: 19, ty: 4, id: 'cemetery_offering', gold: 22 }],
+  chests: [{ tx: 19, ty: 4, id: 'cemetery_offering', gold: 22 , owner: 'the dead' }],
 });
 
 // MARA'S COTTAGE (childhood sys 2) — the family home where the CHILD wakes to open the game. Warm + small:

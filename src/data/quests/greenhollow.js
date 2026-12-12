@@ -79,7 +79,13 @@ export const GREENHOLLOW_CHILDHOOD = [
       wake: { speaker: 'Mara', text:
         "Up you get, sleepyhead — the morning's wasting and the hens won't feed themselves. " +
         "Bram's down at the forge already, asking after you. Go on and see him.",
-        options: [ { label: 'Coming, Mara! (off to the forge)', to: 'forge' } ] },
+        options: [ { label: 'Coming, Mara!', to: 'mine' } ] },
+      // the OWNERSHIP lesson (Van 2026-12-12: 'it can be unclear what is ok to take') — before any owned chest is reachable
+      mine: { speaker: 'Mara', text:
+        "And mind your hands out there. What's under our roof is ours — take what you need. What's on Hodge's " +
+        "bench is Hodge's, and what's in Pem's crates is Pem's, however small. A thing that isn't yours weighs " +
+        "on you, even when nobody sees.",
+        options: [ { label: 'I know, Mara. (off to the forge)', to: 'forge' } ] },
       // BEAT 2 — Bram, AT the forge (his own placement). Talking to him here completes M1.
       forge: { speaker: 'Bram', text:
         "There's my little terror. Here — I carved you something. Not a sword, mind; you'll get " +

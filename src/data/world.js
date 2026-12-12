@@ -226,8 +226,8 @@ export const WORLD = {
   // SECRETS — 3 rewarding hidden spots, tucked into the new layout's nooks.
   chests: [
     { id: 'chest_wood', tx: 5, ty: 33, gold: 40, line: 'Tucked in a hollow at the wood\'s edge, behind the brook — a small cache of coin. Forty gold!' },
-    { id: 'chest_manor', tx: 45, ty: 9, gold: 25, line: "Behind the manor wall, half-buried — someone's hidden stash. Twenty-five gold." },
-    { id: 'chest_tavern', tx: 32, ty: 14, gold: 15, line: 'Behind the Cracked Tankard, under a tarp — a publican\'s forgotten till. Fifteen gold.' },
+    { id: 'chest_manor', tx: 45, ty: 9, gold: 25, line: "Behind the manor wall, half-buried — someone's hidden stash. Twenty-five gold." , owner: 'the household' },
+    { id: 'chest_tavern', tx: 32, ty: 14, gold: 15, line: 'Behind the Cracked Tankard, under a tarp — a publican\'s forgotten till. Fifteen gold.' , owner: 'the tavernkeeper' },
   ],
 
   // THE CAST — in their districts; M1–M4 + hub side quests + the social system.

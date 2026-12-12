@@ -65,6 +65,8 @@ export class OptionsScene extends Phaser.Scene {
     r.push({ k: 'head', label: '— AUDIO —' });
     r.push({ k: 'slider', key: 'master', label: 'Master Volume' }, { k: 'slider', key: 'sfx', label: 'SFX Volume' }, { k: 'slider', key: 'music', label: 'Music Volume' });
     r.push({ k: 'head', label: '— OPTIONS —' }, { k: 'aimInvert', label: 'Invert Aim (Y axis)' }, { k: 'threatInd', label: 'Threat Indicators' }, { k: 'objArrow', label: 'Objective Arrow' });
+    const ow = this.caller && this.scene.get(this.caller);   // CONSCIENCE (earned: after a few takes anyway — Van 2026-12-12)
+    if (ow && ow.conscienceUnlocked && ow.conscienceUnlocked()) r.push({ k: 'conscience', label: 'Conscience (ask before taking)' });
     r.push({ k: 'head', label: '— MODIFIERS —' });
     for (const m of this.mods.list().filter((d) => d.category !== 'adult')) r.push({ k: 'mod', id: m.id, label: m.name });
     r.push({ k: 'head', label: '— ADULT MODE (18+) —' });
@@ -103,6 +105,7 @@ export class OptionsScene extends Phaser.Scene {
     else if (row.k === 'aimInvert') bindings.options.aimInvert = !bindings.options.aimInvert;
     else if (row.k === 'threatInd') bindings.options.threatIndicators = !bindings.options.threatIndicators;
     else if (row.k === 'objArrow') bindings.options.objArrow = !bindings.options.objArrow;
+    else if (row.k === 'conscience') this._toggleConscience();
     else if (row.k === 'mod') this._toggleMod(row.id);
     this._render();
   }
@@ -113,10 +116,12 @@ export class OptionsScene extends Phaser.Scene {
     else if (row.k === 'aimInvert') { bindings.options.aimInvert = !bindings.options.aimInvert; this._render(); }
     else if (row.k === 'threatInd') { bindings.options.threatIndicators = !bindings.options.threatIndicators; this._render(); }
     else if (row.k === 'objArrow') { bindings.options.objArrow = !bindings.options.objArrow; this._render(); }
+    else if (row.k === 'conscience') { this._toggleConscience(); this._render(); }
     else if (row.k === 'adultMaster') { this.mods.setAdultMaster(!this.mods.adultMasterEnabled); this._render(); }
     else if (row.k === 'reset') { resetBindings(); this._render(); }
     else if (row.k === 'close') this._close();
   }
+  _toggleConscience() { const ow = this.caller && this.scene.get(this.caller); if (ow && ow.setConscience) ow.setConscience(!ow.conscienceOn()); }
   _toggleMod(id) {
     if (id === 'adult_mode' && !this.mods.adultConfirmed && this.mods.adultMasterEnabled && !this.mods.isOn('adult_mode')) {
       this.confirming = true;
@@ -145,6 +150,7 @@ export class OptionsScene extends Phaser.Scene {
     if (row.k === 'aimInvert') return bindings.options.aimInvert ? 'ON' : 'OFF';
     if (row.k === 'threatInd') return bindings.options.threatIndicators ? 'ON' : 'OFF';
     if (row.k === 'objArrow') return bindings.options.objArrow ? 'ON' : 'OFF';
+    if (row.k === 'conscience') { const ow = this.scene.get(this.caller); return ow && ow.conscienceOn() ? 'ON' : 'OFF'; }
     if (row.k === 'adultMaster') return this.mods.adultMasterEnabled ? 'ENABLED' : 'DISABLED';
     if (row.k === 'mod') { const on = this.mods.isOn(row.id); return on ? 'ON' : (row.id === 'adult_mode' && !this.mods.adultConfirmed ? 'OFF (needs 18+)' : 'OFF'); }
     return '';

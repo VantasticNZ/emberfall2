@@ -31,6 +31,8 @@ export const DEEDS = ids(
   'haggled_bram', 'hagga_hidden_truth', 'miner_secret_pass',
   // DOOR-SYSTEM — morality-entrance (walking uninvited through a closed / locked door)
   'entered_uninvited', 'entered_occupied_home', 'forced_entry',
+  // OWNERSHIP (SPEC-OWNERSHIP-AND-PROPERTY §2): taking from an owned container; the earned Conscience off-switch
+  'stole', 'conscience_unlocked',
   // SLICE GH-ARC (GH1-GH4 — SPEC-QUESTS-M1-4.md, Van-approved): the four playable slice quests.
   'hearth_shared', 'hearth_hoarded',          // GH1 Cold Hearth — give the fuel to the family vs keep it
   'maren_healed', 'maren_failed',             // GH2 Nobody Answered — the cure in time vs the soft-fail warn

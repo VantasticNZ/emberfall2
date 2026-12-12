@@ -41,6 +41,8 @@
 // allowed ONLY with a stated reason, and expressed as a DERIVED value
 // (e.g. `INTERACTION_RADIUS * 1.5 /* big shrine, reachable from afar */`),
 // never a bare magic number — so the canonical value still flows through.
+// CONSCIENCE (Van 2026-12-12): every owned take asks first; after this many takes anyway, the Conscience toggle unlocks.
+export const CONSCIENCE_UNLOCK_TAKES = 3;   // [VAN] 'if a player does a few times anyway'
 export const INTERACTION_RADIUS = 40;   // [DERIVED] ~1.25×TILE — one person-width from the entity: stand beside someone, not call across the lawn
 
 // INTERACTION FACING + ENTRY — the "walk up + press E" forgiveness model + the door-entry frame budget.

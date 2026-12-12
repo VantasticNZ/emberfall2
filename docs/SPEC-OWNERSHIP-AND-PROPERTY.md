@@ -46,7 +46,7 @@ if a town container/breakable has no resolvable owner.
 In the **childhood, M1/M2**, before any owned container is reachable:
 - **Mara's lesson (dialogue, 3 lines):** in her cottage — *"The chest by the bed is ours; take what you need.
   What's on Hodge's bench is Hodge's, and what's in Pem's crates is Pem's — however small it is. A thing that
-  isn't yours weighs on you even when nobody sees."* (The red prompt appears on Pem's crates from then on.)
+  isn't yours weighs on you even when nobody sees."* (The red prompt appears on Pem's crates from then on.) BUILT as M1 node `mine`, reworded: *"What's under our roof is ours"* (the cottage has no chest).
 - **The soul meter's first appearance:** the first time purity moves (the coin return or the chicken in M1),
   a one-time card: **"Your choices shape who you become."** + the two meters on the menu, with one line each
   (*Morality — how you treat people. Purity — the state of your soul.*). Show, then get out of the way.
@@ -55,7 +55,7 @@ In the **childhood, M1/M2**, before any owned container is reachable:
 ### 2.3 Consequences (reuses ALIGNMENT-SYSTEM deltas — not new numbers)
 | Act | Unseen | Seen (a witness) |
 |---|---|---|
-| Take from an owned container | purity −5..−8 (soul) · deed `stole_from_<owner>` | + morality −8, owner's opinion ↓, guard **fine** (value × 2), the item flagged *stolen* |
+| Take from an owned container | purity −5..−8 (soul) · deed `stole` (the owner rides in the deed's meta — no per-owner ids; `home_looted` for a home's chest) | + morality −8, owner's opinion ↓, guard **fine** (value × 2), the item flagged *stolen* |
 | Break an owned object | purity −3 · morality −3 · deed `vandalised` | + morality −6, owner confronts you: **pay for it** (repair cost) or refuse (fine + opinion ↓) |
 | Return a stolen item to its owner | purity +5, morality +3, opinion restored (`coin_returned` pattern) | — |
 - **Witness** = an NPC in the same area within ~6 tiles with line of sight (reuses the guard/occupied logic).
