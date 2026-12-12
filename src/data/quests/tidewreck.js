@@ -114,13 +114,5 @@ export const TIDEWRECK_COAST = [
     } },
   },
 
-  // ---------------------------------------------------------------------------
-  // M15 — The Emberwood (STUB — Region 4 arrival; authored next region.)
-  // ---------------------------------------------------------------------------
-  {
-    id: 'M15', title: 'The Emberwood', region: 'Emberwood', act: 2,
-    type: 'main', tone: 'magical/dangerous', perm: false,
-    unlocks: [], reward: {}, choices: [],
-    steps: [ { id: 'stub', desc: 'Travel south to the fire/frost wood; the settlement caught between burning and freezing.' } ],
-  },
+  // (M15 'The Emberwood' onward lives in emberwood.js — loaded by the scene since 2026-12-12.)
 ];

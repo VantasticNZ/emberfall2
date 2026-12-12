@@ -704,7 +704,7 @@ export const EMBERWOOD = greyboxRegion({
     [14, 20, 9, 7],    // Ember Hollow dungeon node (firefrost + shard_4)
     [26, 11, 7, 9],    // E fever-grove spur (secret)
   ],
-  grant: { tx: 18, ty: 23, deeds: ['tool_firefrost', 'shard_4'], label: 'Ember Hollow yields the FIREFROST tool + Shard IV.' },
+  // (the greybox grant square is gone — M16 is played inside dgn_hollow, entered at (18,23))
 });
 
 // CONNECTED-OVERWORLD ENTRANCES (Van's E + S layout) — greyboxRegion doesn't take interactables, so
@@ -718,6 +718,8 @@ TIDEWRECK_COAST.interactables = [
 ];
 EMBERWOOD.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 317 * TILE + TILE / 2, y: 343 * TILE + TILE / 2, to: 'vil_thornwell', prompt: 'Enter Thornwell' },
+  { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0xa07060, scale: 0.8, solid: false, x: 306 * TILE + TILE / 2, y: 351 * TILE + TILE / 2, to: 'dgn_hollow', prompt: 'Ember Hollow',
+    gate: { quest: 'M15', done: true, msg: 'Heat and killing cold pour out of the hollow by turns. The settlers in Thornwell will know what it takes to go in.' } },
 ];
 
 // --- HOLLOW SPIRE (N of the Peaks; seam Peaks.N tile 218; firefrost+4-shard ascent) ----------
@@ -1088,7 +1090,37 @@ export const VILLAGE_3 = village('vil_cragfoot', 'Cragfoot', 528, 446, 0x93a0b8)
 // y472-474, overlapping these scenes → entering one landed you in the other). Far-band scenes must not
 // overlap (each is a separate enterable area; regionAt picks ONE).
 export const VILLAGE_4 = village('vil_oasis', 'Mirage Oasis', 400, 480, 0xd4ad6a);
-export const VILLAGE_5 = village('vil_thornwell', 'Thornwell', 424, 480, 0x4a8a40);
+// THORNWELL — the settlement CAUGHT between the wood's fever (M15): the WEST half charred and ash-grey, the EAST half
+// rimed white with frost, a thin green street down the middle. The Settler meets you at the gate and gives M15.
+// (Spec size 34x28 — kept at the 20x16 greybox footprint for now: DEFERRED, see DEFERRED.md.)
+export const VILLAGE_5 = griddedSettlement({ key: 'vil_thornwell', label: 'Thornwell', otx: 424, oty: 480, W: 20, H: 16, pitch: 9, street: 2, mapColor: 0x6a5a48,
+  floor: 'dirt', groundTint: 0x8a8272, spawnTile: { tx: 4, ty: 1 },
+  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Thornwell' }],
+  buildings: [
+    { tx: 5, ty: 5, key: 'prop_house_b', tint: 0x5a3e34, dy: -6 },        // burnt
+    { tx: 5, ty: 12, key: 'prop_house_a', tint: 0x5a3e34, dy: -8 },       // burnt
+    { tx: 14, ty: 5, key: 'prop_house_paneled', tint: 0x7ea6d6, dy: -6 }, // frozen
+    { tx: 14, ty: 12, key: 'prop_house_b', tint: 0x7ea6d6, dy: -6 },      // frozen
+  ],
+  dressing: [
+    { tx: 2, ty: 9, key: 'prop_bush', scale: 0.7, tint: 0x3a2a24 }, { tx: 8, ty: 13, key: 'prop_bush', scale: 0.6, tint: 0x3a2a24 },
+    { tx: 17, ty: 9, key: 'prop_bush', scale: 0.7, tint: 0x80b8e8 }, { tx: 11, ty: 13, key: 'prop_bush', scale: 0.6, tint: 0x80b8e8 },
+    { tx: 8, ty: 3, key: 'prop_barrel', tint: 0x6a5446 }, { tx: 11, ty: 3, key: 'prop_sign', scale: 0.8, tint: 0x9a8f6a },
+  ],
+  npcs: [
+    { tx: 6, ty: 1, facing: 'down', name: 'Settler', speed: 0, expression: 'sad', quest: 'M15',
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_maroon', 'pants_black', 'shoes_brown'],
+      greeting: ['*soot down one cheek, frost-burn up the other arm* Mind the left side of the street. And the right.'] },
+    { tx: 10, ty: 9, facing: 'down', name: 'Elder Ash', speed: 0, expression: 'neutral',
+      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_black', 'shoes_brown'],
+      greeting: ['*stands on the green line down the middle, the only place both feet are comfortable* We were one village, once. Now the street is a border.',
+        'The burnt side blames the frozen side. The frozen side blames the burnt. The wood is laughing at both.'],
+      topics: [
+        { q: 'The fever', a: ['"Ten years back the wood started running hot and cold. Not weather: a fever. Something under the Hollow is sick, and we are its sweat."'] },
+        { q: 'Ember Hollow', a: ['"South-west, past the last green. No one who went in has come back the same. If you go, go knowing fire AND frost, or not at all."'] },
+      ] },
+  ],
+});
 // THE SUNKEN SHRINE (M9) — a real two-room dungeon, not a street grid (it was a gridded 'town' of house blocks).
 // NAVE: you wade in from the Marsh; black water fills the far end (the drowned sanctuary + altar beyond it). The
 // drowned keeper's bones hold the shrine-lantern (west); the sunken sconces at the water's edge raise the
@@ -1152,6 +1184,39 @@ export const DUNGEON_VAULT_INNER = (() => {
       { key: 'prop_rock_small', tx: 5, ty: 10, solid: true, tint: 0x8a6a5a }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: 0x8a6a5a }],
   });
   return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 500 + 8, ty: 500 + 7 } } };
+})();
+// EMBER HOLLOW (M16) — a real two-room dungeon (Emberwood had a glowing greybox square that simply GAVE you fire/frost
+// + Shard IV). THE WOUND: the split altar of ember + ice holding FIRE/FROST (west), the river that is half lava, half
+// black ice (rows 3-4) you burn/freeze a way across (centre), the root-stair down (east) sealed until you've crossed.
+// THE HEART (below): the Feverheart on ground split hot and cold; the fourth shard on the altar in the back wall —
+// and there, the permanent choice (mercy / seize / take).
+const HOLLOW_CHAR = 0x6a5048, HOLLOW_ICE = 0xb8d0dc,
+  HOLLOW_RIVER = Array.from({ length: 16 }, (_, i) => [3, 4].map((ty) => (i < 8 ? { tx: i + 1, ty, key: 'prop_lava', solid: true, flat: true } : { tx: i + 1, ty, key: 'prop_seawater', solid: true, flat: true, tint: 0xc8e4f4 }))).flat();
+export const DUNGEON_HOLLOW = interiorRegion({ key: 'dgn_hollow', otx: 526, oty: 480, W: 18, H: 14, floor: 'rock', mapColor: 0x4a3030, groundTint: 0x8a7a76, spawn: { tx: 9, ty: 12 },
+  doors: [{ tx: 9, ty: 12, to: 'back', label: 'Back out of the wound', opening: true },
+    { tx: 16, ty: 8, to: 'dgn_hollow_inner', label: 'Down the root-stair', marker: 'prop_cave_open', scale: 0.55, tint: 0xa89088,
+      gate: { quest: 'M16', step: 'boss', msg: 'Fire roars up the root-stair on one side and ice chokes the other. Nothing gets through without mastering both.' } }],
+  chests: [{ tx: 14, ty: 10, id: 'hollow_cache', gold: 56 }],
+  furniture: [...HOLLOW_RIVER,
+    { key: 'prop_altar', tx: 3, ty: 9, solid: true, scale: 0.8, tint: 0xc0a090 },   // the split altar of ember and ice
+    { key: 'prop_rock_boulder', tx: 1, ty: 11, solid: true, scale: 0.8, tint: HOLLOW_CHAR }, { key: 'prop_rock_small', tx: 6, ty: 11, solid: true, tint: HOLLOW_CHAR },
+    { key: 'prop_rock_small', tx: 12, ty: 7, solid: true, scale: 0.8, tint: HOLLOW_ICE }, { key: 'prop_rock_boulder', tx: 16, ty: 11, solid: true, scale: 0.7, tint: HOLLOW_ICE }],
+});
+export const DUNGEON_HOLLOW_INNER = (() => {
+  const r = interiorRegion({ key: 'dgn_hollow_inner', otx: 526, oty: 500, W: 16, H: 14, floor: 'rock', mapColor: 0x3a2a2a, groundTint: 0x7a6e6c, spawn: { tx: 8, ty: 3.5 },
+    doors: [{ tx: 8, ty: 2, to: 'back', label: 'Up the root-stair', marker: 'prop_cave_open', scale: 0.55, tint: 0xa89088 }],
+    furniture: [
+      { key: 'prop_altar', tx: 12, ty: 1, solid: true, scale: 0.8, tint: 0xd0b0a0 },   // the fourth shard's altar
+      { key: 'prop_rock_crag', tx: 2, ty: 3, solid: true, scale: 0.8, tint: HOLLOW_CHAR },
+      { key: 'prop_rock_boulder', tx: 2, ty: 11, solid: true, scale: 0.8, tint: HOLLOW_CHAR }, { key: 'prop_rock_boulder', tx: 13, ty: 11, solid: true, scale: 0.8, tint: HOLLOW_ICE },
+      // the ground the Feverheart stands on: scorched on the west, frozen on the east (walkable)
+      ...[5, 6, 7].flatMap((tx) => [7, 8].map((ty) => ({ key: 'prop_lava', tx, ty, flat: true, tint: 0x4a3a36 }))),   // cooled crust (walkable)
+      ...[8, 9, 10].flatMap((tx) => [7, 8].map((ty) => ({ key: 'prop_seawater', tx, ty, flat: true, tint: 0xa8c8d8 }))),
+      // four pillars, two charred, two iced: cover
+      { key: 'prop_rock_small', tx: 4, ty: 6, solid: true, tint: HOLLOW_CHAR }, { key: 'prop_rock_small', tx: 11, ty: 6, solid: true, tint: HOLLOW_ICE },
+      { key: 'prop_rock_small', tx: 4, ty: 10, solid: true, tint: HOLLOW_CHAR }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: HOLLOW_ICE }],
+  });
+  return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 526 + 8, ty: 500 + 7 } } };
 })();
 // CINDER KEEP (M12) — a real two-room dungeon (it was a street-grid 'town' of house blocks, and a sign at the gate
 // simply GAVE you the grapple + Shard II without M12 ever running). HALL: the old armoury — the Order's grapple on a
@@ -1436,7 +1501,7 @@ export const MARA_COTTAGE = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, ...WORLD_LAYOUT];
+export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

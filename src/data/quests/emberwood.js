@@ -30,13 +30,10 @@ export const EMBERWOOD = [
         karma: {}, deed: 'emberwood_reached', ending: '',
         note: 'The god\'s fever made manifest — fire and frost tearing the wood apart.' },
     ],
-    dialogue: { start: 'road', nodes: {
-      road: { speaker: '', text:
-        "South of the coast the road forks into a single wood gone mad: on the left hand every leaf is " +
-        "ash and the air shimmers with heat; on the right, the same trees stand white with killing frost. " +
-        "Down the middle, a thread of normal green, narrowing.",
-        options: [ { label: '(Follow the green thread in.)', to: 'settlement' } ] },
-      settlement: { speaker: 'Settler', text:
+    // PLAYED (2026-12-12): you've walked the south road by the time anyone speaks — the Settler at Thornwell's gate
+    // speaks first (the old '(Follow the green thread in.)' narration played while you stood in the village).
+    dialogue: { start: 'settlement', nodes: {
+      settlement: { speaker: 'Settler', step: 'heart', text:
         "*soot down one cheek, frost-burn up the other arm* You picked a poor week to visit, traveller. " +
         "Half our homes are burning and the other half are freezing solid, and the wood does it on " +
         "PURPOSE, I'd swear — like it's running a fever and we're the sweat. If you're going to the " +
@@ -77,33 +74,39 @@ export const EMBERWOOD = [
         karma: {}, deed: 'god_taken', ending: '',
         note: 'You harden yourself and just take it; neither mercy nor cruelty.' },
     ],
+    // PLAYED, not narrated (2026-12-12): Ember Hollow opens once M15 is done; walking in starts it; each beat is a real
+    // place in the two-room dungeon (worldmap DUNGEON_HOLLOW / _INNER); the Feverheart is the real boss fight; the shard
+    // and the PERMANENT choice wait on the altar behind it.
+    startOnEnter: 'dgn_hollow',
+    boss: { node: 'boss', enemy: 'feverheart', tool: 'tool_firefrost', claim: 'agony',
+      banner: 'THE FEVERHEART — freeze its burning half or burn its frozen half, then strike. At half health it changes.',
+      after: 'The Feverheart gutters out, flinching to the last. On the altar behind it, the fourth shard waits.' },
     dialogue: { start: 'enter', nodes: {
-      enter: { speaker: '', text:
+      enter: { speaker: '', step: 'enter', text:
         "Ember Hollow is the wood's wound — a clearing where fire and frost meet and tear at each other " +
         "without end, and the air itself shudders, like something vast holding back a scream.",
-        options: [ { label: '(Step into the wound.)', to: 'firefrost' } ] },
-      firefrost: { speaker: '', text:
-        "At the clearing's heart, fused into a split altar of ember and ice, the FIRE/FROST — the gift of " +
+        options: [ { label: '(Look for a way through.)', to: 'firefrost' } ] },
+      firefrost: { speaker: '', step: 'firefrost', site: { area: 'dgn_hollow', tx: 3, ty: 10.4, prompt: 'Touch the split altar', via: { Emberwood: { tx: 18, ty: 23 } } }, text:
+        "Fused into the split altar of ember and ice, the FIRE/FROST — the gift of " +
         "Emberbolt to burn and Frost Shard to freeze. Gates that scorched you a moment ago you can now " +
         "ice solid; walls of ice you can melt to mist.",
         options: [ { label: '(Take up fire and frost.)', deed: 'tool_firefrost', meta: { tool: 'firefrost' }, to: 'puzzle' } ] },
-      puzzle: { speaker: '', text:
-        "You burn the frozen bridges back to passable wood and freeze the burning torrents to a path of " +
-        "black glass, turning the wood's own fever against itself, deeper and deeper toward the heart.",
-        options: [ { label: '(Reach the Feverheart.)', to: 'boss' } ] },
-      boss: { speaker: '', text:
+      puzzle: { speaker: '', step: 'puzzle', site: { area: 'dgn_hollow', tx: 9, ty: 5.6, prompt: 'Freeze the lava, burn the ice', via: { Emberwood: { tx: 18, ty: 23 } } }, text:
+        "You freeze the burning half of the river to a path of black glass and burn the frozen half back " +
+        "to running water you can wade, turning the wood's own fever against itself, down toward the heart.",
+        options: [ { label: '(Down to the heart.)', set: 'enter:dgn_hollow_inner>boss', to: 'boss' } ] },   // (in play enter: moves you + pauses on boss)
+      boss: { speaker: '', step: 'boss', site: { area: 'dgn_hollow_inner', tx: 8, ty: 5.6, prompt: 'Something burns and freezes at once', via: { Emberwood: { tx: 18, ty: 23 }, dgn_hollow: { tx: 16, ty: 8 } } }, text:
         "THE FEVERHEART rises — one half roaring flame, one half locked ice — and it ALTERNATES, so the " +
-        "side you can hurt keeps changing. Then, mid-fight, it does the cruel thing: it stops fighting " +
-        "like a monster and starts fighting like something in pain, flinching from your blows. You win " +
-        "anyway. You wish, a little, that you hadn't had to.",
-        options: [ { label: '(Approach the fourth shard.)', to: 'agony' } ] },
-      agony: { speaker: '', text:
-        "You touch the shard — and the god's AGONY pours into you, unfiltered. Not a roar. A child's " +
+        "side you can hurt keeps changing.",
+        options: [ { label: '(Ready fire and frost.)', to: 'agony' } ] },
+      agony: { speaker: '', step: 'agony', site: { area: 'dgn_hollow_inner', tx: 12, ty: 2.6, prompt: 'Touch the fourth shard', via: { Emberwood: { tx: 18, ty: 23 }, dgn_hollow: { tx: 16, ty: 8 } } }, text:
+        "It went down flinching, like something in pain, not a monster. You wish, a little, that you hadn't " +
+        "had to. You touch the shard — and the god's AGONY pours into you, unfiltered. Not a roar. A child's " +
         "kind of pain, vast and bewildered: it does not understand why it has hurt so long, or what it " +
         "did, or when the warm dark will come back. It has been screaming politeness into the wind for " +
         "five hundred years because no one taught it another way to ask for help. And it is so, so tired.",
         options: [ { label: '(The shard is yours. Now — what do you do with it?)', deed: 'shard_4', meta: { shard: 4 }, to: 'decide' } ] },
-      decide: { speaker: '', text:
+      decide: { speaker: '', step: 'decide', text:
         "The power of a god lies open to your hand, and the god itself lies open to your mercy. Whatever " +
         "you choose here, you will carry to the Spire and beyond. There is no taking it back.",
         options: [

@@ -166,6 +166,16 @@ export const BOSSES = {
       { belowHp: 0.5, behaviour: 'brute', twist: 'unleashed' },    // the twist
     ],
   },
+  feverheart: {
+    name: 'The Feverheart', region: 'Emberwood',
+    stats: { hp: 165, dmg: 18, speed: 3 },
+    trick: { tool: TOOLS.tool_firefrost, desc: 'Freeze its burning half or burn its frozen half, then strike the side you changed.' },
+    twistDesc: 'At half health it stops fighting like a monster and starts flinching like something in pain.',
+    phases: [
+      { behaviour: 'shielded' },                                   // alternating: fire/frost the side it shows (trick) or flank
+      { belowHp: 0.5, behaviour: 'brute', twist: 'pained' },    // the twist
+    ],
+  },
   tideward: {
     name: 'The Tideward', region: 'Tidewreck Coast',
     stats: { hp: 150, dmg: 17, speed: 3 },

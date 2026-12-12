@@ -49,7 +49,7 @@ import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
 import { TERRAIN } from '../data/terrainTiles.js';
-import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE } from '../data/quests/index.js';
+import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS } from '../data/quests/index.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
 import { shop as shopDef, buyPrice, sellPrice, availableStock } from '../systems/Economy.js';
@@ -242,7 +242,7 @@ export class OverworldScene extends Phaser.Scene {
   _buildSystems() {
     const storage = memoryStorage();   // per-session; the SaveManager owns durable composition via link()
     this.karma = new KarmaEngine({ storage });
-    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE] });
+    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS] });
     this.tod = new TimeOfDay({ storage });
     this.inv = new Inventory({ storage });
     this.inv.hp = this.inv.stats().maxHp;
@@ -2764,6 +2764,7 @@ export class OverworldScene extends Phaser.Scene {
   _anchorDlg() { if (this.dlgBox.scaleX === 1) this.dlgBox.setPosition(Math.max(0, Math.round((this.scale.width - 768) / 2)), Math.max(0, Math.round(this.scale.height - 432 - 22))); }   // dialog box already on the uiCamera; clamp for narrow windows
   _renderNode() {
     const node = this._dlg && this._dlg.node(); if (!node) return this._closeDialogue();
+    this._stepToNode(this._activeQuest, node);
     this._buildPortrait(node.speaker || null);
     this.dlgName.setText(node.speaker || '');   // narration has no name plate (was a stray '—')
     const ctx = { inv: this.inv, karma: this.karma };
@@ -2838,6 +2839,15 @@ export class OverworldScene extends Phaser.Scene {
   }
   // remember where a quest conversation continues + move its step on (to the node's `step`, else one step).
   // A `route` node resolves to its branch first, so the resume point is the node that actually speaks.
+  // A node that names its step (node.step) moves the tracker forward to it the moment it's ON SCREEN — so a quest
+  // that opens mid-way (M13 at the harbour, M15 in Thornwell) never shows step 1 ('Take the east road') while you
+  // stand in the town. Forward only; never completes the quest (isLastStep guard). BUILD-RULES I19.
+  _stepToNode(qid, node) {
+    if (!qid || !node || !node.step || this.quests.status(qid) !== 'active') return;
+    const want = (this.quests.defs[qid]?.steps || []).findIndex((st) => st.id === node.step); if (want < 0) return;
+    let moved = false; while (this.quests.step[qid] < want && !this.quests.isLastStep(qid)) { this.quests.advance(qid); moved = true; }
+    if (moved && this._refreshTracker) this._refreshTracker();
+  }
   _setPause(qid, nodeId) {
     const nodes = this.quests.defs[qid]?.dialogue?.nodes || {};
     for (let g = 0; g < 8 && nodes[nodeId]?.route; g++) { const ctx = this._dlgCtx(); const b = nodes[nodeId].route.find((r) => !r.when || r.when(ctx)); if (!b) break; nodeId = b.to; }

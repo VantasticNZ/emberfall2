@@ -27,5 +27,6 @@ export const ENEMY_SKINS = {
 export const BOSS_SKINS = {
   drowned_guardian: { name: 'The Drowned Guardian', sheet: 'man_eater_flower', scale: 1.4, base: 0x9fd6d0 },
   keep_sentinel: { name: 'The Keep Sentinel', sheet: 'keep_sentinel', scale: 1.6, base: 0xffffff },   // a great-helmed iron knight (LPC plate composite)
-  tideward: { name: 'The Tideward', sheet: 'tideward', scale: 1.6, base: 0xffffff },                  // a barnacled sea-lamprey (big_worm, sea-recoloured)
+  tideward: { name: 'The Tideward', sheet: 'tideward', scale: 1.6, base: 0xffffff },
+  feverheart: { name: 'The Feverheart', sheet: 'feverheart', scale: 1.8, base: 0xffffff },              // half ember, half frost (ghost, split-recoloured)                  // a barnacled sea-lamprey (big_worm, sea-recoloured)
 };

@@ -37,9 +37,12 @@ or a greybox square that simply granted the tool + shard). Each is now PLAYED in
 - **Engine (write-once, data-driven):** a quest's `boss: {node, enemy, tool, claim}` runs the real fight for any
   dungeon; `startOnEnter`; quest-gated doors (`gate: {quest, step | done}`); tracker 'Next' follows what you just
   finished; out-of-combat regen; save-position guards.
-- **Next:** M13 (the Harbourmaster speaks first) -> **M14 the Drowned Vault** as a real dungeon (replaces the Coast
-  greybox grant square; the Tideward boss, hookshot trick) -> the same pass for Emberwood (M15–M16, region not yet
-  loaded — DEFERRED) and the Spire (M17–M20, item 2.3).
+- **M13–M14 (Tidewreck Coast)** — the Harbourmaster speaks first; the **Drowned Vault** is a real two-room dungeon
+  (reliquary -> hookshot, cross the flooded nave, the Tideward fight, Shard III) — the greybox grant square is gone.
+- **M15–M16 (Emberwood)** — quests loaded; Thornwell dressed as the caught settlement (the Settler gives M15);
+  **Ember Hollow** is a real two-room dungeon (split altar -> fire/frost, the half-lava river, the Feverheart fight,
+  Shard IV + the PERMANENT mercy/seize/take choice) — the greybox grant square is gone.
+- **Next:** the Spire (M17–M20, item 2.3) — load the quest set, the same dungeon pattern, the ending UI.
 - **Boss art (no paid art, edited from the library):** the Keep Sentinel is an LPC-plate great-helm composite;
   the Tideward a sea-recoloured big_worm. The Drowned Guardian is still the man-eater-flower stand-in.
 

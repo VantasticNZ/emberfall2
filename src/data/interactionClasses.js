@@ -65,6 +65,7 @@ export const IX_CLASS = {
   prop_dock: { solid: false },                  // walkable boardwalk decking laid along the shore
   prop_boat: { solid: true },                   // a beached rowboat — solid scenery
   prop_wreck: { solid: true },                  // the beached shipwreck hull — solid mass
+  prop_lava: { solid: true },                  // molten — never walkable (lay flat:true for cooled crust you can cross)
   prop_seawater: { solid: true },               // open sea — visual mass, never walkable (the water-collision law)
 
   // --- SPEC'd-but-GAP assets (Van's table; art not in repo — class DEFINED + ready) --
