@@ -170,13 +170,5 @@ export const ASHEN_MARSH = [
     } },
   },
 
-  // ---------------------------------------------------------------------------
-  // M11 — The Sundered Peaks (STUB — Region 2 arrival; authored next region.)
-  // ---------------------------------------------------------------------------
-  {
-    id: 'M11', title: 'The Sundered Peaks', region: 'Sundered Peaks', act: 2,
-    type: 'main', tone: 'hardy', perm: false,
-    unlocks: [], reward: {}, choices: [],
-    steps: [ { id: 'stub', desc: 'Travel north to the mountains + the old oracle stronghold. (To be authored.)' } ],
-  },
+  // (M11's real definition lives in its own region file — the old STUB here was a duplicate id that only lost because it loaded first; verify gate `quest-ids-unique`)
 ];

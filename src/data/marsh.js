@@ -70,7 +70,9 @@ export const MARSH = {
   npcs: [
     { tx: 20, ty: 17, facing: 'down', name: 'Elder Yssa', speed: 60, expression: 'sad', parts: YSSA, quest: 'M8',
       done: ['Mind the black water, outsider. Hagga waits — and her truth waits with her.'] },
-    { tx: 30, ty: 26, facing: 'up', name: 'Hagga', speed: 60, expression: 'neutral', parts: HAGGA, greeting: [
+    // M10 GIVER (2026-12-12: nothing started Hagga's Truth — you brought the shard back to a woman with one stock line)
+    { tx: 30, ty: 26, facing: 'up', name: 'Hagga', speed: 60, expression: 'neutral', parts: HAGGA, quest: 'M10',
+      done: ["You've heard it now. You can't un-hear it. ...Mind how you carry that shard."], greeting: [
       "Across the black water, they said, and across you came. Good. The Sunken Shrine first — then the truth.",
     ],
       // SOCIAL DEMO: DECEPTION — Hagga withholds something. Without INSIGHT you take

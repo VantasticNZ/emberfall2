@@ -123,13 +123,5 @@ export const SUNDERED_PEAKS = [
     } },
   },
 
-  // ---------------------------------------------------------------------------
-  // M13 — The Tidewreck Coast (STUB — Region 3 arrival; authored next region.)
-  // ---------------------------------------------------------------------------
-  {
-    id: 'M13', title: 'The Tidewreck Coast', region: 'Tidewreck Coast', act: 2,
-    type: 'main', tone: 'stormy', perm: false,
-    unlocks: [], reward: {}, choices: [],
-    steps: [ { id: 'stub', desc: 'Travel east to Saltbreak harbour; smuggler/fisher intrigue. (To be authored.)' } ],
-  },
+  // (M13's real definition lives in its own region file — the old STUB here was a duplicate id that only lost because it loaded first; verify gate `quest-ids-unique`)
 ];

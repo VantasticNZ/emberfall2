@@ -1315,6 +1315,24 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`no-duplicate-named-npc: ${named} named NPC placement(s) — no name spawns twice in one region (no double-spawn)`);
 }
 
+// 25b2) QUEST-IDS-UNIQUE — two quest defs with one id = the engine silently keeps the LAST loaded (M11/M13 had dead
+//       stubs that only lost on load order). Allowed: a `stub` standing in for a region whose quests the game doesn't
+//       load yet (M15 / Emberwood) — the stub must be the only one the scene loads.
+{
+  const { QUESTS } = await import('../src/data/quests/index.js');
+  const scene = readFileSync(new URL('../src/scenes/OverworldScene.js', import.meta.url), 'utf8');
+  const byId = new Map(); for (const q of QUESTS) (byId.get(q.id) || byId.set(q.id, []).get(q.id)).push(q);
+  const bad = [];
+  for (const [id, defs] of byId) if (defs.length > 1) {
+    const stubs = defs.filter((q) => q.steps?.[0]?.id === 'stub'), real = defs.filter((q) => q.steps?.[0]?.id !== 'stub');
+    if (stubs.length !== 1 || real.length !== 1) { bad.push(`${id}: ${defs.length} definitions`); continue; }
+    const realRegionLoaded = new RegExp(`\\.\\.\\.${(real[0].region || '').toUpperCase().replace(/[^A-Z]+/g, '_')}`).test(scene);
+    if (realRegionLoaded) bad.push(`${id}: a dead STUB duplicates the real quest (the real one is loaded — delete the stub)`);
+  }
+  if (bad.length) fail('DUPLICATE QUEST IDS:' + bad.map((v) => '\n      ' + v).join(''));
+  else ok(`quest-ids-unique: ${QUESTS.length} quest defs — every id defined once (bar stubs for regions not yet loaded)`);
+}
+
 // 25c) EVERY NAMED NPC LOOKS LIKE THEMSELF (BUILD-RULES L7; player-pass 2026-12-12): two different people must not
 //      wear the identical part-set (Hagga = Marsh-wife Bett = Trader Pell were one sprite), and NO NPC may wear the
 //      HERO's exact outfit (Old Sedge rendered as the player). The same NAME in several areas is one person — fine.

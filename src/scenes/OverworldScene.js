@@ -104,7 +104,6 @@ export class OverworldScene extends Phaser.Scene {
 
   create() {
     this._kicks = {};   // a scene restart kills pending timers; never leave an auto-start retry latched
-    this._lastDone = this.save?.state?.lastDone || null;   // (saved with the game: 'Next' still follows the story after a reload)
     this.time.addEvent({ delay: 450, loop: true, callback: () => this._refreshQuestMarks() });   // quest markers (A9)
     // AUTOSAVE (BUILD-RULES I14): progress was only written at a few beats (time skip, a paused conversation, F5), so
     // closing the tab after a quest lost it. Save every 20s (never mid-transition / mid-time-skip) + when the page hides.
@@ -129,6 +128,7 @@ export class OverworldScene extends Phaser.Scene {
       .link('karma', this.karma).link('inv', this.inv).link('quests', this.quests).link('time', this.tod)
       .link('shopstock', this.shopStock);
     const hadSave = this.save.load();
+    this._lastDone = (hadSave && this.save.state.lastDone) || null;   // AFTER the load (read before it, it was always null): 'Next' still follows the story after a reload
     // WORLD-VERSION guard: a save from an OLD world layout has a stale position → spawn at Greenhollow
     // (its progress is kept; only the coords are reset). Prevents loading into a void / old-world spot.
     // AGE-STATE (sys 1) — child vs adult is DERIVED from the `time_skip` deed (recorded at the end of M6),
@@ -218,7 +218,8 @@ export class OverworldScene extends Phaser.Scene {
       this._inInterior = true;
       // ...and the WAY BACK OUT (BUILD-RULES I14): the saved return stack, else derived from the door into this room
       const sv = this.save.getArea && this.save.getArea().interior;
-      this._areaStack = (sv && Array.isArray(sv.stack) && sv.stack.length) ? sv.stack.map((r) => ({ ...r })) : this._deriveAreaStack(this.region.key);
+      const okStep = (r) => r && Number.isFinite(r.x) && Number.isFinite(r.y) && r.x >= CHUNK_PX && r.y >= CHUNK_PX && r.x <= WORLD_PX - CHUNK_PX && r.y <= WORLD_PX - CHUNK_PX;
+      this._areaStack = (sv && Array.isArray(sv.stack) && sv.stack.length && sv.stack.every(okStep)) ? sv.stack.map((r) => ({ ...r })) : this._deriveAreaStack(this.region.key);   // a corrupt step (off-world) → re-derive the way out
       this._maybeToggleRegion(true);   // re-run so interior isolation restricts to this one room
       this._setInteriorView(true);
       this._questsOnEnter();           // loaded inside a quest's place: (re)start it if it has nothing to resume
