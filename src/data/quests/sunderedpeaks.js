@@ -75,46 +75,51 @@ export const SUNDERED_PEAKS = [
         karma: {}, ending: '',
         note: 'The grapple tool, the second shard, and proof the Order chose the lie.' },
     ],
+    // PLAYED, not narrated (2026-12-12): walking into the Keep starts it; each beat is a real place in the two-room
+    // dungeon (worldmap DUNGEON_KEEP / _INNER); the Sentinel is the real boss fight (quest.boss); the records vault
+    // and the shard open only once it is down.
+    startOnEnter: 'dgn_keep',
+    boss: { node: 'boss', enemy: 'keep_sentinel', tool: 'tool_grapple', claim: 'truth',
+      banner: 'THE KEEP SENTINEL — your grapple hauls its shield-arm aside, then strike. At half armour it tears loose.',
+      after: 'The Sentinel topples. Behind it, the Order\'s records vault stands in the wall.' },
     dialogue: { start: 'enter', nodes: {
-      enter: { speaker: '', text:
+      enter: { speaker: '', step: 'enter', text:
         "Cinder Keep: a fortress of black stone, half-fallen, wind keening through the broken vaults. " +
-        "This is where the oracle Order ruled — and where, the miners say, it hid what it knew.",
-        options: [ { label: '(Enter the Keep.)', to: 'grapple' } ] },
-      grapple: { speaker: '', text:
-        "In the old armoury, clamped to a fallen guardian, a CLIMB/GRAPPLE — a hooked line that bites " +
-        "stone and hauls you up, or yanks a thing toward you. The broken Keep suddenly has a way up.",
+        "This is where the oracle Order ruled, and where, the miners say, it hid what it knew.",
+        options: [ { label: '(Look around the old armoury.)', to: 'grapple' } ] },
+      grapple: { speaker: '', step: 'grapple', site: { area: 'dgn_keep', tx: 3, ty: 10.4, prompt: 'Search the fallen guardian', via: { Peaks: { tx: 37, ty: 7 } } }, text:
+        "Clamped to a fallen guardian's armour, a CLIMB/GRAPPLE: a hooked line that bites stone and hauls " +
+        "you up, or yanks a thing toward you. The broken Keep suddenly has a way up.",
         options: [ { label: '(Take up the grapple.)', deed: 'tool_grapple', meta: { tool: 'grapple' }, to: 'puzzle' } ] },
-      puzzle: { speaker: '', text:
-        "You grapple ledge to broken ledge, yank a counterweight to raise a portcullis, pull a cracked " +
-        "pillar down to bridge a gap. The Keep opens itself to you, level by level.",
-        options: [ { label: '(Climb to the inner sanctum.)', to: 'boss' } ] },
-      boss: { speaker: '', text:
-        "A KEEP SENTINEL of welded armour grinds awake — too armoured to face head-on. You grapple its " +
-        "shield-arm and HAUL it off-balance; it lunges (you dodge), looses a bolt-volley (you block), " +
-        "and you strike the gap in its guard. Grapple, dodge, block, strike — until it topples and lies " +
-        "still.",
-        options: [ { label: '(Into the records vault.)', to: 'truth' } ] },
+      puzzle: { speaker: '', step: 'puzzle', site: { area: 'dgn_keep', tx: 9, ty: 3.2, prompt: 'Throw the grapple up the wall', via: { Peaks: { tx: 37, ty: 7 } } }, text:
+        "The hook bites the broken parapet. You haul yourself up the sheer wall, then lean on the line to " +
+        "drag the rubble off the sanctum stair behind you. The Keep opens itself, level by level.",
+        options: [ { label: '(Climb to the inner sanctum.)', set: 'enter:dgn_keep_inner>boss', to: 'boss' } ] },   // (in play enter: moves you + pauses on boss; `to` keeps the pure dialogue walkable)
+      boss: { speaker: '', step: 'boss', site: { area: 'dgn_keep_inner', tx: 8, ty: 5.6, prompt: 'Face the armoured shape', via: { Peaks: { tx: 37, ty: 7 }, dgn_keep: { tx: 16, ty: 8 } } }, text:
+        "A KEEP SENTINEL of welded armour grinds awake, too armoured to face head-on. Its shield-arm swings " +
+        "up. There's a gap at the shoulder, if something could haul that arm aside.",
+        options: [ { label: '(Ready the grapple.)', to: 'truth' } ] },
       // the truth reads differently depending on the M10 permanent decision
       truth: { route: [
         { when: (c) => c.karma.hasDeed('hagga_believed'), to: 'truth_believed' },
         { when: (c) => c.karma.hasDeed('hagga_reported'), to: 'truth_reported' },
         { to: 'truth_plain' } ] },
-      truth_believed: { speaker: '', text:
+      truth_believed: { speaker: '', step: 'truth', site: { area: 'dgn_keep_inner', tx: 12.5, ty: 3.6, prompt: 'Break open the records vault', via: { Peaks: { tx: 37, ty: 7 }, dgn_keep: { tx: 16, ty: 8 } } }, text:
         "The Order's own records, in their own hand: the Hearthflame is a bound god; its binding kills " +
         "it slowly; the land sickens with it. They KNEW — and chose the lie, 'for order.' Exactly as " +
         "Hagga told you. The cold certainty of it settles in your chest.",
         options: [ { label: '(Take the proof.)', deed: 'order_chose_lie', to: 'shard' } ] },
-      truth_reported: { speaker: '', text:
+      truth_reported: { speaker: '', step: 'truth', site: { area: 'dgn_keep_inner', tx: 12.5, ty: 3.6, prompt: 'Break open the records vault', via: { Peaks: { tx: 37, ty: 7 }, dgn_keep: { tx: 16, ty: 8 } } }, text:
         "The Order's records say plainly: the Hearthflame is a bound god, knowingly bound, the lie " +
         "chosen 'for order.' ...The same heresy you handed Hagga to Sela for. You tell yourself the " +
         "records must be forged. You almost believe it.",
         options: [ { label: '(Take the records, uneasy.)', deed: 'order_chose_lie', to: 'shard' } ] },
-      truth_plain: { speaker: '', text:
+      truth_plain: { speaker: '', step: 'truth', site: { area: 'dgn_keep_inner', tx: 12.5, ty: 3.6, prompt: 'Break open the records vault', via: { Peaks: { tx: 37, ty: 7 }, dgn_keep: { tx: 16, ty: 8 } } }, text:
         "The Order's own records, in their own hand: the Hearthflame is a bound god; the binding is " +
         "killing it; the land dies with it. They KNEW — and chose the lie, 'for order.' Whatever you " +
         "believed walking in, you cannot un-know this.",
         options: [ { label: '(Take the proof.)', deed: 'order_chose_lie', to: 'shard' } ] },
-      shard: { speaker: '', text:
+      shard: { speaker: '', step: 'shard', text:
         "Past the vault, the second shard of the Hearthflame, warm against the mountain cold — and that " +
         "same far-off grieving note, a little clearer now than it was in the marsh.",
         options: [ { label: '(Claim Shard #2.)', deed: 'shard_2', meta: { shard: 2 }, choice: { quest: 'M12', id: 'clear' }, end: true } ] },

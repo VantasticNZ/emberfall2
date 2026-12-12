@@ -6,7 +6,7 @@
 // =============================================================================
 
 import assert from 'node:assert/strict';
-import { TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
+import { TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
 import { bodyWalkReachability, noSolidPropOnWalkable } from '../../src/systems/navGates.js';
 
 let n = 0; const pass = (m) => { n++; console.log('  ✓ ' + m); };
@@ -28,6 +28,10 @@ const CASES = [
   // M9 — the Sunken Shrine: wade in → the bones (lantern) + the sconces at the water's edge + the water-stair + chest;
   // the black water (rows 3-4) and the altar hold. Below: the stair → the still pool, around the four pillars.
   { R: DUNGEON_SHRINE, name: 'The Sunken Shrine — the nave', expect: { startTile: [9, 11], reachOpen: [[9, 12] /*exit*/, [16, 8] /*water-stair*/, [3, 10] /*bones*/, [9, 5] /*sconces*/, [14, 9] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [9, 3] /*water*/, [4, 4] /*water*/] } },
+  // M12 — Cinder Keep: the armoury hall → the fallen guardian (grapple) + the sheer wall + the sanctum stair + chest;
+  // above, the Sentinel's sanctum round the four pillars to the records vault.
+  { R: DUNGEON_KEEP, name: 'Cinder Keep — the armoury hall', expect: { startTile: [9, 11], reachOpen: [[9, 12] /*exit*/, [16, 8] /*stair*/, [3, 11] /*guardian*/, [9, 3] /*the wall*/, [14, 10] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0]] } },
+  { R: DUNGEON_KEEP_INNER, name: 'Cinder Keep — the sanctum', expect: { startTile: [8, 3], reachOpen: [[8, 2] /*stair down*/, [8, 7] /*the Sentinel*/, [12, 4] /*records vault*/, [8, 12], [2, 8], [13, 8]], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [5, 6] /*pillar*/] } },
   { R: DUNGEON_SHRINE_INNER, name: 'The Sunken Shrine — the still pool', expect: { startTile: [8, 3], reachOpen: [[8, 2] /*stair up*/, [8, 7] /*the pool*/, [8, 12], [2, 8], [13, 8]], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [5, 6] /*pillar*/] } },
 ];
 

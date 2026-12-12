@@ -93,6 +93,9 @@ export const ASHEN_MARSH = [
     // two-room dungeon (worldmap DUNGEON_SHRINE / _INNER); the Guardian is the real boss fight, and the shard
     // waits in the still water only once it is down (OverworldScene _startBossFight / _onBossDefeated).
     startOnEnter: 'dgn_shrine',
+    boss: { node: 'guardian', enemy: 'drowned_guardian', tool: 'tool_lantern', claim: 'claim',
+      banner: 'THE DROWNED GUARDIAN — your lantern strips its shroud, then strike. At half HP it rampages.',
+      after: 'The Guardian sinks. Something warm waits in the still water…' },
     dialogue: { start: 'enter', nodes: {
       enter: { speaker: '', step: 'enter', text:
         "Black water to the knee, and a cold that has nothing to do with the water. The acolyte's little " +

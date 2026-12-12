@@ -607,7 +607,6 @@ export class OverworldScene extends Phaser.Scene {
     // gate-chain stays walkable end-to-end on the WORLD-SKELETON (replaced by the real dungeon later).
     if (R.grant) this._buildRegionGrant(R);
     // PEAKS set-pieces: Cinder Keep (the grapple + shard_2 grant point) + the records.
-    if (R.keep) this._buildPeaksKeep(R);
     if (R.records) this._buildPeaksRecords(R);
     if (R.m2) this._buildM2(R);   // M2 "Chores + Mischief": the physical coop / egg-nest / saplings / Henrietta
     if (R.m3) this._buildM3(R);   // M3: the physical purse
@@ -1266,21 +1265,6 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
-  // CINDER KEEP — the GRAPPLE + SHARD_2 grant point (gating.js: Peaks GRANTS tool_grapple
-  // + shard_2). Mirrors the Marsh lantern beat. FLAG: the full M12 Keep-Sentinel boss
-  // fight (as Marsh's Drowned-Guardian) is not yet wired into the overworld boss flow —
-  // the grant is taken at the Keep entrance for now (deferred: generalise the boss flow).
-  _buildPeaksKeep(R) {
-    const k = R.keep;
-    Interaction.register({ x: k.x, y: k.y + 14, prompt: `Enter ${k.name}`, onInteract: () => {
-      if (this.karma.hasDeed('tool_grapple')) return this._startGreeting('', ['Cinder Keep stands silent — the Sentinel down, the grapple and Shard II already yours.']);
-      this.karma.recordDeed('tool_grapple', { tool: 'grapple' });
-      this.karma.recordDeed('shard_2');
-      this.saveGame();
-      this._itemGetFx(this.player.x, this.player.y - 8, 'ow_orb', 0xbfe0ec);   // the 2D overhead item-get beat (grapple fallback) + sting
-      this._banner('CINDER KEEP — you wrest the Order\'s GRAPPLE from the broken Sentinel and claim SHARD II. New ledges await the hook.', 5200);
-    } });
-  }
   _buildPeaksRecords(R) {
     const r = R.records;
     const m = this.physics.add.sprite(r.x, r.y, 'prop_sign').setTint(0x9a8f6a);
@@ -1656,21 +1640,24 @@ export class OverworldScene extends Phaser.Scene {
     });
   }
   // M9 "Raise the Lantern" at the guardian beat → the real boss fight (lantern strips shroud)
-  playerAttackTool() { return this._bossActive ? 'tool_lantern' : null; }
+  playerAttackTool() { return this._bossActive ? (this._bossTool || null) : null; }   // the boss's trick tool (lantern / grapple), from quest data
   _combatRegion() { return (this.region?.combat ? this.region : (this._activeRegions || []).find((r) => r.combat)) || null; }
-  _startBossFight() {
-    const cr = this._combatRegion(); if (!cr || !cr.combat || !cr.combat.bossSpawn) return;
-    this._pauseDialogue(); this.quests.setResume('M9', 'guardian');   // die or flee → the still water starts it again
-    Movement.stop(this.player); this._bossActive = true;
+  // A quest's BOSS (data: quest.boss = { node, enemy, tool, claim, banner }): the conversation PAUSES on the boss
+  // node (die or flee → that spot starts it again), the real fight runs, and the kill opens the claim (BUILD-RULES I17).
+  _startBossFight(qid) {
+    const bd = this.quests.defs[qid]?.boss, cr = this._combatRegion(); if (!bd || !cr || !cr.combat || !cr.combat.bossSpawn) return;
+    this._pauseDialogue(); this.quests.setResume(qid, bd.node);
+    Movement.stop(this.player); this._bossActive = true; this._bossQuest = qid; this._bossTool = bd.tool || null;
     const bs = cr.combat.bossSpawn;
-    this.boss = this.combat.spawn('drowned_guardian', { boss: true, tx: bs.tx, ty: bs.ty });
+    this.boss = this.combat.spawn(bd.enemy, { boss: true, tx: bs.tx, ty: bs.ty });
     this.player.x = bs.tx * TILE + TILE / 2; this.player.y = (bs.ty + 4) * TILE + TILE / 2; this.player.body.reset(this.player.x, this.player.y);
-    this._banner('THE DROWNED GUARDIAN — your lantern strips its shroud, then strike. At half HP it rampages.', 4500);
+    this._banner(bd.banner || 'Strike!', 4500);
   }
   _onBossDefeated() {
     this._bossActive = false; this.boss = null;
-    if (this.quests.status('M9') === 'active') { this._setPause('M9', 'claim'); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame(); }
-    this._banner('The Guardian sinks. Something warm waits in the still water…', 3200);
+    const qid = this._bossQuest, bd = qid && this.quests.defs[qid]?.boss; this._bossQuest = null; this._bossTool = null;
+    if (bd && this.quests.status(qid) === 'active') { this._setPause(qid, bd.claim); this._refreshTracker && this._refreshTracker(); if (this.saveGame) this.saveGame(); }
+    this._banner((bd && bd.after) || 'It falls.', 3200);
   }
   _banner(text, ms = 2000) { if (!this.banner) return; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => this.banner && this.banner.setVisible(false)); }
 
@@ -2823,7 +2810,7 @@ export class OverworldScene extends Phaser.Scene {
     // throw in the keydown handler (the child→adult bridge crashed on the real keypress).
     if (!this._dlg) return;
     // M9 "Raise the Lantern" at the guardian beat → the real boss fight (mirror MarshScene)
-    if (wasQuest === 'M9' && wasNode === 'guardian') { this._startBossFight(); return; }
+    { const bd = this.quests.defs[wasQuest]?.boss; if (bd && wasNode === bd.node) { this._startBossFight(wasQuest); return; } }   // a quest's boss beat (M9 Guardian, M12 Sentinel) → the real fight
     // CONVERSATIONS HAPPEN WHERE THE PEOPLE ARE (BUILD-RULES I11; generalises the old M1 wake→forge one-off).
     // If the next line belongs to someone who isn't here, or to a place you haven't reached (node.site), the
     // dialogue PAUSES: the quest remembers the node (saved) and its host picks it up when you get there.

@@ -467,7 +467,7 @@ export const SUNDERED_PEAKS = {
     // map positions (Stonereach N-centre · Cragfoot W · Cinder Keep NE). Reuse the built town content.
     { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 311 * TILE + TILE / 2, y: 231 * TILE + TILE / 2, to: 'town_stonereach', prompt: 'Enter Stonereach' },
     { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 295 * TILE + TILE / 2, y: 231 * TILE + TILE / 2, to: 'vil_cragfoot', prompt: 'Enter Cragfoot' },
-    { via: 'door', key: 'prop_door', marker: 'prop_rock_crag', tint: 0x55504a, solid: false, x: 325 * TILE + TILE / 2, y: 225 * TILE + TILE / 2, to: 'dgn_keep', prompt: 'Cinder Keep' },
+    { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x8a8a94, scale: 0.8, solid: false, x: 325 * TILE + TILE / 2, y: 225 * TILE + TILE / 2, to: 'dgn_keep', prompt: 'Cinder Keep' },
   ],
   combat: {
     enabled: true,
@@ -482,7 +482,7 @@ export const SUNDERED_PEAKS = {
     safe: { x: pkx(30) + TILE / 2, y: pky(40) + TILE / 2, r: 8 * TILE },   // the town no-aggro hub
     spawn: { x: pkx(30) + TILE / 2, y: pky(47) + TILE / 2 },               // respawn at the town gate
   },
-  keep: { x: pkx(PK_KEEP.tx) + TILE / 2, y: pky(PK_KEEP.ty) + TILE / 2, name: 'Cinder Keep' },
+  // (keep: the old sign that granted the grapple + Shard II outright is gone — M12 is played inside dgn_keep)
   records: { x: pkx(PK_RECORDS.tx) + TILE / 2, y: pky(PK_RECORDS.ty) + TILE / 2, name: "the Order's records" },
   npcs: [
     ...PEAKS.npcs.map((n) => {
@@ -626,7 +626,8 @@ export const FOOTHILL_ROUTE = {
     lockedMsg: 'A fresh ROCKFALL chokes the pass into the Peaks — the Order\'s work. They say the Marsh\'s truth (Shard I) is what shifts it.',
   },
   npcs: [{
-    name: 'Pell', x: fhx(10) + TILE / 2, y: fhy(8) + TILE / 2, facing: 'up', speed: 0, expression: 'neutral',
+    name: 'Pell', x: fhx(12.2) + TILE / 2, y: fhy(8) + TILE / 2, facing: 'left',   // beside the trailhead, not dead-centre on the 3-wide trunk (you walked into him going up the road)
+    speed: 0, expression: 'neutral',
     parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_amber', 'pants_black', 'shoes_brown'],
     greeting: [
       'Headed up? The trail forks past the cairn — quarry-road\'s the gentle way, keep-road\'s the climb.',
@@ -1119,9 +1120,38 @@ export const DUNGEON_SHRINE_INNER = (() => {
   });
   return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 450 + 8, ty: 500 + 6 } } };
 })();
-export const DUNGEON_KEEP = griddedSettlement({ key: 'dgn_keep', label: 'Cinder Keep (dungeon)', otx: 476, oty: 480, W: 24, H: 18, pitch: 6, street: 2, mapColor: 0x4a4040,
-  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave the keep' }], chests: [{ tx: 12, ty: 12, id: 'keep_shard', gold: 48 }] });
-export const WORLD_LAYOUT = [CITY_SALTBREAK, TOWN_STONEREACH, TOWN_MIREFEN, VILLAGE_1, VILLAGE_2, VILLAGE_3, VILLAGE_4, VILLAGE_5, DUNGEON_KEEP];   // (the Sunken Shrine is a real interior now — INTERIORS)
+// CINDER KEEP (M12) — a real two-room dungeon (it was a street-grid 'town' of house blocks, and a sign at the gate
+// simply GAVE you the grapple + Shard II without M12 ever running). HALL: the old armoury — the Order's grapple on a
+// fallen guardian (west), the sheer back wall you grapple up (centre), the stair to the sanctum (east) sealed until
+// you've climbed. SANCTUM (above): the Keep Sentinel, four broken pillars, the Order's records vault in the back wall.
+const KEEP_STONE = 0x8a8a94;
+export const DUNGEON_KEEP = interiorRegion({ key: 'dgn_keep', otx: 476, oty: 480, W: 18, H: 14, floor: 'rock', mapColor: 0x3a3a40, groundTint: 0x8c8c96, spawn: { tx: 9, ty: 12 },
+  doors: [{ tx: 9, ty: 12, to: 'back', label: 'Leave the Keep', opening: true },
+    { tx: 16, ty: 8, to: 'dgn_keep_inner', label: 'Up to the sanctum', marker: 'prop_cave_open', scale: 0.55, tint: 0x8a8a94,
+      gate: { quest: 'M12', step: 'boss', msg: 'Rubble chokes the stair to the sanctum. The only way up is the sheer wall itself — if you had a line to throw.' } }],
+  chests: [{ tx: 14, ty: 10, id: 'keep_shard', gold: 48 }],
+  furniture: [
+    { key: 'prop_cliff_face', tx: 6, ty: 1, solid: true, tint: KEEP_STONE }, { key: 'prop_cliff_face', tx: 12, ty: 1, solid: true, tint: KEEP_STONE },
+    { key: 'prop_grave_large', tx: 3, ty: 9, solid: true, tint: 0x9a9aa4 },
+    { key: 'prop_anvil', tx: 2, ty: 5, solid: true, tint: 0x9090a0 }, { key: 'prop_barrel', tx: 15, ty: 3, solid: true, tint: 0x8a8070 },
+    { key: 'prop_crate', tx: 2, ty: 11, solid: true, tint: 0x8a8070 }, { key: 'prop_crate', tx: 15, ty: 11, solid: true, tint: 0x8a8070 },
+    { key: 'prop_rock_small', tx: 6, ty: 7, solid: true, tint: KEEP_STONE }, { key: 'prop_rock_small', tx: 12, ty: 6, solid: true, tint: KEEP_STONE }],
+});
+export const DUNGEON_KEEP_INNER = (() => {
+  const r = interiorRegion({ key: 'dgn_keep_inner', otx: 476, oty: 500, W: 16, H: 14, floor: 'rock', mapColor: 0x302f36, groundTint: 0x7c7c88, spawn: { tx: 8, ty: 3.5 },
+    doors: [{ tx: 8, ty: 2, to: 'back', label: 'Down to the hall', marker: 'prop_cave_open', scale: 0.55, tint: 0x8a8a94 }],
+    furniture: [
+      { key: 'prop_box_open', tx: 12, ty: 2, solid: true, tint: 0x9a8a78 }, { key: 'prop_crate', tx: 13, ty: 2, solid: true, tint: 0x8a8070 },   // the records vault: an iron-bound strongbox of ledgers
+      { key: 'prop_rock_crag', tx: 2, ty: 3, solid: true, scale: 0.8, tint: KEEP_STONE },
+      { key: 'prop_rock_boulder', tx: 2, ty: 11, solid: true, scale: 0.8, tint: KEEP_STONE }, { key: 'prop_rock_boulder', tx: 13, ty: 11, solid: true, scale: 0.8, tint: KEEP_STONE },
+      { key: 'prop_candle', tx: 5, ty: 4, tint: 0x8a8a94 }, { key: 'prop_candle', tx: 11, ty: 4, tint: 0x8a8a94 },
+      // four broken pillars: cover from the Sentinel's bolt-volley (and a sanctum, not a field)
+      { key: 'prop_rock_small', tx: 5, ty: 6, solid: true, tint: KEEP_STONE }, { key: 'prop_rock_small', tx: 11, ty: 6, solid: true, tint: KEEP_STONE },
+      { key: 'prop_rock_small', tx: 5, ty: 10, solid: true, tint: KEEP_STONE }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: KEEP_STONE }],
+  });
+  return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 476 + 8, ty: 500 + 7 } } };
+})();
+export const WORLD_LAYOUT = [CITY_SALTBREAK, TOWN_STONEREACH, TOWN_MIREFEN, VILLAGE_1, VILLAGE_2, VILLAGE_3, VILLAGE_4, VILLAGE_5];   // (the Sunken Shrine + Cinder Keep are real interiors now — INTERIORS)
 
 // GREENHOLLOW town interiors (Phase 2) — furnished with the available prop set (the forge anvil, barrels,
 // the fountain-as-font, the fence-as-counter/pew, a potted bush, chests). FLAG (HARD RULE 9): proper
@@ -1373,7 +1403,7 @@ export const MARA_COTTAGE = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, ...WORLD_LAYOUT];
+export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
