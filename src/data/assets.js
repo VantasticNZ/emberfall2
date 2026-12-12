@@ -248,6 +248,9 @@ export const PROPS = {
   prop_fireplace: { src: 'art/furniture/fireplace.png', width: 72, height: 70,  footprint: null }, // a hearth (homes / tavern)
   prop_cabinet:   { src: 'art/furniture/cabinet.png',   width: 32, height: 67,  footprint: null }, // a wardrobe/cabinet (home variety)
   prop_crate:     { src: 'art/furniture/crate.png',     width: 24, height: 32,  footprint: null }, // a storage crate (shop/storeroom)
+  // BROKEN states (SPEC-OWNERSHIP §3) — in-house edits of the barrel/crate (split staves), same canvas = swap in place
+  prop_barrel_broken: { src: 'art/structures/barrel_broken.png', width: 28, height: 37, footprint: null },
+  prop_crate_broken:  { src: 'art/furniture/crate_broken.png',   width: 24, height: 32, footprint: null },
   prop_stool:     { src: 'art/furniture/stool.png',     width: 24, height: 32,  footprint: null }, // a bar stool (tavern)
   prop_bench:     { src: 'art/furniture/bench.png',     width: 57, height: 22,  footprint: null }, // a padded bench (chapel pews)
   prop_shelf:     { src: 'art/furniture/shelf.png',     width: 32, height: 96,  footprint: null }, // a stocked shelf (shop)

@@ -52,7 +52,7 @@ import { TERRAIN } from '../data/terrainTiles.js';
 import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS } from '../data/quests/index.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
-import { buildingDeed } from '../data/buildingDeeds.js';
+import { buildingDeed, BUILDING_DEEDS } from '../data/buildingDeeds.js';
 import { shop as shopDef, buyPrice, sellPrice, availableStock } from '../systems/Economy.js';
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
@@ -311,7 +311,7 @@ export class OverworldScene extends Phaser.Scene {
 
   _loadRegions(list) {
     this._activeRegions = list.slice();
-    this._regionObjs = []; this._chestSprites = []; this._npcByQuest = {}; this._cuttables = [];
+    this._regionObjs = []; this._chestSprites = []; this._npcByQuest = {}; this._cuttables = []; this._breakables = [];
     this._cutBushes ||= new Map();   // PERSISTS across region (re)loads: bush world-tile id → cut timestamp (anti-farm)
     this._buildingDoors = [];        // DOOR-SYSTEM: walk-into-the-doorway triggers generated from buildings with `door`
     Interaction.reset();
@@ -593,6 +593,8 @@ export class OverworldScene extends Phaser.Scene {
           this._cuttables.push({ spr, rect, key: p.key, loot: ic.loot, bushId });
         }
       }
+      // BREAKABLE (SPEC-OWNERSHIP §3): barrels/crates crack then break under a sword swing; owned ones ask first
+      if (ic.breakable) this._addBreakable(p, spr, rect, ic.breakable, R);
       // READABLE (signs/notice boards/waystones) — press-E to read the placement's `text`. Consistent
       // in every region; no more walk-through-can't-read white squares.
       if (ic.readable && p.text) Interaction.register({ x: p.x, y: p.y + 8, prompt: 'Read the sign', onInteract: () => this._startGreeting('', Array.isArray(p.text) ? p.text : [p.text]) });
@@ -1427,18 +1429,68 @@ export class OverworldScene extends Phaser.Scene {
     } else if (mode === 'keep' && e.seen) this.karma.commit({ deed: 'stole', morality: -2, meta: { owner: name, kept: true } });
     if (this.saveGame) this.saveGame();
   }
+  // ---- BREAKING THINGS (SPEC-OWNERSHIP §3) -------------------------------------------------------------------
+  // who owns a barrel/crate here: a home/shop's deed owner · a town's square = the townsfolk · Greenhollow's own
+  // street = the village · caves, dungeons, the wilds and your own cottage = no one (free; wild ones regrow)
+  _breakOwner(R) {
+    if (!R || /^(dgn_|cave_)/.test(R.key) || R.key === 'mara_cottage') return null;
+    if (BUILDING_DEEDS[R.key]) return BUILDING_DEEDS[R.key].owner;
+    if (/^(vil_|town_|city_)/.test(R.key)) return 'the townsfolk';
+    if (R.key === 'Greenhollow') return 'the village';
+    return null;
+  }
+  _addBreakable(p, spr, rect, br, R) {
+    const id = `${R.key}:${Math.round(p.x / TILE)},${Math.round(p.y / TILE)}`, owner = this._breakOwner(R);
+    const sy = this.save.state.systems || (this.save.state.systems = {}), rec = (sy.broken || {})[id];
+    const smash = () => { spr.setTexture(br.debris).clearTint(); if (rect) { rect.body.enable = false; this.solids.remove(rect); } };
+    if (owner && rec) {
+      if (this.tod.dayCount() > rec.day) delete sy.broken[id];   // the owner mended it overnight
+      else { smash(); return; }                                  // still broken (until tomorrow)
+    }
+    if (!owner) { const at = this._cutBushes.get(id); if (at != null && this.time.now - at < CUT_REGROW_MS) { smash(); return; } }
+    this._breakables.push({ spr, rect, id, owner, br, hits: 0, okd: false });
+  }
+  _breakTarget() {
+    const f = FACE_VEC[this.player.facing] || FACE_VEC.down;
+    const ax = this.player.x + f.x * 18, ay = this.player.y + 6 + f.y * 18;
+    let c = null, bd = INTERACTION_RADIUS;
+    for (const b of (this._breakables || [])) { if (!b.spr.active) continue; const d = Math.hypot(b.spr.x - ax, b.spr.y - ay); if (d <= bd) { bd = d; c = b; } }
+    return c;
+  }
+  _breakSwing() {
+    const b = this._breakTarget(); if (!b) return false;
+    if (b.owner && !b.okd) { this._confirmTake(b.owner, () => { b.okd = true; this._breakHit(b); }, 'Break'); return true; }   // every owned break asks first (Conscience)
+    this._breakHit(b); return true;
+  }
+  _breakHit(b) {
+    b.hits++; this._sfx('sfx_chop', 0.6); this.cameras.main.shake(70, 0.002);
+    const x0 = b.spr.x; this.tweens.add({ targets: b.spr, x: x0 + 2, duration: 40, yoyo: true, repeat: 1, onComplete: () => { b.spr.x = x0; } });   // the wobble
+    if (b.hits < b.br.hits) { b.spr.setTint(0xcbbba8); return; }   // CRACKED (one more swing)
+    this._breakables = this._breakables.filter((o) => o !== b);
+    b.spr.setTexture(b.br.debris).clearTint(); if (b.rect) { b.rect.body.enable = false; this.solids.remove(b.rect); }
+    this._sfx('sfx_hit', 0.8);
+    const res = cutObject({ loot: b.br.loot }, { inv: this.inv, rng: Math.random, mem: { has: () => false, record: () => {} }, key: b.id });
+    this._grantLootFeedback(res.granted, b.spr.x, b.spr.y);
+    if (!b.owner) { this._cutBushes.set(b.id, this.time.now); return; }   // wild: regrows after you leave + a while
+    const sy = this.save.state.systems || (this.save.state.systems = {}); (sy.broken || (sy.broken = {}))[b.id] = { day: this.tod.dayCount() };
+    const w = this._witness();
+    this.karma.commit({ deed: 'vandalised', morality: w ? -9 : -3, purity: -3, meta: { owner: b.owner, seen: !!w } });
+    if (w) this._addFine(15, `break ${this._poss(b.owner)} ${b.br.noun}`, `${w.name} saw that.`);
+    else this._banner('You broke it. No one saw — but you know.', 1700);
+    if (this.saveGame) this.saveGame();
+  }
   _poss(owner) { return /s$/.test(owner) ? `${owner}'` : `${owner}'s`; }
   _conscience() { const st = this.save.state; st.systems = st.systems || {}; return st.systems.conscience || (st.systems.conscience = { takes: 0, off: false }); }
   conscienceUnlocked() { return this.karma.hasDeed('conscience_unlocked'); }
   conscienceOn() { return !(this.conscienceUnlocked() && this._conscience().off); }
   setConscience(on) { this._conscience().off = !on; if (this.saveGame) this.saveGame(); }
   // EVERY owned take asks first — [Leave it] is the default — until the player has earned + switched Conscience off.
-  _confirmTake(owner, act) {
+  _confirmTake(owner, act, verb = 'Take') {
     if (!this.conscienceOn()) { act(); this._countTake(); return; }
     this._pendingTake = act;
-    const nodes = { t0: { speaker: '', text: `This belongs to ${owner}, not you. Take it anyway?`, options: [
+    const nodes = { t0: { speaker: '', text: `This belongs to ${owner}, not you. ${verb} it anyway?`, options: [
       { label: '(Leave it.)', end: true },
-      { label: 'Take it.', set: 'take:yes', end: true } ] } };
+      { label: `${verb} it.`, set: 'take:yes', end: true } ] } };
     this._activeQuest = null; this._dlg = new Dialogue({ start: 't0', nodes }, this._dlgCtx()); this._openDlg();
   }
   _countTake() {
@@ -1844,6 +1896,7 @@ export class OverworldScene extends Phaser.Scene {
     // (tool_billhook, GH3) is the cutting tool: with it in hand any armed swing clears bramble (the slice's cut ability)
     const hook = !!(this.karma && this.karma.hasDeed('tool_billhook'));
     if (armed && (!blunt || hook)) this._cutSwing();
+    if (armed) this._breakSwing();   // any held weapon can smash a barrel/crate (SPEC-OWNERSHIP §3)
     else if (!armed) this._punchFx();        // UNARMED: a visible impact puff + lunge-pop so the blunt jab READS (no weapon to see)
     this._applyHitReactions();     // HIT verb: nearby hen/NPCs REACT (flee/squawk · flinch/protest) — armed or not
     // COMBAT damage only OUTSIDE a safe zone AND outside the town safe-hub (Peaks town = sword inert for combat).
@@ -3432,7 +3485,11 @@ export class OverworldScene extends Phaser.Scene {
     this._checkDoorWalk();   // WALK-IN / WALK-OUT building + interior + stairs transitions
     const ixA = Interaction.update(this.player);
     if (this._ixPrompt) { const show = ixA && ixA.prompt && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT; this._ixPrompt.setVisible(!!show);
-      if (show) this._ixPrompt.setText(`E  ${ixA.prompt}${ixA.owned ? '  (not yours)' : ''}`).setColor(ixA.owned ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58); }
+      if (show) this._ixPrompt.setText(`E  ${ixA.prompt}${ixA.owned ? '  (not yours)' : ''}`).setColor(ixA.owned ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58);
+      else if (!this._dlg && !this._menuOpen && !this._areaT && this.player.equippedIn && this.player.equippedIn('weapon')) {
+        const bt = this._breakTarget();
+        if (bt) this._ixPrompt.setText(`J  Break ${bt.owner ? this._poss(bt.owner) : 'the'} ${bt.br.noun}${bt.owner ? '  (not yours)' : ''}`).setColor(bt.owner ? '#ff7a6a' : '#ffe9c2').setPosition(this.scale.width / 2, this.scale.height - 58).setVisible(true);
+      } }
     if (this._standingCardDue && !this._dlg && !this._menuOpen && !this._shopOpen && !this._topicsOpen && !this._areaT) this._showStandingCard();
     this._updatePlayerVisual(now);
     this._canopyFade(now);

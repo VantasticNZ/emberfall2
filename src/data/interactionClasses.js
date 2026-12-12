@@ -36,13 +36,14 @@ export const IX_CLASS = {
   prop_house_paneled: { solid: true },
   prop_fountain: { solid: true },
   prop_fence: { solid: true },
-  prop_barrel: { solid: true, searchable: 'loot_barrel' },
+  prop_barrel: { solid: true, searchable: 'loot_barrel', breakable: { hits: 2, debris: 'prop_barrel_broken', loot: 'loot_barrel', noun: 'barrel' } },
+  prop_barrel_broken: { solid: false }, prop_crate_broken: { solid: false },
   prop_firepit_cold: { solid: true },   // GH1's dead grate on the green
   prop_chest: { solid: true },                  // chests use their own permanence path
   // interior furniture (solid scenery — collision via the interiorRegion nav-carve)
   prop_altar: { solid: true }, prop_anvil: { solid: true }, prop_bed: { solid: true },
   prop_table: { solid: true }, prop_dresser: { solid: true }, prop_fireplace: { solid: true },
-  prop_cabinet: { solid: true }, prop_crate: { solid: true },
+  prop_cabinet: { solid: true }, prop_crate: { solid: true, breakable: { hits: 2, debris: 'prop_crate_broken', loot: 'loot_crate', noun: 'crate' } },
   prop_stool: { solid: true }, prop_bench: { solid: true }, prop_shelf: { solid: true },
   // homely decor (scripts/build_decor_kit.py): standing pieces solid; flat rugs/wall art never block
   prop_chair_wood: { solid: true }, prop_chair_side: { solid: true }, prop_plant_fern: { solid: true },
