@@ -1350,6 +1350,40 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`npc-distinct-looks: ${byLook.size} distinct looks — no two named people share a sprite, none wears the hero's outfit`);
 }
 
+// 25d) NO DEV TEXT ON SCREEN (BUILD-RULES H8; player-pass 2026-12-12): the tracker showed M15's step as
+//      "...(To be authored.)". Every player-facing quest string — title, step desc, dialogue text, option label, site
+//      prompt, boss banner — must be free of dev markers. (NPC/region strings are covered by the same scan below.)
+{
+  const DEV = /\(to be authored|\bTODO\b|\bTBD\b|\bFIXME\b|\bgreybox\b|\bplaceholder\b|\[stub\]|lorem ipsum/i;
+  const bad = [];
+  const scan = (where, v) => { if (typeof v === 'string' && DEV.test(v)) bad.push(`${where}: "${v.slice(0, 70)}"`); };
+  for (const q of QUESTS) {
+    scan(`${q.id} title`, q.title);
+    for (const s of (q.steps || [])) scan(`${q.id} step '${s.id}'`, s.desc);
+    if (q.boss) { scan(`${q.id} boss banner`, q.boss.banner); scan(`${q.id} boss after`, q.boss.after); }
+    for (const [nid, n] of Object.entries((q.dialogue && q.dialogue.nodes) || {})) {
+      scan(`${q.id}.${nid} text`, n.text); if (n.site) scan(`${q.id}.${nid} prompt`, n.site.prompt);
+      for (const o of (n.options || [])) scan(`${q.id}.${nid} option`, o.label);
+    }
+  }
+  for (const R of REGIONS) {
+    for (const n of (R.npcs || [])) for (const g of [].concat(n.greeting || [])) scan(`${R.key} npc '${n.name}'`, g);
+    for (const it of (R.interactables || [])) { scan(`${R.key} prompt`, it.prompt); scan(`${R.key} label`, it.label); }
+  }
+  // …and string LITERALS in the scene/UI/system code (the map legend said "greybox = nav skeleton"; the reward
+  // square said "Investigate (greybox reward)"). Comments are stripped first; tests are skipped.
+  for (const d of ['src/scenes', 'src/ui', 'src/systems']) {
+    const dir = join(ROOT, d); if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.js') && !f.includes('.test.'))) {
+      readFileSync(join(dir, f), 'utf8').split('\n').forEach((l, i) => {
+        for (const lit of (l.replace(/\/\/.*$/, '').match(/'[^']*'|"[^"]*"|`[^`]*`/g) || [])) scan(`${d}/${f}:${i + 1}`, lit);
+      });
+    }
+  }
+  if (bad.length) fail('DEV TEXT ON SCREEN (player-facing strings with dev markers):' + bad.map((v) => '\n      ' + v).join(''));
+  else ok('no-dev-text: every player-facing quest/NPC/door string is free of dev markers (TODO/TBD/greybox/placeholder/to-be-authored)');
+}
+
 // 26) PANEL-BOUNDS-INSIDE-VIEWPORT — every UI PANEL (a scrollFactor-0 OVERLAY container) MUST be registered
 //     with the uiCamera via _registerUIPanel (or be in the _setupUICamera _uiList). A panel that isn't
 //     renders on the ZOOMED main camera and gets pushed off-screen (Van's clipped-panel bug). Static scan

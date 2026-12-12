@@ -689,7 +689,7 @@ export const TIDEWRECK_COAST = greyboxRegion({
     [19, 21, 9, 6],    // Drowned Vault dungeon node (hookshot + shard_3)
     [26, 13, 8, 6],    // E coastal cliff path (a tease)
   ],
-  grant: { tx: 23, ty: 24, deeds: ['tool_hookshot', 'shard_3'], label: 'The Drowned Vault yields the HOOKSHOT + Shard III.' },
+  // (the greybox grant square is gone — M14 is played inside dgn_vault, entered at the reef-throat (23,24))
 });
 
 // --- EMBERWOOD (S of Greenhollow; seam GH.S tile 328; hookshot-gated ashen chasm) ------------
@@ -713,6 +713,8 @@ export const EMBERWOOD = greyboxRegion({
 TIDEWRECK_COAST.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 352 * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 355 * TILE + TILE / 2, y: 305 * TILE + TILE / 2, to: 'vil_cribbins', prompt: 'Enter Cribbins Cove' },
+  { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.8, solid: false, x: 363 * TILE + TILE / 2, y: 312 * TILE + TILE / 2, to: 'dgn_vault', prompt: 'The Drowned Vault',
+    gate: { quest: 'M13', done: true, msg: 'A black throat in the reef, drowned to the lip. Someone in Saltbreak will know when this tide ebbs.' } },
 ];
 EMBERWOOD.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 317 * TILE + TILE / 2, y: 343 * TILE + TILE / 2, to: 'vil_thornwell', prompt: 'Enter Thornwell' },
@@ -1120,6 +1122,37 @@ export const DUNGEON_SHRINE_INNER = (() => {
   });
   return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 450 + 8, ty: 500 + 6 } } };
 })();
+// THE DROWNED VAULT (M14) — a real two-room dungeon (the Coast had a glowing greybox square that simply GAVE you the
+// hookshot + Shard III). NAVE: the sunken reliquary with the hookshot (west), the flooded nave you hookshot across
+// (centre), the sluice-stair down (east) sealed until you've crossed. HEART (below): the Tideward among broken spikes,
+// the betrayer's reliquary in the back wall.
+const VAULT_ROCK = 0x6a7e84, VAULT_WATER = Array.from({ length: 16 }, (_, i) => [3, 4, 5].map((ty) => ({ tx: i + 1, ty, key: 'prop_seawater', solid: true, flat: true, tint: 0x6a9aa4 }))).flat();
+export const DUNGEON_VAULT = interiorRegion({ key: 'dgn_vault', otx: 500, oty: 480, W: 18, H: 14, floor: 'rock', mapColor: 0x2a3a40, groundTint: 0x74888e, spawn: { tx: 9, ty: 12 },
+  doors: [{ tx: 9, ty: 12, to: 'back', label: 'Climb out before the tide', opening: true },
+    { tx: 16, ty: 8, to: 'dgn_vault_inner', label: 'Down the sluice-stair', marker: 'prop_cave_open', scale: 0.55, tint: 0x6a9aa4,
+      gate: { quest: 'M14', step: 'boss', msg: 'The sluice-gate is rusted shut, and the far bank is drowned. Something with a long reach could haul it open.' } }],
+  chests: [{ tx: 14, ty: 10, id: 'vault_cache', gold: 52 }],
+  furniture: [...VAULT_WATER,
+    { key: 'prop_box_open', tx: 3, ty: 9, solid: true, tint: 0x7a9098 },
+    { key: 'prop_candle', tx: 5, ty: 7, tint: 0x6a7a80 }, { key: 'prop_candle', tx: 13, ty: 7, tint: 0x6a7a80 },
+    { key: 'prop_rock_boulder', tx: 1, ty: 11, solid: true, scale: 0.8, tint: VAULT_ROCK }, { key: 'prop_rock_small', tx: 6, ty: 11, solid: true, tint: VAULT_ROCK },
+    { key: 'prop_rock_small', tx: 12, ty: 8, solid: true, scale: 0.8, tint: VAULT_ROCK }, { key: 'prop_rock_boulder', tx: 16, ty: 11, solid: true, scale: 0.7, tint: VAULT_ROCK }],
+});
+export const DUNGEON_VAULT_INNER = (() => {
+  const r = interiorRegion({ key: 'dgn_vault_inner', otx: 500, oty: 500, W: 16, H: 14, floor: 'rock', mapColor: 0x22323a, groundTint: 0x667a82, spawn: { tx: 8, ty: 3.5 },
+    doors: [{ tx: 8, ty: 2, to: 'back', label: 'Up the sluice-stair', marker: 'prop_cave_open', scale: 0.55, tint: 0x6a9aa4 }],
+    furniture: [
+      { key: 'prop_grave_open', tx: 12, ty: 3, tint: 0x8a9a9a },   // the betrayer's reliquary
+      { key: 'prop_rock_crag', tx: 2, ty: 3, solid: true, scale: 0.8, tint: VAULT_ROCK },
+      { key: 'prop_rock_boulder', tx: 2, ty: 11, solid: true, scale: 0.8, tint: VAULT_ROCK }, { key: 'prop_rock_boulder', tx: 13, ty: 11, solid: true, scale: 0.8, tint: VAULT_ROCK },
+      // a shallow tide-pool the Tideward coils in (walkable)
+      ...[6, 7, 8, 9, 10].flatMap((tx) => [7, 8].map((ty) => ({ key: 'prop_seawater', tx, ty, flat: true, tint: 0x5a8a94 }))),
+      // the broken SPIKES (rust-red stone) — four, ringing the pool: cover, and where the hookshot slams it
+      { key: 'prop_rock_small', tx: 5, ty: 6, solid: true, tint: 0x8a6a5a }, { key: 'prop_rock_small', tx: 11, ty: 6, solid: true, tint: 0x8a6a5a },
+      { key: 'prop_rock_small', tx: 5, ty: 10, solid: true, tint: 0x8a6a5a }, { key: 'prop_rock_small', tx: 11, ty: 10, solid: true, tint: 0x8a6a5a }],
+  });
+  return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 500 + 8, ty: 500 + 7 } } };
+})();
 // CINDER KEEP (M12) — a real two-room dungeon (it was a street-grid 'town' of house blocks, and a sign at the gate
 // simply GAVE you the grapple + Shard II without M12 ever running). HALL: the old armoury — the Order's grapple on a
 // fallen guardian (west), the sheer back wall you grapple up (centre), the stair to the sanctum (east) sealed until
@@ -1403,7 +1436,7 @@ export const MARA_COTTAGE = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, ...WORLD_LAYOUT];
+export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

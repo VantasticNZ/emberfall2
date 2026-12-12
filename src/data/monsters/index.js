@@ -166,6 +166,16 @@ export const BOSSES = {
       { belowHp: 0.5, behaviour: 'brute', twist: 'unleashed' },    // the twist
     ],
   },
+  tideward: {
+    name: 'The Tideward', region: 'Tidewreck Coast',
+    stats: { hp: 150, dmg: 17, speed: 3 },
+    trick: { tool: TOOLS.tool_hookshot, desc: 'Hookshot it onto the broken spikes when it rears, then strike.' },
+    twistDesc: 'At half health it sheds its chains and thrashes.',
+    phases: [
+      { behaviour: 'shielded' },                                   // slick + coiled: hookshot it onto the spikes (trick) or flank
+      { belowHp: 0.5, behaviour: 'brute', twist: 'thrashing' },    // the twist
+    ],
+  },
 };
 
 export function archetype(id) { const a = ARCHETYPES[id]; if (!a) throw new Error(`unknown archetype: ${id}`); return a; }

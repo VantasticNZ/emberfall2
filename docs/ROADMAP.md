@@ -26,6 +26,25 @@ the two flagged inside it (combat dodge-roll visual; Spire boss art).
 
 ---
 
+## PROGRESS LOG — Act 2 "played, not narrated" pass (2026-12-12)
+The main quests from M8 on had been NARRATED (one conversation that told you what happened, sometimes from a sign
+or a greybox square that simply granted the tool + shard). Each is now PLAYED in the live world:
+- **M8–M10 (Ashen Marsh)** — Yssa -> Hagga; the **Sunken Shrine** is a real two-room dungeon (bones -> lantern,
+  sconces -> water-stair, the Drowned Guardian fight, Shard I); Hagga gives Hagga's Truth (the permanent choice).
+- **M11–M12 (Sundered Peaks)** — the Stonewright gives M11, the Miner puts the dispute in person; **Cinder Keep**
+  is a real two-room dungeon (grapple off a fallen guardian, grapple the wall, the Keep Sentinel fight, the
+  records vault reads your M10 choice, Shard II). The gate sign that handed out the grapple + shard is gone.
+- **Engine (write-once, data-driven):** a quest's `boss: {node, enemy, tool, claim}` runs the real fight for any
+  dungeon; `startOnEnter`; quest-gated doors (`gate: {quest, step | done}`); tracker 'Next' follows what you just
+  finished; out-of-combat regen; save-position guards.
+- **Next:** M13 (the Harbourmaster speaks first) -> **M14 the Drowned Vault** as a real dungeon (replaces the Coast
+  greybox grant square; the Tideward boss, hookshot trick) -> the same pass for Emberwood (M15–M16, region not yet
+  loaded — DEFERRED) and the Spire (M17–M20, item 2.3).
+- **Boss art (no paid art, edited from the library):** the Keep Sentinel is an LPC-plate great-helm composite;
+  the Tideward a sea-recoloured big_worm. The Drowned Guardian is still the man-eater-flower stand-in.
+
+---
+
 ## PHASE 0 — SLICE COMPLETION (THE-SLICE steps 5–7; the sign-off gate)
 *The GH vertical slice (M1–M7 childhood → adult GH1–GH4) is built + cohesion-wired; these three close it.*
 

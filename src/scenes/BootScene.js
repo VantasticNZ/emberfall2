@@ -10,6 +10,7 @@ export const MONSTER_SHEETS = [
   { key: 'snake', fw: 64, cols: 7 }, { key: 'bat', fw: 64, cols: 7 }, { key: 'big_worm', fw: 64, cols: 6 },
   { key: 'eyeball', fw: 64, cols: 7 }, { key: 'ghost', fw: 64, cols: 6 }, { key: 'slime', fw: 64, cols: 8 },
   { key: 'pumpking', fw: 64, cols: 6 }, { key: 'man_eater_flower', fw: 128, cols: 6 },
+  { key: 'keep_sentinel', fw: 64, cols: 6 }, { key: 'tideward', fw: 64, cols: 6 },   // boss sheets composited from LPC plate / big_worm (ASSET-LEDGER)
 ];
 // LPC row order (same as the player Character's DIR_ROW): up=0, left=1, down=2, right=3.
 const MON_DIR_ROW = { up: 0, left: 1, down: 2, right: 3 };

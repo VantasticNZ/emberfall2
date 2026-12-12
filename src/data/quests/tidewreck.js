@@ -31,12 +31,10 @@ export const TIDEWRECK_COAST = [
         karma: { purity: 10 }, deed: 'lean_authority', ending: '',
         note: 'The harbourmaster trusts you; the smugglers go quiet around you.' },
     ],
-    dialogue: { start: 'road', nodes: {
-      road: { speaker: '', text:
-        "East of the Peaks the land breaks down into dunes and black salt-rock, and then the sea — grey, " +
-        "vast, storm-bruised. Below, clinging to a cove of wrecked hulls, the harbour town of Saltbreak.",
-        options: [ { label: '(Go down to the harbour.)', to: 'harbour' } ] },
-      harbour: { speaker: 'Harbourmaster', text:
+    // PLAYED (2026-12-12): you've WALKED the east road by the time anyone speaks — the Harbourmaster you talk to
+    // speaks first (the old '(Go down to the harbour.)' narration played while you stood on his dock).
+    dialogue: { start: 'harbour', nodes: {
+      harbour: { speaker: 'Harbourmaster', step: 'lean', text:
         "Another inland face. *eyes you, then the dark end of the dock* Mind yourself here — half this town " +
         "runs honest nets and the other half runs Hugh Jass's contraband, and the two are about a bad word " +
         "from blood. There's talk of an old shrine drowned out past the reef — a 'shard,' they say. You'll " +
@@ -72,39 +70,44 @@ export const TIDEWRECK_COAST = [
         karma: {}, ending: '',
         note: 'The hookshot tool, the third shard, and the betrayal that foreshadows Sela (M17).' },
     ],
+    // PLAYED, not narrated (2026-12-12): the reef-throat opens once M13 is done; walking in starts it; each beat is a
+    // real place in the two-room Vault (worldmap DUNGEON_VAULT / _INNER); the Tideward is the real boss fight.
+    startOnEnter: 'dgn_vault',
+    boss: { node: 'boss', enemy: 'tideward', tool: 'tool_hookshot', claim: 'truth',
+      banner: 'THE TIDEWARD — hookshot it onto the spikes when it rears, then strike. At half health it thrashes.',
+      after: 'The Tideward sinks into the pool. In the back wall, the betrayer\'s reliquary lies open to you.' },
     dialogue: { start: 'tide', nodes: {
-      tide: { speaker: '', text:
+      tide: { speaker: '', step: 'tide', text:
         "The Drowned Vault opens only at the ebb — a black throat in the reef that the sea swallows again " +
         "in an hour. You time the tide and drop in as the water pulls back, dripping and counting minutes.",
-        options: [ { label: '(Descend before the tide turns.)', to: 'hookshot' } ] },
-      hookshot: { speaker: '', text:
+        options: [ { label: '(Search the sunken nave.)', to: 'hookshot' } ] },
+      hookshot: { speaker: '', step: 'hookshot', site: { area: 'dgn_vault', tx: 3, ty: 10.4, prompt: 'Search the drowned reliquary', via: { Coast: { tx: 23, ty: 24 } } }, text:
         "Sunk in a drowned reliquary, a HOOKSHOT — a barbed chain on a spring-drum that bites a far anchor " +
         "and hauls you across, or yanks a thing to you. The flooded gaps ahead suddenly have a way over.",
         options: [ { label: '(Take up the hookshot.)', deed: 'tool_hookshot', meta: { tool: 'hookshot' }, to: 'puzzle' } ] },
-      puzzle: { speaker: '', text:
+      puzzle: { speaker: '', step: 'puzzle', site: { area: 'dgn_vault', tx: 9, ty: 6.6, prompt: 'Fire the hookshot across the nave', via: { Coast: { tx: 23, ty: 24 } } }, text:
         "You fire the hookshot across the flooded nave, yank a rusted grate aside, drag a counterweight to " +
         "hold a sluice-gate open, and swing the drowned gaps the falling tide keeps opening beneath you.",
-        options: [ { label: '(Reach the vault heart.)', to: 'boss' } ] },
-      boss: { speaker: '', text:
-        "THE TIDEWARD uncoils from the flooded dark — a drowned guardian wreathed in chain and weed. You " +
-        "hookshot it onto the broken spikes when it rears, dodge its sweep, block its surge, and strike. " +
-        "Hook, dodge, block, strike — until it sinks for the last time.",
-        options: [ { label: '(Into the reliquary.)', to: 'truth' } ] },
+        options: [ { label: '(Down to the vault heart.)', set: 'enter:dgn_vault_inner>boss', to: 'boss' } ] },   // (in play enter: moves you + pauses on boss)
+      boss: { speaker: '', step: 'boss', site: { area: 'dgn_vault_inner', tx: 8, ty: 5.6, prompt: 'Something stirs in the pool', via: { Coast: { tx: 23, ty: 24 }, dgn_vault: { tx: 16, ty: 8 } } }, text:
+        "THE TIDEWARD uncoils from the tide-pool, a drowned guardian wreathed in chain and weed, too " +
+        "slick to pin. When it rears, there are the broken spikes, if something could haul it onto them.",
+        options: [ { label: '(Ready the hookshot.)', to: 'truth' } ] },
       // the betrayal truth lands differently depending on the M10 decision
       truth: { route: [
         { when: (c) => c.karma.hasDeed('hagga_reported'), to: 'truth_reported' },
         { to: 'truth_plain' } ] },
-      truth_plain: { speaker: '', text:
+      truth_plain: { speaker: '', step: 'truth', site: { area: 'dgn_vault_inner', tx: 12, ty: 4.6, prompt: "Search the betrayer's reliquary", via: { Coast: { tx: 23, ty: 24 }, dgn_vault: { tx: 16, ty: 8 } } }, text:
         "The vault's records tell an old crime: to hide this shard, an oracle BETRAYED their own — sold " +
         "their sworn kin to the binding to keep the secret. A cold, familiar shape of cruelty. You think, " +
         "unbidden, of Sela's too-composed face.",
         options: [ { label: '(Take the proof.)', deed: 'vault_betrayal', to: 'shard' } ] },
-      truth_reported: { speaker: '', text:
+      truth_reported: { speaker: '', step: 'truth', site: { area: 'dgn_vault_inner', tx: 12, ty: 4.6, prompt: "Search the betrayer's reliquary", via: { Coast: { tx: 23, ty: 24 }, dgn_vault: { tx: 16, ty: 8 } } }, text:
         "The vault's records tell an old crime: an oracle BETRAYED their own to hide this shard, sold their " +
         "kin to the binding for the secret's sake. You recognise the logic too well — it is the same one " +
         "that let you hand Hagga to Sela. The kinship of it turns your stomach.",
         options: [ { label: '(Take the proof.)', deed: 'vault_betrayal', to: 'shard' } ] },
-      shard: { speaker: '', text:
+      shard: { speaker: '', step: 'shard', text:
         "Past the betrayer's bones, the third shard of the Hearthflame, warm in the drowned cold — and " +
         "that far-off grieving note, nearer now, almost a word.",
         options: [ { label: '(Claim Shard #3.)', deed: 'shard_3', meta: { shard: 3 }, choice: { quest: 'M14', id: 'clear' }, end: true } ] },
@@ -118,6 +121,6 @@ export const TIDEWRECK_COAST = [
     id: 'M15', title: 'The Emberwood', region: 'Emberwood', act: 2,
     type: 'main', tone: 'magical/dangerous', perm: false,
     unlocks: [], reward: {}, choices: [],
-    steps: [ { id: 'stub', desc: 'Travel south to the fire/frost wood; the settlement caught between burning and freezing. (To be authored.)' } ],
+    steps: [ { id: 'stub', desc: 'Travel south to the fire/frost wood; the settlement caught between burning and freezing.' } ],
   },
 ];

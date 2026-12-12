@@ -114,6 +114,7 @@ All enforced by `src/data/roomRules.js` (every room is built through `normalizeR
 | H5 | Every src/ JS file must parse. Scene files import Phaser, so `npm test` never loads them; a broken scene only showed as a blank browser. | verify SOURCE-PARSES runs `node --check` on every src/ file. |
 | H6 | Dialogue text never runs under its choices. Options were drawn at a fixed y, so any line over three rows sat under them (the GH4 acolyte). Text too long for the box is split into PAGES (E = more); choices show only on the last page, laid out BELOW the text. | `_paginate` / `_showDlgPage` in OverworldScene; eyes-on (acolyte 2-page line). |
 | H7 | Never append a `// comment` mid-line inside an array/object literal in a scripted edit: it swallows the `,` / `] },` after it (did it twice in one session; the whole game failed to boot). Put the comment AFTER the punctuation. | `source-parses` verify gate + node --check after every scripted edit | ENFORCED | 2026-12-12 ashenmarsh.js + worldmap.js |
+| H8 | No dev text on screen. Player-facing strings (quest titles/steps/dialogue/options/prompts/banners, NPC greetings, door prompts, AND string literals in scene/UI/system code) never carry dev markers: TODO/TBD/FIXME/greybox/placeholder/'(To be authored)'. A stub's step reads as in-world text. (The tracker showed M15 '...(To be authored.)'; the map legend said 'greybox = nav skeleton'; the reward square said 'Investigate (greybox reward)'.) | verify gate 25d `no-dev-text` (data + code literals; proven both ways) |
 
 ## G. Process
 

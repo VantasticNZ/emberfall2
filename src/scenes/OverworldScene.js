@@ -1001,9 +1001,9 @@ export class OverworldScene extends Phaser.Scene {
     if (g.deeds.every((d) => this.karma.hasDeed(d))) return;                  // already granted
     const m = this.add.rectangle(g.x, g.y, 28, 28, 0xffcf66, 0.45).setStrokeStyle(2, 0xffe9a8);
     DepthSort.trackProp(m, null); this._regionObjs.push(m);   // box-less greybox → display-bottom feet
-    Interaction.register({ x: g.x, y: g.y + 6, prompt: 'Investigate (greybox reward)', onInteract: () => {
+    Interaction.register({ x: g.x, y: g.y + 6, prompt: 'Investigate', onInteract: () => {
       g.deeds.forEach((d) => this.karma.recordDeed(d));
-      this._startGreeting('', [g.label + '  [greybox grant — placeholder for the dungeon/boss]']);
+      this._startGreeting('', [g.label]);   // (no dev text on screen — BUILD-RULES H8; the real dungeon replaces this, DEFERRED)
     } });
   }
 
@@ -2875,7 +2875,7 @@ export class OverworldScene extends Phaser.Scene {
   // a door gated on quest progress: open once the quest is done, or active at/after the named step
   _gateOpen(g) {
     const st = this.quests.status(g.quest); if (st === 'complete') return true;
-    if (st !== 'active') return false;
+    if (st !== 'active' || g.done) return false;   // g.done: only once the quest is complete (the Vault waits on M13)
     const i = (this.quests.defs[g.quest]?.steps || []).findIndex((s) => s.id === g.step);
     return i >= 0 && (this.quests.step[g.quest] || 0) >= i;
   }
@@ -3438,7 +3438,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     this._fullMapTitle = this.add.text(fx, fy - 26, 'WORLD MAP — the whole plan  (M / O to close)', { fontFamily: 'monospace', fontSize: '14px', color: '#ffe9c2', fontStyle: 'bold' }).setScrollFactor(0);
     this._fullMap.add(this._fullMapTitle);   // hidden when the map is shown via the Esc-menu Map tab (the menu's tab bar is the header there)
-    this._fullMap.add(this.add.text(fx, fy + fh + 8, '● you  ·  ▭ region (greybox = nav skeleton)  ·  light tan = walkable corridor  ·  🔒 = tool-gate  ·  ○ entrance', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb89a' }).setScrollFactor(0));
+    this._fullMap.add(this.add.text(fx, fy + fh + 8, '● you  ·  ▭ region  ·  light tan = road  ·  🔒 = tool-gate  ·  ○ entrance', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb89a' }).setScrollFactor(0));
     this._fmDots = this.add.graphics().setScrollFactor(0); this._fullMap.add(this._fmDots);
     this._fmBox = box;
   }
