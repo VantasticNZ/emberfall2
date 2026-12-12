@@ -971,9 +971,13 @@ const TESTS = [
       ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'Coast', null], ['ST8', 'Coast', null],
       ['SE1', 'Emberwood', null], ['SE3', 'Emberwood', null], ['SE4', 'Emberwood', null],
       ['SE2', 'vil_thornwell', 'Settler'], ['PH4', 'vil_thornwell', 'Elder Ash'],
+      ['SA1', 'Marsh', 'Elder Yssa'], ['SA2', 'Marsh', 'Hagga'], ['PH5', 'Marsh', 'Mother Vell'],
+      ['SA3', 'dgn_shrine', null], ['SA4', 'Marsh', null], ['SA5', 'Marsh', null],
+      ['PH6', 'Greenhollow', 'Seymour Butz'], ['PH1', 'Peaks', 'Miner'],
     ];
     const bad = [];
     for (const [qid, area, giver] of CASES) {
+      if (qid === 'SA1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.quests.defs.M8.choices.find((x) => x.deed === 'bogfolk_kind'); s.quests.chosen.M8 = c.id; s.quests.refresh(); });   // SA1+SA2 open from M8's kind choice (as a save records it)
       if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh(); });   // Hodge offers one at a time: SG3 first
       // go there (travel is not under test): outdoor = a jump onto the region; interior/town = enter its area
       await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._areaT, null, { timeout: 8000, polling: 50 }).catch(() => {});
@@ -1001,16 +1005,25 @@ const TESTS = [
           if (giver) { const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === giver && c.active); if (n) { o = { x: n.x, y: n.y }; if (n.body) n.body.setVelocity(0, 0); } }
           else { const def = s.quests.defs[qid]; o = s._siteXY(qid, def.dialogue.nodes[def.dialogue.start].site); }
           if (o) { s.player.x = o.x + dx; s.player.y = o.y + dy; s.player.body.reset(s.player.x, s.player.y); } }, [qid, giver, dx, dy]);
+        // a player walks up from an OPEN side: skip a side where the body would stand inside an enabled collider
+        const inSolid = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const pb = s.player.body;
+          return s.physics.overlapRect(pb.x + 1, pb.y + 1, pb.width - 2, pb.height - 2, false, true).filter((bb) => bb.enable && s.solids.contains(bb.gameObject)).length > 0; });
+        if (inSolid) continue;
         await hold(page, key, 40); await frames(page, 6);
         await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true).catch(() => {});
         if (await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._dlg)) break;
       }
       const got = await evalGame(page, (qid) => { const s = window.__EMBER.scene.getScene('Overworld');
-        return { q: s._activeQuest, node: s._dlg && s._dlg.nodeId, st: s.quests.status(qid), prompt: s._ixPrompt.visible ? s._ixPrompt.text : '', flags: Object.keys(s).filter((k) => k.startsWith('_') && s[k] === true && !/^_(bootChild|objOn|todWired|prefetchQueued|inInterior)$/.test(k)), face: s.player.facing, pl: [Math.round(s.player.x), Math.round(s.player.y)] }; }, qid);
+        return { q: s._activeQuest, node: s._dlg && s._dlg.nodeId, st: s.quests.status(qid), prompt: s._ixPrompt.visible ? s._ixPrompt.text : '', blocked: 0, flags: Object.keys(s).filter((k) => k.startsWith('_') && s[k] === true && !/^_(bootChild|objOn|todWired|prefetchQueued|inInterior)$/.test(k)), face: s.player.facing, pl: [Math.round(s.player.x), Math.round(s.player.y)] }; }, qid);
       if (!(pre === 'available' && got.q === qid && got.st === 'active')) bad.push({ qid, area, giver, pre, at, got });
       await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); });
     }
-    R.check(`[side quests] all ${CASES.length} newly reachable side quests START with a real E at their giver or place`, bad.length === 0, JSON.stringify(bad));
+    // ST5 has no giver: walking into Cribbins Cove springs the trap (startOnEnter)
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); s._areaStack = []; s._inInterior = false; s._enterArea('vil_cribbins', { x: s.player.x, y: s.player.y }); });
+    await page.waitForFunction(() => window.__EMBER.scene.getScene('Overworld')._activeQuest === 'ST5', null, { timeout: 12000, polling: 100 }).catch(() => {});
+    const st5 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { q: s._activeQuest, st: s.quests.status('ST5'), reg: s.region && s.region.key }; });
+    R.check('[ST5] walking into Cribbins Cove springs the betrayal (no giver needed)', st5.q === 'ST5' && st5.st === 'active', JSON.stringify(st5));
+    R.check(`[side quests] all ${CASES.length} newly reachable side quests START with a real E at their giver or place, approached from an OPEN side (never from inside a solid)`, bad.length === 0, JSON.stringify(bad));
   },
 ];
 

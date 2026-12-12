@@ -133,6 +133,7 @@ export const TIDEWRECK_COAST_SIDE = [
   // LANDS. vengeance (-M) / mercy (+M+P). -> ET7 reputation coda.
   {
     id: 'ST5', title: 'Saltbreak Betrayal', region: 'Tidewreck Coast', act: 2,
+    startOnEnter: 'vil_cribbins',   // the meeting-spot: walk into the cove and the trap closes
     type: 'twist', tone: 'betrayal', perm: false,
     requires: { quests: ['M13'] },
     reward: { coda: 'reputation' },

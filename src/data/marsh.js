@@ -68,10 +68,14 @@ export const MARSH = {
   // Elder Yssa guards the boardwalk into Mirefen (talk -> the real M8 quest).
   // Hagga waits across the black water with a short line (M8 reaches her in dialogue).
   npcs: [
-    { tx: 20, ty: 17, facing: 'down', name: 'Elder Yssa', speed: 60, expression: 'sad', parts: YSSA, quest: 'M8',
+    { tx: 20, ty: 17, facing: 'down', name: 'Elder Yssa', speed: 60, expression: 'sad', parts: YSSA, quest: 'M8', quests: ['SA1'],
       done: ['Mind the black water, outsider. Hagga waits — and her truth waits with her.'] },
     // M10 GIVER (2026-12-12: nothing started Hagga's Truth — you brought the shard back to a woman with one stock line)
-    { tx: 30, ty: 26, facing: 'up', name: 'Hagga', speed: 60, expression: 'neutral', parts: HAGGA, quest: 'M10',
+    // MOTHER VELL (PH5 The Experience Stone) — waist-deep at the south pool's edge, offering the stone
+    { tx: 24, ty: 21, facing: 'down', name: 'Mother Vell', speed: 0, expression: 'neutral', quest: 'PH5',
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown_fem'],
+      greeting: ['*the black water laps at her waist; she does not seem to feel the cold* Sit a while, child. The stone can wait. It always does.'] },
+    { tx: 30, ty: 26, facing: 'up', name: 'Hagga', speed: 60, expression: 'neutral', parts: HAGGA, quest: 'M10', quests: ['SA2'],
       done: ["You've heard it now. You can't un-hear it. ...Mind how you carry that shard."], greeting: [
       "Across the black water, they said, and across you came. Good. The Sunken Shrine first — then the truth.",
     ],

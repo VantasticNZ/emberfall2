@@ -1235,7 +1235,7 @@ const tile = (px) => Math.round(px / TILE);
   const R2 = (await import('../src/data/worldmap.js')).REGIONS;
   const given = new Set(); for (const R of R2) for (const n of (R.npcs || [])) for (const q of [n.quest, ...(n.quests || [])].filter(Boolean)) given.add(q);
   const src = readFileSync('src/scenes/OverworldScene.js', 'utf8');
-  const noWay = [...loaded].map((id) => qi.QUESTS.find((q) => q.id === id)).filter((q) => q && !/^M\d+$/.test(q.id) && /^(side|job)$/.test(q.type))
+  const noWay = [...loaded].map((id) => qi.QUESTS.find((q) => q.id === id)).filter((q) => q && !/^M\d+$/.test(q.id) && /^(side|job|twist)$/.test(q.type) && !(q.requires && (q.requires.deeds || []).some((d) => /^spawn_/.test(d))))   // (a spawn_* deed = a roaming encounter the world spawns)
     .filter((q) => { const st = q.dialogue && q.dialogue.nodes && q.dialogue.nodes[q.dialogue.start];
       return !given.has(q.id) && !(st && st.site) && !q.startOnEnter && !src.includes(`'${q.id}'`); }).map((q) => q.id);
   if (noWay.length) fail(`LOADED-QUESTS-HAVE-A-WAY-IN: loaded side quests nothing starts (no giver, no first-line site, no startOnEnter): ${noWay.join(', ')}`);

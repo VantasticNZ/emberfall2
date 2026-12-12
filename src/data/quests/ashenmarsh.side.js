@@ -100,7 +100,7 @@ export const ASHEN_MARSH_SIDE = [
         note: 'Epic lantern-gated loot: a marsh-forged blade + old coin.' },
     ],
     dialogue: { start: 'reveal', nodes: {
-      reveal: { speaker: '', text:
+      reveal: { site: { area: 'dgn_shrine', tx: 2, ty: 10, prompt: 'A side-passage the dark had hidden', prop: 'prop_cave_open', scale: 0.6 }, speaker: '', text:
         "With the lantern lit, side-passages the dark had swallowed open off the Sunken Shrine — drowned " +
         "crypts, thick with the grave-goods of folk who sank here long before the lie.",
         options: [ { label: '(Follow the lantern-light deeper.)', to: 'loot' } ] },
@@ -130,7 +130,7 @@ export const ASHEN_MARSH_SIDE = [
         note: 'A quirky trophy + a laugh + the lesson that not everything is beaten by force.' },
     ],
     dialogue: { start: 'chase', nodes: {
-      chase: { speaker: '', text:
+      chase: { site: { area: 'Marsh', tx: 20, ty: 11, prompt: 'Something big in the reeds', prop: 'prop_bush', scale: 0.9, tint: 0x5a7a4a }, speaker: '', text:
         "A FROG the size of an ox erupts from the reeds, fixes you with a wet, patient stare — and hops. " +
         "Fast. Straight at you. (Steel will do nothing here. Think.)",
         options: [
@@ -166,7 +166,7 @@ export const ASHEN_MARSH_SIDE = [
         note: 'The letter, and whatever it meant, stays out in the mire.' },
     ],
     dialogue: { start: 'find', nodes: {
-      find: { speaker: '', text:
+      find: { site: { area: 'Marsh', tx: 12, ty: 26, prompt: 'Something tangled in the reeds', prop: 'prop_bush', scale: 0.7, tint: 0x6a7a5a }, speaker: '', text:
         "Out past the last stilt-house, a body has surfaced among the reeds — long drowned, oilcloth " +
         "still wrapped tight against its chest. Inside, a sealed letter, the ink only just legible.",
         options: [ { label: '(Open and read it.)', to: 'read' } ] },

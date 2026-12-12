@@ -87,6 +87,8 @@
 
 | 2026-12-13 | (loop, self-found) Side quests: Emberwood's SE1-SE5/PH4 were never loaded; 10 loaded side quests had no way to start; Hugh Jass stood on a door's approach | FIXED (this commit): loaded + givers/places for all 16; gates LOADED-QUESTS-HAVE-A-WAY-IN + NPCS-CLEAR-OF-DOORS; runtime T21; BUILD-RULES I27-I28 | Systemic: every loaded quest is checked for a way in; no NPC beside a door |
 
+| 2026-12-13 | (loop, self-found) Ashen Marsh side quests never loaded; the widened way-in gate found 3 stranded twists (PH1, PH6, ST5) | FIXED (this commit): loaded + givers/places/trigger; T21 now 24 quests + ST5, approached from an open side | Systemic: the way-in gate covers twists too |
+
 ---
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open

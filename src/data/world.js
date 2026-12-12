@@ -372,6 +372,10 @@ export const WORLD = {
       greetByPurity: {
         pure: ['*she studies you a moment longer than is comfortable* The Flame favours you — I can see its mark, clear as a brand. The Oracles could use a soul that burns so clean. ...Remember you came back to us.'],
         corrupt: ['*her composure does not waver, but her eyes go cool and measuring* Something has dimmed in you since the west road. I read the Flame for a living, child — and the Flame does not trust what you have become. Nor, quite, do I.'] } },
+    // SEYMOUR BUTZ (PH6 Buridan's Mule) — a flustered carter on the east green, his mule stuck between two piles of hay
+    { tx: 40, ty: 21, facing: 'left', name: 'Seymour Butz', speed: 0, expression: 'sad', adultOnly: true, quest: 'PH6',
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_maroon', 'pants_brown', 'shoes_brown'],
+      greeting: ['*glaring at a mule that is glaring at two identical haystacks* Don\'t. Just... don\'t ask.'] },
     { tx: 30, ty: 18, facing: 'down', name: 'Bazy Lastard', tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
       greeting: ['*hic* Oi. You. ...nah, later. Me back\'s gone.'],
       schedule: sched([['dawn', 30, 18, 'idle'], ['day', 30, 18, 'chat'], ['dusk', 30, 18, 'chat'], ['night', 29, 18, 'idle']]) },   // the drunk never leaves the tavern
