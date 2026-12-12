@@ -60,6 +60,8 @@
 8. ~~Look pass~~ DONE 2026-12-13: the Drowned Guardian art (2eb23fe0), the interior water shimmer (73403676), Thornwell frost/ash (this commit). Still open: pool edges (DEFERRED).
 9. **Boss difficulty pass** — after Van plays (all four fell to ~20 scripted swings).
 
+10. **Audit log** — 2026-12-13 first-hour pass: a fresh game drew Greenhollow for a beat before the cut into the cottage (fixed: the world camera holds black until the cottage fade-in). Mid-boss-fight tracker named the fight spot, not the boss (fixed, cf13792a).
+
 ## QUALITY AREAS (rotate the audits through these)
 1. **First hour** — title -> char select -> M1 -> first fight: is every step clear without a manual? any dead air?
 2. **Clarity** — prompts, tracker, map, what-is-ok-to-do (the ownership tell), consequence feedback.

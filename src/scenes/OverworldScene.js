@@ -234,10 +234,15 @@ export class OverworldScene extends Phaser.Scene {
       this._questsOnEnter();           // loaded inside a quest's place: (re)start it if it has nothing to resume
     }
     // CHILDHOOD OPENING (sys 2) — a fresh CHILD game WAKES inside Mara's cottage; the door steps out to GH.
-    if (this._bootChild) { const bx = this.player.x, by = this.player.y; this.time.delayedCall(120, () => {
+    if (this._bootChild) { const bx = this.player.x, by = this.player.y;
+      // FIRST IMPRESSION (audit 2026-12-13): the boot timer fires only after Greenhollow has drawn, so a new player saw
+      // the square for a beat and was then cut into the cottage. Hold the world camera on black from the first frame;
+      // the cottage entry's own fade-in is the first thing shown (the HUD camera is separate and unaffected).
+      this.cameras.main.fadeEffect.start(true, 1, 0, 0, 0, true);
+      this.time.delayedCall(120, () => {
       // only if nothing has moved the player since boot (a late timer must never yank you back into the cottage from
       // wherever you have gone — the runtime harness caught it firing at the Spire)
-      if (this._inInterior || Math.hypot(this.player.x - bx, this.player.y - by) > TILE * 2) return;
+      if (this._inInterior || Math.hypot(this.player.x - bx, this.player.y - by) > TILE * 2) { this.cameras.main.fadeIn(240, 0, 0, 0); return; }
       // L3 — enter the cottage FROM its building door tile, so stepping back OUT lands at the cottage exterior
       // (not the boot spawn). The door system carved the threshold; stand the return there.
       const d = (this._buildingDoors || []).find((x) => x.to === 'mara_cottage');
