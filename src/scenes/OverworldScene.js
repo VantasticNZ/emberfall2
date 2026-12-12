@@ -49,7 +49,7 @@ import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
 import { TERRAIN } from '../data/terrainTiles.js';
-import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, ASHEN_MARSH_SIDE, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS, EMBERWOOD_SIDE, SPIRE as SPIRE_QUESTS, epilogueCards } from '../data/quests/index.js';
+import { GREENHOLLOW_CHILDHOOD, GREENHOLLOW_SLICE, GREENHOLLOW_SIDE, ASHEN_MARSH, ASHEN_MARSH_SIDE, SUNDERED_PEAKS as PEAKS_QUESTS, SUNDERED_PEAKS_SIDE, TIDEWRECK_COAST, TIDEWRECK_COAST_SIDE, EMBERWOOD as EMBERWOOD_QUESTS, EMBERWOOD_SIDE, SPIRE as SPIRE_QUESTS, CAMEOS, epilogueCards } from '../data/quests/index.js';
 import { ENDING_SCENES } from '../data/quests/spire.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
@@ -254,8 +254,10 @@ export class OverworldScene extends Phaser.Scene {
   _buildSystems() {
     const storage = memoryStorage();   // per-session; the SaveManager owns durable composition via link()
     this.karma = new KarmaEngine({ storage });
-    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...ASHEN_MARSH_SIDE, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS, ...EMBERWOOD_SIDE, ...SPIRE_QUESTS] });   // the Spire (M17-M20, the endgame) — was never loaded: unreachable
+    this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...ASHEN_MARSH_SIDE, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS, ...EMBERWOOD_SIDE, ...SPIRE_QUESTS, ...CAMEOS] });   // the Spire (M17-M20, the endgame) — was never loaded: unreachable
     this.tod = new TimeOfDay({ storage });
+    // the engine's day/night axis (requires.phase): it was never given the clock, so night-only quests (NIGHT1) could never open
+    this.quests.time = this.tod; this.quests._offTime = this.tod.onPhaseChange(() => this.quests.refresh());
     this.inv = new Inventory({ storage });
     this.inv.hp = this.inv.stats().maxHp;
     // (the iron shield is granted at the adult return — _doTimeSkip — not to a fresh CHILD; player-pass 2026-12-11)
@@ -3281,7 +3283,8 @@ export class OverworldScene extends Phaser.Scene {
         // while the quest is still only available; otherwise the site is where a paused quest resumes
         const isStart = node === def.dialogue.start;
         Interaction.register({ x: o.x, y: o.y, prompt: nd.site.prompt || 'Look',
-          when: () => !this._bossActive && (this.quests.resumeAt(def.id) === node || (isStart && this.quests.status(def.id) === 'available')),
+          when: () => !this._bossActive && (!nd.site.phase || this.tod.isPhase(nd.site.phase))   // a night-only place is only THERE at night
+            && (this.quests.resumeAt(def.id) === node || (isStart && this.quests.status(def.id) === 'available')),
           onInteract: () => { if (this._dlg) return;
             if (this.quests.status(def.id) === 'available') { this._startQuestDialogue(def.id); return; }
             this.quests.clearResume(def.id); this._startQuestDialogue(def.id, node); } });

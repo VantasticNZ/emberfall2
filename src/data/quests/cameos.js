@@ -328,7 +328,7 @@ export const CAMEOS = [
         note: 'A few groan-worthy puns banked for the road; the crossroads remembers a good sport.' },
     ],
     dialogue: { start: 'sign', nodes: {
-      sign: { speaker: '', text:
+      sign: { site: { area: 'Greenhollow', tx: 28, ty: 20, prompt: 'The crossroads signpost', prop: 'prop_sign', solid: true }, speaker: '', text:
         "The crossroads signpost, freshly 'corrected' by persons unknown:  SALTBREAK 12mi (mind the " +
         "smugglers) — MIREFEN 8mi (mind the FROG) — and, scrawled beneath, 'TO NOWHERE IN PARTICULAR, by " +
         "order of the same nobody who minds the hens.' Two locals lean against it, grinning.",
@@ -357,7 +357,7 @@ export const CAMEOS = [
         note: 'A bog-wraith that only walks by night; gone by dawn.' },
     ],
     dialogue: { start: 'dark', nodes: {
-      dark: { speaker: '', text:
+      dark: { site: { area: 'Marsh', tx: 10, ty: 17, prompt: 'Something wading in the mist', phase: 'night' }, speaker: '', text:
         "By day the black water is just black water. But after dark, when the mist comes up, something " +
         "wades out of it that the bog-folk will not name — and is never, ever there by morning.",
         options: [ { label: '(Face it while the night holds.)', choice: { quest: 'NIGHT1', id: 'face' }, end: true } ] },

@@ -1256,9 +1256,13 @@ const tile = (px) => Math.round(px / TILE);
       if (n.tx == null || n.ty == null) continue;
       const d = doors.find((dd) => Math.abs(Math.round(n.tx) - dd.tx) + Math.abs(Math.round(n.ty) - dd.ty) <= 1);
       if (d) bad.push(`${R.key}: ${n.name} @(${n.tx},${n.ty}) beside the door to ${d.to} @(${d.tx},${d.ty})`);
+      // nor beside a chest: E there takes from the chest instead of talking (Old Sisyph, 2026-12-13)
+      const chs = (R.chests || []).map((c) => ({ id: c.id, tx: c.tx != null ? c.tx : Math.round((c.x - R.origin.x - TILE / 2) / TILE), ty: c.ty != null ? c.ty : Math.round((c.y - R.origin.y - TILE / 2) / TILE) }));
+      const c = chs.find((cc) => Math.max(Math.abs(Math.round(n.tx) - cc.tx), Math.abs(Math.round(n.ty) - cc.ty)) <= 1);
+      if (c) bad.push(`${R.key}: ${n.name} @(${n.tx},${n.ty}) beside chest ${c.id} @(${c.tx},${c.ty})`);
     }
   }
-  if (bad.length) fail(`NPCS-CLEAR-OF-DOORS: ${bad.length} NPC(s) stand on/beside a door (talking to them walks you through it): ${bad.join('; ')}`);
+  if (bad.length) fail(`NPCS-CLEAR-OF-DOORS: ${bad.length} NPC(s) stand on/beside a door or chest (talking to them opens it instead): ${bad.join('; ')}`);
   else ok('npcs-clear-of-doors: no NPC stands on or beside a door tile');
 }
 

@@ -974,10 +974,14 @@ const TESTS = [
       ['SA1', 'Marsh', 'Elder Yssa'], ['SA2', 'Marsh', 'Hagga'], ['PH5', 'Marsh', 'Mother Vell'],
       ['SA3', 'dgn_shrine', null], ['SA4', 'Marsh', null], ['SA5', 'Marsh', null],
       ['PH6', 'Greenhollow', 'Seymour Butz'], ['PH1', 'Peaks', 'Miner'],
+      ['CAM1', 'town_stonereach', 'Lord Pellamy'], ['CAM2', 'Greenhollow', 'Old Sisyph'], ['CAM3', 'city_saltbreak', 'General Petibon'],
+      ['CAM4', 'Marsh', 'Old Karl'], ['CAM6', 'Emberwood', 'Vinizar the Glad'], ['CAM7', 'Greenhollow', 'Baker'],
+      ['EDG1', 'city_saltbreak', 'Big Sal'], ['EDG2', 'city_saltbreak', 'Shy Fisher'], ['GAG1', 'Greenhollow', null], ['NIGHT1', 'Marsh', null],
     ];
     const bad = [];
     for (const [qid, area, giver] of CASES) {
       if (qid === 'SA1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.quests.defs.M8.choices.find((x) => x.deed === 'bogfolk_kind'); s.quests.chosen.M8 = c.id; s.quests.refresh(); });   // SA1+SA2 open from M8's kind choice (as a save records it)
+      if (qid === 'NIGHT1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.95); s.quests.refresh(); });   // after dark (the clock now reaches the engine)
       if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh(); });   // Hodge offers one at a time: SG3 first
       // go there (travel is not under test): outdoor = a jump onto the region; interior/town = enter its area
       await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._areaT, null, { timeout: 8000, polling: 50 }).catch(() => {});

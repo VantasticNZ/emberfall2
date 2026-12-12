@@ -427,3 +427,11 @@ about the gate graffiti). WHEN: the cross-region content pass.
   their ENTRANCE interactables are door slabs on the street beside the building, not the building's own painted
   doorway (DOOR-SYSTEM). Ways OUT are all openings now. **When:** ROADMAP 2.4 (inline conversion of these towns to the
   doorway system), or sooner if Van flags a specific one.
+
+## ROAMING ENCOUNTERS (CAM5 The Wanderer Out of Time) — 2026-12-13
+- CAM5 is a rare ROAMING spawn: it opens on the deed `spawn_wanderer`, which nothing in the running game records (only
+  the unit test does). A rare-encounter roller (where, how rare, once per save, not in towns/dungeons) is a new SYSTEM:
+  it needs a full-expectation spec for Van first (HARD RULE 12). **When:** with the world build-out phase (ROADMAP 3),
+  or sooner if Van wants roaming encounters. The quest data is loaded and waits for the deed.
+- Cameo gaps: Constable Wiremu (CAM7), Ben Dover and Dixie (GAG1) speak in their scenes but stand nowhere in the world
+  (quest-only voices). Place them as townsfolk when Greenhollow's cast is next touched.

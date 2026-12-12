@@ -716,6 +716,10 @@ TIDEWRECK_COAST.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.8, solid: false, x: 363 * TILE + TILE / 2, y: 312 * TILE + TILE / 2, to: 'dgn_vault', prompt: 'The Drowned Vault',
     gate: { quest: 'M13', done: true, msg: 'A black throat in the reef, drowned to the lip. Someone in Saltbreak will know when this tide ebbs.' } },
 ];
+{ const ex = (tx) => 288 * TILE + tx * TILE + TILE / 2, ey = (ty) => 328 * TILE + ty * TILE + TILE / 2;
+  EMBERWOOD.npcs = [{ tx: 9, ty: 13, x: ex(9), y: ey(13), facing: 'down', name: 'Vinizar the Glad', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM6',   // CAM6 The Chill Prophet
+    parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_auburn', 'beard_gray', 'shirt_leather', 'pants_brown', 'shoes_brown'],
+    greeting: ['*raising a cup of what was water a moment ago* Sit! There is always bread. There is ALWAYS bread.'] }]; }
 EMBERWOOD.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 317 * TILE + TILE / 2, y: 343 * TILE + TILE / 2, to: 'vil_thornwell', prompt: 'Enter Thornwell' },
   { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0xa07060, scale: 0.8, solid: false, x: 306 * TILE + TILE / 2, y: 351 * TILE + TILE / 2, to: 'dgn_hollow', prompt: 'Ember Hollow',
@@ -1009,17 +1013,31 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
         { q: 'Show me your wares', openshop: 'saltbreak_market', a: [`"Coast goods and contraband's cheaper cousin. Coin first, friend."`] },
         { q: 'The town', a: [`"Loud, salt-bitten, and half-honest. You'll either love it or be robbed by it. Sometimes both before noon."`] },
       ] },
+    { tx: 26, ty: 8, facing: 'down', name: 'General Petibon', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM3',   // CAM3 The Short General
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'shirt_blue', 'pants_black', 'shoes_brown'],
+      greeting: ['*one hand tucked in his coat* At ease. Everyone is at ease, below me.'] },
+    { tx: 29, ty: 22, facing: 'right', name: 'Big Sal', speed: 0, expression: 'happy', adultOnly: true, quest: 'EDG1',   // EDG1 The Midnight Raid
+      parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_ginger', 'shirt_maroon', 'pants_brown', 'shoes_brown_fem'],
+      greeting: ['*raises a tankard the size of a bucket* Saltbreak born or Saltbreak sworn? Neither? We can fix that.'] },
     // the coast's bounty board, by the tavern door (ST4 The Wreck Wraith) — the same guild as the Peaks board
     { tx: 35, ty: 22, facing: 'left', name: 'Bounty-Master', speed: 0, expression: 'neutral', quest: 'ST4',
       parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'],
       greeting: ['*tacks a fresh notice to the board* Guild work, coast rates. Read before you ask.'] },
-    { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_blond', 'shirt_teal', 'pants_brown', 'shoes_brown'],
+    { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, quest: 'EDG2', expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_blond', 'shirt_teal', 'pants_brown', 'shoes_brown'],
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],
       topics: [{ q: 'The nets', a: [`"Honest work, this. The sea gives if you don't grab. ...Not everyone here believes that."`] }] },
   ],
-  chests: [{ tx: 7, ty: 7, id: 'saltbreak_docks', gold: 40 , owner: null }, { tx: 30, ty: 14, id: 'saltbreak_market', gold: 35 , owner: null }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 , owner: 'the mansion\'s master' }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 , owner: null }] });
+  chests: [{ tx: 5, ty: 7, id: 'saltbreak_docks', gold: 40 , owner: null }, { tx: 30, ty: 14, id: 'saltbreak_market', gold: 35 , owner: null }, { tx: 49, ty: 28, id: 'saltbreak_mansion', gold: 50 , owner: 'the mansion\'s master' }, { tx: 14, ty: 28, id: 'saltbreak_under', gold: 30 , owner: null }] });
 export const TOWN_STONEREACH = griddedSettlement({ key: 'town_stonereach', label: 'Stonereach (town)', otx: 400, oty: 446, W: 36, H: 28, pitch: 8, street: 2, mapColor: 0x8a93a8,
-  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Stonereach' }], chests: [{ tx: 8, ty: 8, id: 'stonereach_hall', gold: 30 , owner: 'the Stonereach hall' }, { tx: 24, ty: 16, id: 'stonereach_mine', gold: 25 , owner: null }] });
+  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Leave Stonereach' }], chests: [{ tx: 8, ty: 8, id: 'stonereach_hall', gold: 30 , owner: 'the Stonereach hall' }, { tx: 24, ty: 16, id: 'stonereach_mine', gold: 25 , owner: null }],
+  npcs: [   // CAM1 The Cynic in the Marble Hall: a lord too proud of his floor, and the barrel-philosopher who spits on it
+    { tx: 12, ty: 16, facing: 'down', name: 'Lord Pellamy', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM1',
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'shirt_plum', 'pants_black', 'shoes_brown'],
+      greeting: ['Tidewreck marble, every slab. Do wipe your feet.'] },
+    { tx: 14, ty: 17, facing: 'left', name: 'Diogo the Barrel', speed: 0, expression: 'neutral', adultOnly: true,
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_leather', 'pants_brown', 'shoes_brown'],
+      greeting: ['*from inside a barrel* Stand out of my light.'] },
+  ] });
 const MARSH_FOLK = [   // item 4: skin-tone + hair-colour variety across the marsh folk
   ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_leather', 'pants_brown', 'shoes_brown_fem'],         // Hagga-ish (tan, black)
   ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_forest', 'pants_brown', 'shoes_brown'],            // a fisher (deep skin)
@@ -1108,7 +1126,7 @@ export const VILLAGE_1 = griddedSettlement({ key: 'vil_fenwick', label: 'Fenwick
         { q: 'Staying on', a: [`"Where would I go? His grave's the fen, his chair's by my fire. A widow stays where her grief is buried. ...Mind the black water, you."`] },
       ] },
   ],
-  chests: [{ tx: 9, ty: 9, id: 'vil_fenwick_chest', gold: 16, owner: null }] });
+  chests: [{ tx: 7, ty: 9, id: 'vil_fenwick_chest', gold: 16, owner: null }] });
 // Fenwick's furnished cottage (proven pipeline)
 export const FENWICK_HOME = interiorRegion({
   key: 'fenwick_home', otx: 512, oty: 560, W: 10, H: 8, floor: 'dirt', mapColor: 0x3a4640, groundTint: 0x8a9088, spawn: { tx: 5, ty: 6 },

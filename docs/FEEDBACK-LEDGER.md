@@ -89,6 +89,8 @@
 
 | 2026-12-13 | (loop, self-found) Ashen Marsh side quests never loaded; the widened way-in gate found 3 stranded twists (PH1, PH6, ST5) | FIXED (this commit): loaded + givers/places/trigger; T21 now 24 quests + ST5, approached from an open side | Systemic: the way-in gate covers twists too |
 
+| 2026-12-13 | (loop, self-found) The cameos were never loaded; the quest engine was never given the day/night clock, so night-only quests could never open | FIXED (this commit): cameos loaded + placed; clock wired (quests.time = tod, refresh on phase change); night-only sites show only at night; T21 +10 | CAM5 DEFERRED (roaming-encounter system needs a spec) |
+
 ---
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open

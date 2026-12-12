@@ -71,6 +71,9 @@ export const MARSH = {
     { tx: 20, ty: 17, facing: 'down', name: 'Elder Yssa', speed: 60, expression: 'sad', parts: YSSA, quest: 'M8', quests: ['SA1'],
       done: ['Mind the black water, outsider. Hagga waits — and her truth waits with her.'] },
     // M10 GIVER (2026-12-12: nothing started Hagga's Truth — you brought the shard back to a woman with one stock line)
+    { tx: 33, ty: 5, facing: 'up', name: 'Old Karl', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM4',   // CAM4 Stardust: flat on a dry hummock, counting
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_blue', 'pants_brown', 'shoes_brown'],
+      greeting: ['*on his back, counting the sky* Four hundred and twelve. Sit. You\'re blocking a nebula.'] },
     // MOTHER VELL (PH5 The Experience Stone) — waist-deep at the south pool's edge, offering the stone
     { tx: 24, ty: 21, facing: 'down', name: 'Mother Vell', speed: 0, expression: 'neutral', quest: 'PH5',
       parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown_fem'],
