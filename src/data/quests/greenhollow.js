@@ -167,7 +167,7 @@ export const GREENHOLLOW_CHILDHOOD = [
       { id: 'decide', desc: 'Decide what to do — the merchant is searching nearby.' },
     ],
     choices: [
-      { id: 'return', gain: { gold: 3, standing: { phil: 3 }, text: 'Phil\'s finder\'s coin (+3g), and his friend\'s price at Pem\'s store' }, price: { text: 'A purse of 30g, handed straight back' }, label: 'Return the purse', impact: 'good',
+      { id: 'return', gain: { gold: 3, standing: { phil: 3 }, text: 'Phil\'s finder\'s coin (+3g), and a friend in Phil (he will speak for you at Pem\'s, once the village knows you)' }, price: { text: 'A purse of 30g, handed straight back' }, label: 'Return the purse', impact: 'good',
         karma: { morality: 10, purity: 10 }, deed: 'coin_returned',
         note: 'McCracken trusts you; better prices + a friendly face as an adult.' },
       { id: 'keep', gain: { gold: 30, text: 'The purse: 30g, all yours' }, price: { standing: { phil: -4, greenhollow: -1 }, text: 'Phil suspects you. Pem\'s store (he supplies it) marks you up' }, label: 'Keep it quietly', impact: 'dark',
@@ -423,7 +423,7 @@ export const GREENHOLLOW_CHILDHOOD = [
         { to: 'sela' } ] },
       coin_friendly: { speaker: 'Phil McCracken', text:
         "Bless me — the honest one! You handed me back my whole purse when you were knee-high. Never " +
-        "forgot it, never will. Come to McCracken's stall any time — friend's price, always.",
+        "forgot it, never will. I've told Pem all about you. Folk here will warm to you, you'll see.",
         options: [ { label: '(Smile back.)', to: 'sela' } ] },
       coin_wary: { speaker: 'Phil McCracken', text:
         "...I know that face. A fat purse went missing the same year you did, you know. Funny, that. " +

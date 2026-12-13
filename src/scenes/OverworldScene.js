@@ -97,7 +97,7 @@ const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon f
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
 import { HERO } from '../data/hero.js';
 import { adultParts, lookFromChild, DEFAULT_LOOK, STYLISTS } from '../data/look.js';   // WARDROBE-SPEC
-import { standingMult, standingLines } from '../data/standing.js';   // the grown look (shared with the title's cold open)
+import { standingMult, standingLines, tierOf, placeOf, PRICE_FLOOR, SHIFT_STANDING } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
 const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
@@ -359,7 +359,7 @@ export class OverworldScene extends Phaser.Scene {
       this._pendingRegions = inRange.filter((R) => !first.includes(R)); this._regionTarget = inRange.slice();
     }
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
-    if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
+    if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); this._showRep(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
     this._applyWeather(true); this._setAmbient(this._ambientFor());   // Peaks/Marsh = a desolate wind; green = birds; a rain day = rain (WEATHER-SPEC)
     this._setMusic(this._musicForRegion(this.region));                    // region music bed (crossfade), layered over ambient
     if (!this._prefetchQueued) { this._prefetchQueued = true; this.time.delayedCall(8000, () => this._prefetchAudio()); }   // later regions' beds, in the background
@@ -2293,7 +2293,19 @@ export class OverworldScene extends Phaser.Scene {
   _standing(k) { const st = (this.save.state.systems || {}).standing || {}; return st[k] || 0; }
   _addStanding(map) {
     if (!map) return; const sy = this.save.state.systems || (this.save.state.systems = {}); const st = sy.standing || (sy.standing = {});
-    for (const [k, v] of Object.entries(map)) st[k] = (st[k] || 0) + v;
+    const here = placeOf(this.region && this.region.key);
+    for (const [k, v] of Object.entries(map)) { const was = tierOf(st[k]).name; st[k] = Math.round(((st[k] || 0) + v) * 100) / 100; if (k === here && tierOf(st[k]).name !== was) this._showRep(true); }
+  }
+  // REPUTATION ON THE HUD (REPUTATION-SPEC): the place's tier word under the stats plate, for 4 s on arrival or a change.
+  // Grown-ups only; never a number; never the karma axis (the dilemma is lived, not scored).
+  _showRep(changed = false) {
+    const pl = placeOf(this.region && this.region.key); if (!pl || this.isChild || this._inInterior && !changed || !this._repText) return;
+    const name = { greenhollow: 'Greenhollow', mirefen: 'Mirefen', peaks: 'the Peaks', saltbreak: 'Saltbreak', emberwood: 'Emberwood' }[pl] || pl;
+    const t = tierOf(this._standing(pl));
+    this._repText.setText(`${name}: ${t.name}${changed ? '  (changed)' : ''}`).setColor(t.step > 0 ? '#d8f5b0' : t.step < 0 ? '#ffb39a' : '#f3e6c8');
+    const T = [this._repText, this._repPlate]; this._repPlate.setSize(Math.ceil(this._repText.width) + 16, 22);
+    this.tweens.killTweensOf(T); T.forEach((o) => o.setAlpha(1));
+    this.tweens.add({ targets: T, alpha: 0, delay: 4000, duration: 800 });
   }
   // CHORES (docs/CHORES-SPEC.md): the Fable-style work game at a spot ---------------------------------------------
   _buildWorkSpots(R) {
@@ -2356,6 +2368,7 @@ export class OverworldScene extends Phaser.Scene {
     const line = W.w.lines && W.w.lines[g.verdict()];
     if (line) this._banner(W.w.who ? `${W.w.who}: "${line}"` : line, 2600);
     this._lastWork = { job: W.job.id, gold: r.gold, verdict: g.verdict(), hits: g.hits() };
+    { const pl = placeOf(this.region && this.region.key); if (pl && g.verdict() !== 'poor') this._addStanding({ [pl]: SHIFT_STANDING }); }   // honest work earns a little standing where you do it (REPUTATION-SPEC)
     if (W.job.id === 'smithing_help' && g.verdict() === 'great') { const sy = this.save.state.systems || (this.save.state.systems = {}); sy.counters = sy.counters || {}; sy.counters.anvilGreat = (sy.counters.anvilGreat || 0) + 1; if (this.saveGame) this.saveGame(); }   // toward Hodge's Masterwork
   }
   // LEGENDARIES (GEAR-SPEC §5): the giver hands over an earned legendary once, in their own words
@@ -2390,7 +2403,7 @@ export class OverworldScene extends Phaser.Scene {
     fz.day = day; fz.total += f.noticeCost; this._addStanding({ greenhollow: -f.noticeCost }); if (this.saveGame) this.saveGame();
     this._showChoiceLedger(null, 'Someone saw you come down the Tankard stairs behind Rolo (village prices up)');
   }
-  _shopMult(shopId = this._shopId) { return standingMult(shopId, (k) => this._standing(k)) * (this.inv.hasSkill('haggle') ? 0.9 : 1); }   // The Art of the Deal: 10% off
+  _shopMult(shopId = this._shopId) { const m = standingMult(shopId, (k) => this._standing(k)); return Math.max(PRICE_FLOOR, (m == null ? 1 : m) * (this.inv.hasSkill('haggle') ? 0.9 : 1)); }   // The Art of the Deal: 10% off; tiers: REPUTATION-SPEC   // The Art of the Deal: 10% off
   // pay a committed choice's gain and price (fires once per choice, from QuestEngine.onChoice), then show the ledger
   _onChoiceMade(qid, c) {
     const g = c.gain, p = c.price; if (!g && !p) return;
@@ -2923,6 +2936,9 @@ export class OverworldScene extends Phaser.Scene {
   // ---- SHOP BUYING v1 — a keeper's buy menu (E at the counter) -----------------------------------
   _openShop(shopId, keeperName) {
     const sh = shopDef(shopId); if (!sh) return;
+    if (standingMult(shopId, (k) => this._standing(k)) === null) {   // HATED here (REPUTATION-SPEC): no service until you mend it
+      this._sfx('sfx_deny', 0.7); this._banner(`${keeperName || 'The keeper'}: "I'll not serve you. Not after what you've done here."`, 2600); return;
+    }
     Movement.stop(this.player); this._shopOpen = true; this._shopId = shopId; this._shopSel = 0; this._shopName = sh.name; this._shopRegion = sh.region; this._shopMode = 'buy';
     if (this.hud2) this.hud2.setVisible(false); if (this._helpText) this._helpText.setVisible(false);   // clear the HUD so it doesn't overlap the buy panel
     if (this.shopStock) this.shopStock.maybeRestock(shopId, this.tod ? this.tod.dayCount() : 0, this.time.now);   // shelves refill on the day cadence (real-time fallback while the clock is frozen)
@@ -3386,6 +3402,7 @@ export class OverworldScene extends Phaser.Scene {
   // A WITNESSED/ALARMED crime adds to the fine owed (escalating with each offence). The next time a guard
   // gets close, they confront the player → pay (gold) or a warning if broke; refuse keeps it owed (escalates).
   _addFine(base, reason, who = null) {
+    { const pl = placeOf(this.region && this.region.key); if (pl) this._addStanding({ [pl]: -1 }); }   // a seen crime costs standing where it happened (REPUTATION-SPEC)
     this._offenseCount = this._offenseCount | 0;
     const fine = Math.round(base * (1 + 0.5 * this._offenseCount));
     this._fineOwed = (this._fineOwed | 0) + fine; this._fineReason = reason; this._offenseCount++; this._saveLaw();
@@ -4341,6 +4358,8 @@ export class OverworldScene extends Phaser.Scene {
     this._sTime = add(txt(sx + 100, sy + 28, '', 12, '#f3e6c8', ink));
     this._timePanelBg = 0x8a5a2b; this._timePhaseShown = null;
     this._sMor = { setText() {} }; this._sPur = { setText() {} };   // off-screen by design (see above)
+    this._repPlate = add(this.add.nineslice(sx, sy + sh + 2, 'ui_panel_wood', null, 120, 22, 9, 9, 9, 9).setOrigin(0, 0).setScrollFactor(0).setDepth(OD).setAlpha(0));
+    this._repText = add(txt(sx + 8, sy + sh + 6, '', 12, '#f3e6c8', ink)).setAlpha(0);   // the place's reputation tier on a small plate (REPUTATION-SPEC)
 
     // MINIMAP (top-right) — the WHOLE WORLD, scaled; regions marked + player dot
     const mmW = 168, mmH = Math.round(mmW * WORLD_PX / WORLD_PX), mmx = W - mmW - 10, mmy = 10;

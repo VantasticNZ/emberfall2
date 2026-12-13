@@ -317,7 +317,7 @@ export const WORLD = {
       greeting: ['Coin\'s coin, friend. Mind you don\'t lose any.'],
       // DEAD-END FIX (cohesion #5): coin_gifted (M3 — gave the coin away, not kept, not returned) had no adult read.
       greetByDeed: [
-        { deed: 'coin_returned', adult: true, lines: ["Well, if it isn't my honest little finder! Thirty coins, handed back without one missing. I tell that story at every market from here to the coast. ...Pem's store knows your face. You'll get the friend's price there while I've breath."] },
+        { deed: 'coin_returned', adult: true, lines: ["Well, if it isn't my honest little finder! Thirty coins, handed back without one missing. I tell that story at every market from here to the coast. ...Pem's store knows your face. I put in a good word every market day."] },
         { deed: 'coin_kept', adult: true, lines: ["*his hand drifts to his purse, and stays there* ...A fountain, a lost purse, and a small face that said it never saw a thing. I never proved it. I never forgot it, either."] },
         { deed: 'coin_gifted', adult: true, lines: ["I remember you small — you gave that coin clean away to someone worse off. Not returned, not pocketed. GAVE it. ...Soft-hearted. The world eats the soft-hearted, friend. But it remembers them kind, and so do I."] },
       ],

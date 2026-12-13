@@ -2,8 +2,23 @@
 // A choice's gain/price moves standing with a NAME (a person) or a PLACE (a village). A shop's prices read the
 // standing of the names listed for it: 5% per point, clamped, so friends' prices and grudges are felt, never ruinous.
 
-export const STANDING_STEP = 0.05;           // price change per point of standing
-export const STANDING_CLAMP = [0.75, 1.3];   // never better than a quarter off, never worse than +30%
+// REPUTATION TIERS (docs/REPUTATION-SPEC.md, Van 2026-12-14: "prices soften too soon, after one easy quest"). A place's
+// points become a TIER; prices move by tier, never per point, so one or two errands change nothing.
+export const TIERS = Object.freeze([
+  { step: 3, name: 'Beloved', at: 9 }, { step: 2, name: 'Liked', at: 6 }, { step: 1, name: 'Known', at: 3 },
+  { step: 0, name: 'Stranger' },
+  { step: -1, name: 'Wary', at: -1 }, { step: -2, name: 'Disliked', at: -4 }, { step: -3, name: 'Hated', at: -8 },
+]);
+export const TIER_PRICE = Object.freeze({ 3: 0.85, 2: 0.90, 1: 0.95, 0: 1, '-1': 1.05, '-2': 1.15 });   // -3 (Hated): no service
+export const PRICE_FLOOR = 0.80;          // never better than 20% off, haggling included
+export const KEEPER_AT = 3;               // a keeper's own standing shifts one tier at +/-3, and the good shift only once the place is Known
+export const SHIFT_STANDING = 0.25;       // a good work shift in a place (four = one point)
+export function tierOf(pts = 0) {
+  pts = pts || 0;
+  if (pts >= 9) return TIERS[0]; if (pts >= 6) return TIERS[1]; if (pts >= 3) return TIERS[2];
+  if (pts <= -8) return TIERS[6]; if (pts <= -4) return TIERS[5]; if (pts <= -1) return TIERS[4];
+  return TIERS[3];
+}
 
 // shop id -> whose standing sets its prices. Phil McCracken has no counter of his own: he SUPPLIES Pem's store,
 // so his word (M3's purse) sets your price there (the note's "better prices" made real).
@@ -16,11 +31,18 @@ export const SHOP_STANDING = Object.freeze({
   saltbreak_market: ['saltbreak', 'smugglers'], // "contraband's cheaper cousin": the free-traders' friends shop cheap (a dark-road reward)
 });
 
-// the buy-price multiplier for a shop, from a standing lookup
+// a shop's tier: its PLACE's tier, nudged one step by its keeper(s) (the good nudge needs the place at Known first)
+export function shopTier(shopId, get) {
+  const who = SHOP_STANDING[shopId]; if (!who) return 0;
+  const [place, ...keepers] = who; let step = tierOf(get(place)).step;
+  if (step >= 1 && keepers.some((k) => (get(k) || 0) >= KEEPER_AT)) step = Math.min(3, step + 1);
+  if (keepers.some((k) => (get(k) || 0) <= -KEEPER_AT)) step = Math.max(-3, step - 1);
+  return step;
+}
+// the buy-price multiplier for a shop, or null when the keeper will not serve you (Hated)
 export function standingMult(shopId, get) {
-  const who = SHOP_STANDING[shopId]; if (!who) return 1;
-  const pts = who.reduce((n, k) => n + (get(k) || 0), 0);
-  return Math.min(STANDING_CLAMP[1], Math.max(STANDING_CLAMP[0], 1 - pts * STANDING_STEP));
+  const step = shopTier(shopId, get); if (step <= -3) return null;
+  return TIER_PRICE[step];
 }
 
 // ---- STANDING IN WORDS (docs/STANDING-TALK-SPEC.md) ------------------------------------------------------------------
