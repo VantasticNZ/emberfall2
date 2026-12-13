@@ -1020,7 +1020,11 @@ const TESTS = [
       // approach from below, then either side, then above (a wanderer can be against a wall), facing it
       for (const [dx, dy, key] of [[0, 30, 'W'], [30, 0, 'A'], [-30, 0, 'D'], [0, -30, 'S']]) {
         await evalGame(page, ([qid, giver, dx, dy]) => { const s = window.__EMBER.scene.getScene('Overworld'); let o = null;
-          if (giver) { const n = (s.npcLife.movers || []).map((m) => m.npc).find((c) => c.name === giver && c.active); if (n) { o = { x: n.x, y: n.y }; if (n.body) n.body.setVelocity(0, 0); } }
+          // HOLD the giver for the approach (NpcLife's own 'not departed yet' delay: activity in place, no walking). Zeroing the
+          // velocity alone let a day-strolling Hodge step out of reach before the E under the full suite's load (rt41 flake).
+          if (giver) { const m = (s.npcLife.movers || []).find((mm) => mm.npc.name === giver && mm.npc.active); const n = m && m.npc;
+            if (m) { m.delay = 30; m.target = null; m.path = null; m.wandering = false; }
+            if (n) { o = { x: n.x, y: n.y }; if (n.body) n.body.setVelocity(0, 0); } }
           else { const def = s.quests.defs[qid]; o = s._siteXY(qid, def.dialogue.nodes[def.dialogue.start].site); }
           if (o) { s.player.x = o.x + dx; s.player.y = o.y + dy; s.player.body.reset(s.player.x, s.player.y); } }, [qid, giver, dx, dy]);
         // a player walks up from an OPEN side: skip a side where the body would stand inside an enabled collider
