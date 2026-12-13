@@ -67,6 +67,17 @@ eng.choose('QA', 'kind'); eng.choose('QA', 'kind');    // hammer it
 assert.equal(karma.get('morality'), mBefore);          // still unchanged
 pass('exactly-once guard: re-choosing a quest choice never re-awards karma or re-records the deed');
 
+// 2c) CHOICE EVENT (CHOICE-WEIGHT-SPEC §5): onChoice fires once per COMMITTED choice, with the choice; never on a re-choose
+{
+  const k3 = new KarmaEngine({ storage: memoryStorage(), slot: 'oc' });
+  const e3 = new QuestEngine({ karma: k3, storage: memoryStorage(), slot: 'oc', quests: QUESTS() });
+  const got = []; const off = e3.onChoice((q, c) => got.push(`${q}:${c.id}`));
+  e3.start('QA'); e3.choose('QA', 'cruel'); e3.choose('QA', 'cruel');
+  assert.deepEqual(got, ['QA:cruel']);
+  off(); e3.choose('QA', 'kind'); assert.deepEqual(got, ['QA:cruel']);   // unsubscribed
+  pass('onChoice fires once per committed choice (with the choice), never on a re-choose, and unsubscribes');
+}
+
 // 3) complete A -> unlock B, lock C ----------------------------------------
 assert.equal(eng.complete('QA'), true);
 assert.equal(eng.status('QA'), 'complete');

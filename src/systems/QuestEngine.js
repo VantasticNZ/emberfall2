@@ -37,6 +37,9 @@ export class QuestEngine {
     // ELSE or SOMEWHERE ELSE pauses; the node it resumes at is kept here (saved) until that host picks it up.
     this.resume = {};               // id -> dialogue node id
     this._listeners = new Set();
+    // CHOICE EVENT (FLAGGED minimal extension, 2026-12-13, CHOICE-WEIGHT-SPEC §5): the scene pays a choice's gain/price
+    // when it commits. Fires exactly once per committed choice (never on a re-choose). The engine still never touches inventory.
+    this._choiceListeners = new Set();
     // optional day/night hook: quests may gate on a phase (requires.phase). FLAGGED
     // minimal extension — the requires-pattern gains a time axis when a TimeOfDay
     // is supplied; re-check availability when the phase changes.
@@ -128,6 +131,7 @@ export class QuestEngine {
   }
   /** Subscribe to state changes (UI/quest log). Returns an unsubscribe fn. */
   onChange(cb) { this._listeners.add(cb); return () => this._listeners.delete(cb); }
+  onChoice(cb) { this._choiceListeners.add(cb); return () => this._choiceListeners.delete(cb); }
 
   // ---- LIFECYCLE ------------------------------------------------------------
   start(id) {
@@ -179,6 +183,7 @@ export class QuestEngine {
     this.chosen[id] = choiceId;
     this._fire(c.unlocks, c.locks);
     this.refresh(); // (karma.onDeed also refreshes when a deed was recorded)
+    for (const cb of this._choiceListeners) { try { cb(id, c); } catch (_) {} }
     return c;
   }
   chosenOn(id) { return this.chosen[id] || null; }
