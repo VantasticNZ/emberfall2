@@ -2655,7 +2655,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   _setAmbient(key) {
     if (this._ambKey === key) return; this._ambKey = key;
-    if (this._amb) { this._amb.stop(); this._amb.destroy(); this._amb = null; }
+    if (this._amb) { this.tweens.killTweensOf(this._amb); this._amb.stop(); this._amb.destroy(); this._amb = null; }   // kill its fade first: a tween on a destroyed sound throws every frame (BUILD-RULES H16)
     if (!key) return;
     if (!this.cache.audio.exists(key)) { this._ensureAudio(key, () => { if (this._ambKey === key) { this._ambKey = null; this._setAmbient(key); } }); return; }
     const a = bindings.options.audio;
