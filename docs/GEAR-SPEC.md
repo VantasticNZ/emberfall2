@@ -1,6 +1,6 @@
 # GEAR THAT COUNTS — then legendaries worth chasing (HARD RULE 12)
 
-Status: §1-§4 BUILT (2026-12-13); §5 (legendaries) next. Van: "make sure some epic items actually worth (or needing) to get."
+Status: BUILT (2026-12-13): gear counts in combat (§1-§4) and the first three legendaries (§5). Van: "make sure some epic items actually worth (or needing) to get."
 
 ## 1. The audit (what was wrong)
 Every weapon, armour and shield is sold with stats (the menu shows ATK / DEF), but **none reached combat**:
@@ -30,6 +30,17 @@ felt within one fight. The player must FEEL the upgrade: a steel sword should ki
 `frostResist` / `fireResist` need the cold and fire hazards (Peaks / Emberwood, milestone 4); `luck`, `cha`,
 `purityAura` need their consumers (loot rolls, haggling, karma-aura). Until then the item text must not over-promise.
 
-## 5. Legendaries (next)
-A small set of named, one-of-a-kind items earned, never bought: each tied to a quest choice or a hidden place, each with
-one effect that changes how you play (not just bigger numbers). Specified when built.
+## 5. Legendaries (BUILT 2026-12-13: the first three)
+Data: `src/data/legendaries.js` (giver, how it is earned, the giver's words). Never sold (value 0: no shop buys them).
+Given once, when you next talk to the giver after earning it (save `systems.legends`); a gold LEGENDARY ledger line + the
+secret sting. One per road, each changing HOW you fight:
+
+| Item | Road | Earned | Effect |
+|---|---|---|---|
+| Hodge's Masterwork (sword, ATK 11) | honest work | five "great" shifts at Hodge's anvil (CHORES) | 30% of landed hits stagger the foe |
+| Henrietta's Feather (trinket) | kindness | caught Henrietta gently as a child (M2) and Ada's standing >= 2, then come back grown | dodge cooldown halved |
+| The Quiet Knife (blade, ATK 9) | crime | dealt with Honest Rolo on five different days (the FENCE) | the first cut on an unhurt foe deals double |
+
+Engine change (minimal, flagged): `EnemyController.playerAttack` takes an optional `dmgFor(e, dmg)` for per-foe damage.
+Tests: Gear unit (6); runtime T30 (gifts with real E, once only, nothing when unearned), T31 (each effect in a real fight).
+Next legendaries (logged): one per later region, tied to its biggest choice (the Marsh, the Peaks, the Coast, Emberwood).
