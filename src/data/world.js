@@ -193,7 +193,7 @@ export const WORLD = {
     // ---- VILLAGE LIFE (RELEASE-PLAN-45 step 6): every district shows its WORK — water by the homes, firewood
     //      by the smithy, harvest at the farm, feed by the hen pen. (Medieval Village Decorations, LPC) ----
     { key: 'prop_v_well', tx: 38, ty: 19, solid: true },                                                      // the homes' well (the fountain is the plaza's)
-    { key: 'prop_v_woodpile', tx: 14, ty: 27, solid: true }, { key: 'prop_v_chop_block', tx: 15, ty: 28, solid: true },   // the smithy's fuel
+    { key: 'prop_v_woodpile', tx: 18.6, ty: 24.2, solid: true }, { key: 'prop_v_chop_block', tx: 19.7, ty: 25.3, solid: true },   // the smithy's fuel (2026-12-13: moved out from behind the farm barn's roof, where nobody could see it; the woodcutting chore's spot)
     { key: 'prop_v_scarecrow', tx: 12, ty: 34, solid: true },                                                 // the field's keeper
     { key: 'prop_v_hay_round', tx: 17, ty: 29, solid: true }, { key: 'prop_v_hay_pile', tx: 19, ty: 29.4, solid: true },   // beside the farm lane, NOT on it (they sealed the homestead's only path — Van 2026-12-11)
     { key: 'prop_v_wheelbarrow', tx: 18, ty: 33, solid: true },
@@ -458,6 +458,16 @@ export const WORLD = {
   // M3 'The Coin' — PHYSICAL: the dropped purse lies in the mud a few steps from Phil (Van's player-pass
   // 2026-12-11: it was pure narration started by talking to the merchant himself).
   m3: { purse: { tx: 19.5, ty: 17 } },
+  // CHORES (docs/CHORES-SPEC.md §4): honest work, adult era. The work game's feel per spot; the employer's verdict.
+  workSpots: [
+    { job: 'smithing_help', tx: 13.8, ty: 24.7, prompt: 'Work the anvil for Hodge', sfx: 'sfx_hit', speed: 0.7, dayOnly: true, who: 'Hodge',
+      closed: 'Hodge has banked the forge for the night.',
+      lines: { great: 'You hit it like it owed you money. Good.', fair: 'Not bad. The steel will hold.', poor: "Steel's not dough. Again tomorrow." } },
+    { job: 'woodcutting', tx: 19.7, ty: 26.1, prompt: 'Split logs for the forge', sfx: 'sfx_chop', speed: 1.0, who: 'Hodge',
+      lines: { great: 'Tidy splits. You can come again.', fair: "That'll burn.", poor: 'That log will need therapy.' } },
+    { job: 'fishing', tx: 6, ty: 32.1, prompt: 'Fish the brook', sfx: 'sfx_charge_impact', speed: 0.8, zone: 0.2, wander: 0.6,
+      lines: { great: 'A fine catch!', fair: 'Supper, at least.', poor: 'The fish are laughing at you. Collectively.' } },
+  ],
 
   base: HERO,
   maraParts: MARA, bramParts: BRAM,

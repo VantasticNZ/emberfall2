@@ -55,7 +55,9 @@ import { ENDING_SCENES } from '../data/quests/spire.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
 import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../data/buildingDeeds.js';
-import { shop as shopDef, buyPrice, sellPrice, availableStock } from '../systems/Economy.js';
+import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob } from '../systems/Economy.js';
+import { JOBS } from '../data/economy.js';
+import { WorkGame } from '../systems/WorkGame.js';
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
 import { generateDungeon, generateCave } from '../data/gen/index.js';
@@ -701,6 +703,7 @@ export class OverworldScene extends Phaser.Scene {
     if (R.records) this._buildPeaksRecords(R);
     if (R.m2) this._buildM2(R);   // M2 "Chores + Mischief": the physical coop / egg-nest / saplings / Henrietta
     if (R.m3) this._buildM3(R);   // M3: the physical purse
+    if (R.workSpots) this._buildWorkSpots(R);   // CHORES-SPEC: the anvil, the chopping block, the brook
     this._buildResumeSites(R);   // places a paused quest conversation resumes at (node.site)
     if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);
     if (R.key === 'Greenhollow' && this.isChild) this._buildWatcher(R);   // M1 mystery thread: the robed watcher (OPENING-HOOK-SPEC §4)
@@ -2152,6 +2155,68 @@ export class OverworldScene extends Phaser.Scene {
     if (!map) return; const sy = this.save.state.systems || (this.save.state.systems = {}); const st = sy.standing || (sy.standing = {});
     for (const [k, v] of Object.entries(map)) st[k] = (st[k] || 0) + v;
   }
+  // CHORES (docs/CHORES-SPEC.md): the Fable-style work game at a spot ---------------------------------------------
+  _buildWorkSpots(R) {
+    for (const w of R.workSpots) {
+      const x = R.origin.x + w.tx * TILE + TILE / 2, y = R.origin.y + w.ty * TILE + TILE / 2;
+      Interaction.register({ x, y, prompt: w.prompt, when: () => !this.isChild && !this._work, onInteract: () => this._workStart(w) });
+    }
+  }
+  _workStart(w) {
+    if (this._work || this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen || this.isChild) return;
+    if (w.dayOnly && this.tod && this.tod.phase() === 'night') { this._sfx('sfx_deny', 0.7); this._banner(w.closed || 'Closed for the night.', 1800); return; }
+    const job = JOBS.find((j) => j.id === w.job); if (!job) return;
+    Movement.stop(this.player);
+    const g = new WorkGame({ speed: w.speed ?? 0.9, zone: w.zone ?? 0.24, perfect: w.perfect ?? 0.07, wander: w.wander || 0, seed: (Date.now() & 0xffff) + 1 });
+    const BX = 184, BY = 300, BW = 400, box = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 14);
+    const bg = this.add.rectangle(BX - 20, BY - 48, BW + 40, 112, 0x0c1410, 0.95).setOrigin(0, 0).setStrokeStyle(2, 0x6a5a3a);
+    const title = this.add.text(BX, BY - 40, job.name, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd98a', fontStyle: 'bold' });
+    const stat = this.add.text(BX + BW, BY - 38, '', { fontFamily: 'monospace', fontSize: '12px', color: '#cfe0c8' }).setOrigin(1, 0);
+    const bar = this.add.rectangle(BX, BY, BW, 18, 0x2a2a22, 1).setOrigin(0, 0).setStrokeStyle(1, 0x8a7a5a);
+    const zone = this.add.rectangle(BX, BY, BW * g.o.zone, 18, 0x4f9a3a, 1).setOrigin(0, 0);
+    const core = this.add.rectangle(BX, BY, BW * g.o.perfect, 18, 0xf2c94c, 1).setOrigin(0, 0);
+    const mark = this.add.rectangle(BX, BY - 4, 4, 26, 0xffffff, 1).setOrigin(0.5, 0);
+    const flash = this.add.text(BX + BW / 2, BY + 26, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5, 0);
+    const hint = this.add.text(BX, BY + 46, 'E strike in the green (gold = perfect)  ·  B stop (no pay)', { fontFamily: 'monospace', fontSize: '11px', color: '#7a9a7a' });
+    box.add([bg, title, stat, bar, zone, core, mark, flash, hint]);
+    this._registerUIPanel(box, BX - 20, BY - 48, BW + 40, 112);
+    if (this.hud2) this.hud2.setVisible(false); if (this._helpText) this._helpText.setVisible(false);
+    this._work = { w, job, g, box, zone, core, mark, flash, stat, BX, BW, region: this.region && this.region.key, ending: false };
+    this._workTick(0);
+  }
+  _workTick(dt) {
+    const W = this._work; if (!W || W.ending) return;
+    if ((this.region && this.region.key) !== W.region || this._areaT) { this._workEnd(true); return; }   // interrupted: no pay (§7)
+    const g = W.g; g.tick(dt);
+    W.mark.x = W.BX + g.pos * W.BW;
+    W.zone.x = W.BX + (g.zoneC - g.o.zone / 2) * W.BW; W.core.x = W.BX + (g.zoneC - g.o.perfect / 2) * W.BW;
+    W.stat.setText(`strokes ${g.o.strokes - g.n}  ·  streak ${g.streak}  ·  ~${g.n ? g.pay(W.job.gold) : W.job.gold}g`);
+  }
+  _workStrike() {
+    const W = this._work; if (!W || W.ending) return;
+    const gr = W.g.strike(); if (!gr) return;
+    W.flash.setText(gr === 'perfect' ? 'PERFECT' : gr === 'good' ? 'GOOD' : 'MISS').setColor(gr === 'perfect' ? '#f2c94c' : gr === 'good' ? '#9fd8a0' : '#e07a6a').setAlpha(1).setScale(1.25);
+    this.tweens.add({ targets: W.flash, scale: 1, duration: 160, ease: 'Quad.out' });
+    this._sfx(gr === 'miss' ? 'sfx_deny' : W.w.sfx, gr === 'perfect' ? 0.9 : 0.6);
+    if (W.g.done) { W.ending = true; this._workTick(0); this.time.delayedCall(550, () => this._workEnd(false)); }
+  }
+  // pay (unless quit), an hour passes, the employer's verdict; close the panel
+  _workEnd(quit) {
+    const W = this._work; if (!W) return; this._work = null;
+    this._unregisterUIPanel(W.box); W.box.destroy(true);
+    if (this.hud2) this.hud2.setVisible(true); if (this._helpText) this._helpText.setVisible(true);
+    if (quit) { this._banner('You down tools. No work, no pay.', 1500); return; }
+    const g = W.g, r = doJob(this.inv, W.job.id, this.karma, { mult: g.multiplier(), withItems: g.passed() });
+    if (!r.ok) return;
+    if (this.tod) this.tod.advance(60);   // work is time spent (§3)
+    if (this.inv.save) this.inv.save(); if (this.saveGame) this.saveGame();
+    const got = Object.entries(r.items).map(([id, n]) => `${n} ${(itemDef(id) || { name: id }).name.toLowerCase()}`).join(', ');
+    this._sfx('sfx_coin', 0.8);
+    this._showChoiceLedger(`${W.job.name}: +${r.gold}g${got ? ', ' + got : ''}  (${g.hits()}/${g.o.strokes} clean, best streak ${g.best})`, null);
+    const line = W.w.lines && W.w.lines[g.verdict()];
+    if (line) this._banner(W.w.who ? `${W.w.who}: "${line}"` : line, 2600);
+    this._lastWork = { job: W.job.id, gold: r.gold, verdict: g.verdict(), hits: g.hits() };
+  }
   // THE FENCE (docs/FENCE-SPEC.md) --------------------------------------------------------------------------------
   _fenceDef(shopId = this._shopId) { const sh = shopDef(shopId); return (sh && sh.fence) || null; }
   _fenceOpensFor(shopId) {
@@ -2210,7 +2275,7 @@ export class OverworldScene extends Phaser.Scene {
     this.choicePrice = this.add.text(this.scale.width / 2, 154, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ff8a7a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
-  _canAct() { return !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
+  _canAct() { return !this._work && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
   // SAFE HUB: within a combat region's no-aggro `safe` ring (the Peaks town) → the sword swings +
   // cuts foliage but deals NO combat damage (matching a GH-style safe zone). See the safe-zone rule.
   _inSafeHub() {
@@ -3744,7 +3809,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
-    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
@@ -3755,7 +3820,7 @@ export class OverworldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ENTER', () => { if (this._menuOpen) this._menuActivate(); });
     // CLOSE KEY (WS1.4): B (or Q) closes ANY open panel/dialog/menu. Esc toggles the GAME MENU only (below)
     // — never a dual meaning. A dialog cancels cleanly (no quest auto-complete on cancel).
-    const closePanel = () => { if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
+    const closePanel = () => { if (this._work) { this._workEnd(true); return; } if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
     this.input.keyboard.on('keydown-Q', closePanel);
     this.input.keyboard.on('keydown-B', closePanel);
     this.input.keyboard.on('keydown-J', () => { if (this._canAct()) this._playerAttack(); });    // attack (swing+cut everywhere; combat damage gated inside _playerAttack)
@@ -3898,7 +3963,8 @@ export class OverworldScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
-    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
+    if (this._work) this._workTick(dt);
+    const dlgOpen = !!this._work || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 
