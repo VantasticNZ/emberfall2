@@ -81,6 +81,17 @@
   Challenge 01" (cemetery), "Ludum Dare 32 05" (dungeon), "Ludum Dare 38 07" (Emberwood), "Seaside" (coast). **CC0**.
   <https://tallbeard.itch.io/music-loop-bundle> · <https://abstractionmusic.com/> (support: patreon.com/ben_burnes)
 
+## HAIR · ARMOUR · CLOAKS — Universal LPC Spritesheet Character Generator
+*(public/art/eliza/cut_* · armour_* · cloak_*; baked onto the ElizaWy rig by scripts/bake_hair.py + bake_armour.py)*
+- **Universal LPC contributors** — the barber's hairstyles, the leather and chainmail armour and the capes: ElizaWy,
+  JaidynReiman, Joe White, Johannes Sjölund (wulax), Manuel Riecke (MrBeast), Matthew Krohn (makrohn), Michael
+  Whitlock (bigbeargames), Napsio (Vitruvian Studio), Nila122, bluecarrot16. **CC0 / OGA-BY 3.0 / CC-BY-SA 3.0 /
+  GPL 3.0** (per item: C:/GameAssets/lpc-full/CREDITS.csv). <https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator>
+
+## IN-GAME
+The roll after the ending and Title > Credits read `src/data/credits.js`; verify gate **CREDITS-ROLL** fails if a
+shipped creator listed above is missing from it.
+
 ## LEGACY (in repo, NOT shipped on the map — kept for history)
 - **sanderfrenken** — Universal-LPC-Spritesheet generator (`public/art/lpc/`, superseded by ElizaWy).
   **CC-BY-SA 3.0 / OGA-BY 3.0 / GPL 3.0**. <https://github.com/sanderfrenken/Universal-LPC-Spritesheet-Character-Generator>
