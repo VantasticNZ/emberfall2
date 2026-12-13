@@ -55,7 +55,7 @@ import { ENDING_SCENES } from '../data/quests/spire.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
 import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../data/buildingDeeds.js';
-import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob } from '../systems/Economy.js';
+import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob, learnBook } from '../systems/Economy.js';
 import { JOBS } from '../data/economy.js';
 import { WorkGame } from '../systems/WorkGame.js';
 import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from '../systems/Gear.js';   // GEAR-SPEC: equipment reaches combat
@@ -2235,7 +2235,7 @@ export class OverworldScene extends Phaser.Scene {
     fz.day = day; fz.total += f.noticeCost; this._addStanding({ greenhollow: -f.noticeCost }); if (this.saveGame) this.saveGame();
     this._showChoiceLedger(null, 'Someone saw you come down the Tankard stairs behind Rolo (village prices up)');
   }
-  _shopMult(shopId = this._shopId) { return standingMult(shopId, (k) => this._standing(k)); }
+  _shopMult(shopId = this._shopId) { return standingMult(shopId, (k) => this._standing(k)) * (this.inv.hasSkill('haggle') ? 0.9 : 1); }   // The Art of the Deal: 10% off
   // pay a committed choice's gain and price (fires once per choice, from QuestEngine.onChoice), then show the ledger
   _onChoiceMade(qid, c) {
     const g = c.gain, p = c.price; if (!g && !p) return;
@@ -2358,11 +2358,12 @@ export class OverworldScene extends Phaser.Scene {
     this._applyHitReactions();     // HIT verb: nearby hen/NPCs REACT (flee/squawk · flinch/protest) — armed or not
     // COMBAT damage only OUTSIDE a safe zone AND outside the town safe-hub (Peaks town = sword inert for combat).
     if (!this.combat || this.region?.safeZone || this._inSafeHub() || this.isChild) return;   // a CHILD deals no combat damage (age-gate, sys 1) — they can still cut foliage above
-    const gs = gearStats(this.inv.equipment), dmg = attackDamage(COMBAT.ATTACK_DAMAGE, gs.atk);   // GEAR-SPEC §3: the weapon in hand sets the damage
+    const gs = gearStats(this.inv.equipment), sharp = this._sharpHits > 0 && this.inv.equipped('weapon') ? 2 : 0, dmg = attackDamage(COMBAT.ATTACK_DAMAGE, gs.atk + sharp);   // GEAR-SPEC §3: the weapon in hand sets the damage
     const out = this.combat.playerAttack(this.player, dmg, { tool: this.playerAttackTool() });
     this._lastSwingDmg = dmg;
     for (const r of out) {
       if (r.outcome === 'hit' || r.outcome === 'swarm') {
+        if (sharp) this._sharpHits--;   // the whetstone's edge wears with use
         if (gs.lifesteal) { const h = lifestealHeal(dmg, true), mx = this.inv.stats().maxHp; if (this.inv.hp < mx) this.inv.hp = Math.min(mx, this.inv.hp + h); }   // the Bloodbound Blade drinks
         this._sfx('sfx_hit', r.killed ? 0.85 : 0.7);
         if (r.e && r.e.spr) this._bloodFx(r.e.spr.x, r.e.spr.y, r.killed);   // gore modifier (item 2)
@@ -2759,7 +2760,7 @@ export class OverworldScene extends Phaser.Scene {
   _buildShopList() {
     if (this._shopMode === 'sell') {
       this._shopStock = Object.keys(this.inv.items || {}).map((id) => {
-        const it = itemDef(id), fz = this._fenceDef(); return it && it.value > 0 ? { id, name: it.name, price: fz ? Math.max(1, Math.round(it.value * fz.sellFrac)) : sellPrice(id, this._shopRegion, 5), have: this.inv.items[id] } : null;
+        const it = itemDef(id), fz = this._fenceDef(); return it && it.value > 0 ? { id, name: it.name, price: fz ? Math.max(1, Math.round(it.value * fz.sellFrac)) : Math.max(1, Math.round(sellPrice(id, this._shopRegion, 5) * (this.inv.hasSkill('haggle') ? 1.1 : 1))), have: this.inv.items[id] } : null;
       }).filter(Boolean);
     } else {
       this._shopStock = availableStock(this._shopId, { inv: this.inv, karma: this.karma }).map((id) => {
@@ -2903,6 +2904,8 @@ export class OverworldScene extends Phaser.Scene {
     const it = itemDef(id); const acts = [];
     if (it.equipSlot) { acts.push(this.inv.equipped(it.equipSlot) === id ? 'Unequip' : 'Equip'); acts.push('Compare'); }
     if (it.type === 'food' || (it.type === 'consumable' && (it.effects || []).some((e) => e.heal))) acts.push('Use');
+    if ((it.effects || []).some((e) => e.sharpen)) acts.push('Use');   // the whetstone (GEAR-SPEC §4)
+    if (it.type === 'book') acts.push('Read');
     if (it.type !== 'key') acts.push('Drop');
     return acts.length ? acts : ['Drop'];
   }
@@ -2914,6 +2917,7 @@ export class OverworldScene extends Phaser.Scene {
     if (act === 'Equip') { this.inv.equip(id); this._syncEquipVisual(); this._sfx('sfx_confirm', 0.6); this._banner(`Equipped ${it.name}.`, 1200); }
     else if (act === 'Unequip') { this.inv.unequip(it.equipSlot); this._syncEquipVisual(); this._sfx('sfx_select', 0.5); this._banner(`Unequipped ${it.name}.`, 1200); }
     else if (act === 'Use') { this._useItem(id); }
+    else if (act === 'Read') { const r = learnBook(this.inv, id); if (r.ok) { this._sfx('sfx_confirm', 0.6); this._banner(r.taught === 'haggle' ? 'You learn to haggle: honest shops now buy and sell at a better price.' : `You learn: ${r.taught}.`, 2400); } }
     else if (act === 'Drop') { this.inv.remove(id, 1); if (this.inv.equipped(it.equipSlot) === id && !this.inv.has(id)) this.inv.unequip(it.equipSlot), this._syncEquipVisual(); this._sfx('sfx_select', 0.4); this._banner(`Dropped ${it.name}.`, 1100); }
     if (this.inv.save) this.inv.save();
     this._itemActionOpen = false; this._itemActions = null;
@@ -2923,6 +2927,7 @@ export class OverworldScene extends Phaser.Scene {
   // USE a consumable/food — apply heal + food effects, then consume one.
   _useItem(id) {
     const it = itemDef(id); let healed = 0;
+    if ((it.effects || []).some((e) => e.sharpen)) { this._sharpHits = 20; this.inv.remove(id, 1); this._sfx('sfx_swing', 0.6); this._banner('You put an edge on the blade: +2 ATK for the next 20 hits.', 2000); return; }
     (it.effects || []).forEach((e) => { if (e.heal) { const b = this.inv.hp; this.inv.heal(e.heal); healed += this.inv.hp - b; } if (e.food) this.inv.foodMeter = Math.min(120, (this.inv.foodMeter || 0) + e.food); });
     this.inv.remove(id, 1); this._sfx('sfx_confirm', 0.6);
     this._banner(`Used ${it.name}${healed ? ` (+${healed} HP)` : ''}.`, 1200);

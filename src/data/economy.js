@@ -27,8 +27,8 @@ export const SHOPS = [
   { id: 'hodge_forge', name: "Hodge's Forge", region: 'Greenhollow', hours: { phase: 'day' }, stock: [
     { item: 'whetstone' }, { item: 'wooden_sword' }, { item: 'steel_sword' }, { item: 'leather_jerkin' },
     { item: 'lantern_oil' }, { item: 'minor_potion' }, { item: 'iron_ore' },
-    { item: 'book_repair' },
-    { item: 'greenhollow_house', requires: { deeds: ['cave_lore'] } },   // GH4 arc-complete unlocks the property (you belong here now)
+    // (GEAR-SPEC §4, 2026-12-13: book_repair and the greenhollow_house ITEM came off the shelf: nothing reads a repair skill
+    //  yet, and homes are bought through their deed at the door (BUILDING_DEEDS), so the shop item did nothing)
   ] },
   // Bram's forge (the CHILD era — Bram is childOnly). Sells the blunt PRACTICE SWORD (childSafe) + a whetstone:
   // a child's first armoury corner. Opened via the list+sell UI (openshop:bram_forge) from Bram's dialogue.
@@ -58,17 +58,16 @@ export const SHOPS = [
   ] },
   { id: 'peaks_merchant', name: 'Peaks Merchant', region: 'Sundered Peaks', stock: [
     { item: 'peak_mail' }, { item: 'major_potion' }, { item: 'crag_maul' },
-    { item: 'book_swordskill' }, { item: 'skyiron_charm' },
+    { item: 'skyiron_charm' },   // (book_swordskill off the shelf until a skill-point tree exists: GEAR-SPEC §4)
   ] },
   { id: 'saltbreak_market', name: 'Saltbreak Market', region: 'Tidewreck Coast', stock: [
     { item: 'tideglass_blade' }, { item: 'frost_cloak' }, { item: 'major_potion' },
     { item: 'bread' }, { item: 'meat_pie' }, { item: 'pearl_circlet' }, { item: 'book_haggling' },
-    { item: 'saltbreak_shop', requires: { act: 3 } },
+    // (saltbreak_shop off the shelf: property is the deed system's; Saltbreak's deed comes with its build-out, GEAR-SPEC §4)
     { item: 'corrupt_blade', requires: { karma: { morality: { max: -20 }, purity: { max: -20 } } } }, // Corrupt only
   ] },
   { id: 'emberwood_pedlar', name: 'Emberwood Pedlar', region: 'Emberwood', stock: [
     { item: 'cinderhide_cloak' }, { item: 'major_potion' }, { item: 'lantern_oil' },
-    { item: 'book_swordskill' },
   ] },
 ];
 

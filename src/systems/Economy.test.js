@@ -59,17 +59,17 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
   const act1 = newKarma();                                                       // Act 1 — childhood, no milestones
   const act2 = newKarma(); act2.recordDeed('time_skip');                         // Act 2 — returned as an adult (M7)
   const act3 = newKarma(); ['time_skip', 'shard_1', 'shard_2', 'shard_3', 'shard_4'].forEach((d) => act3.recordDeed(d)); // Act 3 — ready for the Spire
-  // the GH house unlocks on the GH-arc capstone deed `cave_lore` (GH4 — you belong here now), NOT on act.
-  const ghDone = newKarma(); ghDone.recordDeed('cave_lore');                     // GH4 complete
-  assert.ok(!availableStock('hodge_forge', { inv, karma: act1 }).includes('greenhollow_house')); // no cave_lore: locked
-  assert.equal(buy(inv, act1, 'hodge_forge', 'greenhollow_house').reason, 'locked');
+  // (GEAR-SPEC §4: the house + Saltbreak-shop ITEMS left the shelves — property is the deed system's. The shelf gate is
+  //  still exercised by karma-gated stock below; the act gate by the bounty board.)
   assert.equal(doJob(inv, 'bounty', act1).reason, 'locked');                     // bounty board: Act 1 locked
-  assert.ok(!availableStock('hodge_forge', { inv, karma: act2 }).includes('greenhollow_house')); // act2 alone: still locked
-  assert.ok(availableStock('hodge_forge', { inv, karma: ghDone }).includes('greenhollow_house'));  // cave_lore: house opens
   assert.equal(doJob(inv, 'bounty', act2).ok, true);                            // Act 2: bounty opens
-  assert.ok(!availableStock('saltbreak_market', { inv, karma: act2 }).includes('saltbreak_shop')); // shop still Act 3
-  assert.ok(availableStock('saltbreak_market', { inv, karma: act3 }).includes('saltbreak_shop'));  // Act 3: shop opens
-  pass('ACT-gated content (D1 fix): bounty+house reachable at Act 2 (time_skip), Saltbreak shop at Act 3 — opens with the STORY, not XP');
+  const pure = newKarma(); pure.commit({ purity: 25 }); const dark = newKarma(); dark.commit({ morality: -25, purity: -25 });
+  const shopOf = (id) => ['pem_store', 'hodge_forge', 'bram_forge', 'mirefen_trader', 'peaks_merchant', 'saltbreak_market', 'emberwood_pedlar', 'rolo_fence'].find((sid) => { try { return JSON.stringify(availableStock(sid, { inv, karma: pure })).includes(id) || JSON.stringify(availableStock(sid, { inv, karma: dark })).includes(id); } catch (_) { return false; } });
+  const charmShop = shopOf('blessed_charm');
+  assert.ok(charmShop && availableStock(charmShop, { inv, karma: pure }).includes('blessed_charm') && !availableStock(charmShop, { inv, karma: dark }).includes('blessed_charm'));   // Pure only
+  assert.ok(availableStock('saltbreak_market', { inv, karma: dark }).includes('corrupt_blade') && !availableStock('saltbreak_market', { inv, karma: pure }).includes('corrupt_blade'));   // Corrupt only
+  assert.equal(buy(inv, pure, 'saltbreak_market', 'corrupt_blade').reason, 'locked');
+  pass('gated content (D1 fix): the bounty board opens at Act 2 (time_skip, the STORY, not XP); karma-gated stock (Pure charm, Corrupt blade) shows only to its road');
 }
 
 // 4) KARMA-gated stock: dark gear if Corrupt, blessed if Pure ----------------
@@ -89,25 +89,24 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
 
 // 5) BOOK teaches its skill --------------------------------------------------
 {
-  const inv = newInv({ gold: 200 }); const karma = newKarma();
-  buy(inv, karma, 'hodge_forge', 'book_repair');
-  assert.equal(inv.hasSkill('repair'), false);
-  const r = learnBook(inv, 'book_repair');
+  const inv = newInv({ gold: 500 }); const karma = newKarma();
+  assert.equal(buy(inv, karma, 'saltbreak_market', 'book_haggling').ok, true);   // the one book on a shelf (GEAR-SPEC §4)
+  assert.equal(inv.hasSkill('haggle'), false);
+  const r = learnBook(inv, 'book_haggling');
   assert.equal(r.ok, true);
-  assert.equal(inv.hasSkill('repair'), true);   // learned
-  assert.equal(inv.has('book_repair'), false);  // consumed
-  pass('book: reading A Smith\'s Primer teaches the repair skill (and consumes the book)');
+  assert.equal(inv.hasSkill('haggle'), true);   // learned (the shops read it: 10% off, 10% more when selling)
+  assert.equal(inv.has('book_haggling'), false);  // consumed
+  pass('book: reading The Art of the Deal teaches haggling (and consumes the book)');
 }
 
-// 6) PROPERTY: buy (level+gold gated) then collect passive rent --------------
+// 6) PROPERTY lives in the deed system (BUILDING_DEEDS: buy at the door, rent per day in the scene). The old shop-item
+//    path (buyProperty/collectRent on a 'property' item) is not reached by the game, so NO shop may stock a property
+//    item: buying one did nothing (GEAR-SPEC §4 audit, 2026-12-13).
 {
-  const inv = newInv({ gold: 2000 }); const karma = newKarma(); karma.recordDeed('time_skip'); karma.recordDeed('cave_lore'); // Act 2 + GH4 (house unlocked)
-  const r = buyProperty(inv, karma, 'hodge_forge', 'greenhollow_house');
-  assert.equal(r.ok, true); assert.equal(r.price, 1500); assert.equal(r.rent, 25);
-  assert.equal(inv.gold, 500);
-  const got = collectRent(inv, 3);              // 3 periods x 25
-  assert.equal(got, 75); assert.equal(inv.gold, 575);
-  pass('property: buy the Greenhollow house (gold + Act 2 gated) -> rent trickles 25/period');
+  const inv = newInv({ gold: 99999 }); const k = newKarma(); ['time_skip', 'cave_lore', 'shard_1', 'shard_2', 'shard_3', 'shard_4'].forEach((d) => k.recordDeed(d));
+  const ids = ['pem_store', 'hodge_forge', 'bram_forge', 'mirefen_trader', 'peaks_merchant', 'saltbreak_market', 'emberwood_pedlar'].flatMap((sid) => availableStock(sid, { inv, karma: k }).map((x) => (typeof x === 'string' ? x : x.item)));
+  assert.ok(!ids.includes('greenhollow_house') && !ids.includes('saltbreak_shop'), JSON.stringify(ids));
+  pass('property: no shop sells a property item (homes are bought by their deed, at the door)');
 }
 
 // 7) FOOD -> health + body-state trade-offs ---------------------------------
@@ -153,8 +152,7 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
   const store = memoryStorage();
   const inv = new Inventory({ storage: store, gold: 2000 }); const karma = newKarma(); karma.recordDeed('time_skip'); karma.recordDeed('cave_lore'); // Act 2 + GH4 (house unlocked)
   inv.add('major_potion', 2); inv.add('steel_sword'); inv.equip('steel_sword');
-  learnBook(inv, (buy(inv, karma, 'hodge_forge', 'book_repair'), 'book_repair'));
-  buyProperty(inv, karma, 'hodge_forge', 'greenhollow_house');
+  inv.add('book_haggling'); learnBook(inv, 'book_haggling');
   eat(inv, (inv.add('bread'), 'bread'));
   inv.save();
   const inv2 = new Inventory({ storage: store });
@@ -162,10 +160,9 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
   assert.equal(inv2.gold, inv.gold);
   assert.equal(inv2.has('major_potion', 2), true);
   assert.equal(inv2.equipped('weapon'), 'steel_sword');
-  assert.equal(inv2.hasSkill('repair'), true);
-  assert.equal(!!inv2.property.greenhollow_house, true);
+  assert.equal(inv2.hasSkill('haggle'), true);
   assert.equal(inv2.stats().atk, 8);
-  pass('save -> reload: gold + items + equipment + skills + property all restored');
+  pass('save -> reload: gold + items + equipment + skills all restored (property persists in the deed system)');
 }
 
 console.log(`\nALL ${n} CHECKS PASSED ✅`);
