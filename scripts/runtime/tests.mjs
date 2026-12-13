@@ -1934,6 +1934,31 @@ const TESTS = [
     R.check('[drops] a real kill gives its region\'s drop, named in the banner (coins, then an item by name)',
       a.gold >= 2 && /Found: \d+ coins/.test(a.banner) && b.bread === 1 && /Found: Loaf of Bread/.test(b.banner) && !/_/.test(a.banner + b.banner), JSON.stringify({ a, b }));
   },
+  // T51 — NIGHT ROUTINES (DAY-NIGHT-SPEC slice 2): at night a villager at their sleep post shows a 'zz' and answers a
+  // REAL E with a sleepy line (never silence, never the daytime greeting); a quest beat they host still wins.
+  async function t51_sleepers(page, R) {
+    await toGH(page);
+    const prep = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const W = (ms) => new Promise((z) => setTimeout(z, ms));
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; if (s._dlg) s._cancelDialogue();
+      s.tod.setFrac(0.9); s.npcLife.setPhase('night'); await W(300);
+      const q = (n) => [n.quest, ...(n.quests || [])].some((id) => id && ['available', 'active'].includes(s.quests.status(id)));
+      const D = (x) => (x.npc.getData && x.npc.getData('def')) || {};
+      const m = s.npcLife.movers.find((x) => x.act === 'sleep' && x.npc.name && !D(x).shop && !D(x).quest && !(D(x).quests || []).length && !D(x).questNode && !(s._resumeHost && Object.keys(s.quests.resume || {}).some((id) => s._resumeHost(id) === x.npc.name)));
+      if (!m) return { fail: 'no sleeper' };
+      const t = m.post; m.npc.x = t.x; m.npc.y = t.y; if (m.npc.body) m.npc.body.reset(t.x, t.y); m.target = null; m.delay = 0; m.path = null; m.trip = null; m.investigate = null; m.nextZz = 0;
+      await W(600); const zz = !!(m.npc._emote && m.npc._emote.texture && m.npc._emote.texture.key === 'emote_zz');
+      s.player.x = m.npc.x; s.player.y = m.npc.y + 30; s.player.facing = 'up'; if (s.player.body) s.player.body.reset(s.player.x, s.player.y);
+      s._sleeperName = m.npc.name; return { name: m.npc.name, zz, asleep: s.npcLife.asleep(m.npc) }; });
+    await frames(page, 4); await page.keyboard.press('e'); await frames(page, 6);
+    const talk = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const node = s._dlg && s._dlg.node && s._dlg.node();
+      const out = { text: node && node.text, speaker: node && node.speaker }; if (s._dlg) s._cancelDialogue();
+      // a quest beat still wins: give the sleeper a live quest and the sleepy line steps aside
+      const n = s.npcLife.movers.map((m) => m.npc).find((c) => c.name === s._sleeperName).getData('def'); const keep = n.quest; const live = Object.keys(s.quests.state).find((id) => s.quests.status(id) === 'active' || s.quests.status(id) === 'available');
+      n.quest = live; out.questWins = live ? s._sleepyLine(n) === false : 'no live quest'; n.quest = keep; s.tod.setFrac(0.4); return out; });
+    const { SLEEPY_LINES } = await import('../../src/data/time.js');
+    R.check('[night] a sleeper shows zz and answers a real E with a sleepy line; a quest they host still runs first',
+      prep.zz && prep.asleep && talk.speaker === prep.name && SLEEPY_LINES.includes(talk.text) && talk.questWins === true, JSON.stringify({ prep, talk }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

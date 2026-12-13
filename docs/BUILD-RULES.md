@@ -229,3 +229,7 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   named only world.js + worldmap.js; verify passed because it reads the WORKING tree, so the pushed HEAD was missing
   half the change. Before committing a group, run `git status --short src scripts public` and account for every line.
   Enforced by: the loop's commit step (eyes-on), 2026-12-14.
+- **I49 — An NPC's DATA is not its SPRITE.** `_npcInteract(n)` gets the data def; NpcLife, emotes and positions hold the
+  sprite (`sprite.getData('def') === n`). The sleepy-line check compared the def to the movers' sprites, so it could
+  never fire, while a test that handed it the sprite passed. Any per-NPC runtime check maps def to sprite first, and
+  its runtime test goes through the REAL E key. Enforced by: runtime T51 (real E), 2026-12-14.
