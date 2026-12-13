@@ -62,6 +62,23 @@
 
 10. **Audit log** — 2026-12-13 first-hour pass: a fresh game drew Greenhollow for a beat before the cut into the cottage (fixed: the world camera holds black until the cottage fade-in). Mid-boss-fight tracker named the fight spot, not the boss (fixed, cf13792a). Opening played in order with real keys (wake, Mara, out, Bram, greet two, M1 done, on to M2): Bram on the forge doorstep (fixed 2136e6ee, T22); the greet step never said it needs TWO villagers (tracker now counts 0/2, banner says two). Probe lessons: topic menus close with B/Q (Esc is the game menu); naive steering walks into doors, so start final approaches from an open spot.
 
+11. **World scale phase 1** (Van 2026-12-13, `docs/WORLD-SCALE-SPEC.md`): Puzzle system (logic done, unit-tested) wired
+    into the scene; incremental region streaming (no freeze crossing regions); the West Belt rebuilt as the route template
+    (Marsh moves west). Van plays it before phase 2.
+12. **Opening hook** (Van said do it, 2026-12-13): a 20-second flash-forward before "Ten winters earlier..."; one mystery
+    thread per childhood quest (the stranger at the treeline, the Flame flickering wrong, Hagga's warning) building to M6.
+13. **Music**: vet CC0 tracks; a town theme, a route theme, a tension layer near monsters, stings for a secret / a solve.
+14. **Combat variety + boss phases**: 2-3 enemy behaviours per region (charger, ranged, guarded weak point); each boss
+    changes pattern at half health and asks for its region's tool; drops that matter (crafting bits, rare charms).
+15. **Rewards to chase**: a hidden collectible set across the map (ember shards -> heart upgrades), placed as route
+    secrets; charms that change play; a progress page (shards, secrets per region, completion %).
+16. **Choices that echo** (filler between big items): more visible callbacks to deeds (villager lines, prices, the kid
+    who quotes your coin choice ten years on).
+17. **Living town** (filler): NPC daily routines (work, tavern at night, market mornings), weather (rain, Marsh fog),
+    ambient animals.
+18. **Professional finish** (filler): animated title with music, settings (volume, rebinding, text speed), save slots +
+    visible autosave, credits roll, pause menu with map/quests/stats.
+
 ## QUALITY AREAS (rotate the audits through these)
 1. **First hour** — title -> char select -> M1 -> first fight: is every step clear without a manual? any dead air?
 2. **Clarity** — prompts, tracker, map, what-is-ok-to-do (the ownership tell), consequence feedback.

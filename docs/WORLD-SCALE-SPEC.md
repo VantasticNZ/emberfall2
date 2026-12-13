@@ -1,6 +1,6 @@
 # WORLD-SCALE SPEC — a bigger world with real routes between the towns
 
-Status: DRAFT for Van's review (HARD RULE 12). Nothing here is built yet.
+Status: APPROVED in direction by Van 2026-12-13 ("yes to bigger map"); the three open choices decided on the recommended options (section 13). Phase 1 in progress.
 Van, 2026-12-13: "yes to bigger map ... paths between should look like ... a couple routes, some puzzles a bit like
 Zelda or Pokemon games, some secrets and puzzles and blocks, false trails, tempting things you can see but can't
 always access just yet." Builds on `RPG-FEEL-STANDARD.md` (the 6 pillars) and `src/data/gating.js` (the tool spine).
@@ -116,9 +116,8 @@ bramble wall, grapple anchor post, torch/brazier (or vet the LPC cavern-ruins in
 2. **Phase 2:** Foothill Pass, East Road, South Downs, built to the approved template; regions spread apart.
 3. **Phase 3:** the Spire Road extension, fast travel polish, the optional ring link.
 
-## 13. Decisions for Van
-1. **Fights on routes:** visible monsters you can see and avoid (recommended; our combat is action, like Zelda), or
-   Pokemon-style random encounters?
-2. **Shape:** keep Greenhollow as the hub with four spokes, or add the Marsh-Emberwood ring later (recommended: later)?
-3. **A bomb tool** would allow cracked-wall secrets (a Zelda staple). It is not in the tool spine today. Add it as a
-   side-quest reward, or leave cracked walls out?
+## 13. Decisions (decided 2026-12-13 by Claude on the recommended options; Van can override any of them)
+1. **Fights on routes:** visible monsters you can see and avoid, 2 to 4 per route. No random encounters.
+2. **Shape:** Greenhollow stays the hub with four routes; the Marsh-Emberwood ring link comes in phase 3.
+3. **Bomb tool:** not now. No cracked-wall puzzles depend on it; if a bomb is added later, cracked walls become a
+   Pillar 3 reopening across the routes already built.
