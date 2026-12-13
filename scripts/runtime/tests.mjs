@@ -996,7 +996,9 @@ const TESTS = [
     for (const [qid, area, giver] of CASES) {
       if (qid === 'SA1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.quests.defs.M8.choices.find((x) => x.deed === 'bogfolk_kind'); s.quests.chosen.M8 = c.id; s.quests.refresh(); });   // SA1+SA2 open from M8's kind choice (as a save records it)
       if (qid === 'NIGHT1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.95); s.quests.refresh(); });   // after dark (the clock now reaches the engine)
-      if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh(); });   // Hodge offers one at a time: SG3 first
+      if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh();
+        // and his legendary gift is due (five great shifts): it speaks FIRST, the quest on the next talk (the rt45 failure, now forced every run)
+        const sy = s.save.state.systems || (s.save.state.systems = {}); sy.counters = { ...(sy.counters || {}), anvilGreat: 5 }; if (sy.legends) delete sy.legends.hodge_masterwork; });   // Hodge offers one at a time: SG3 first
       // go there (travel is not under test): outdoor = a jump onto the region; interior/town = enter its area
       await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._areaT, null, { timeout: 8000, polling: 50 }).catch(() => {});
       const pre = await evalGame(page, async ([qid, area]) => { const s = window.__EMBER.scene.getScene('Overworld');
@@ -1032,7 +1034,14 @@ const TESTS = [
           return s.physics.overlapRect(pb.x + 1, pb.y + 1, pb.width - 2, pb.height - 2, false, true).filter((bb) => bb.enable && s.solids.contains(bb.gameObject)).length > 0; });
         if (inSolid) continue;
         await hold(page, key, 40); await frames(page, 6);
-        await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true).catch(() => {});
+        // a giver may speak FIRST about something else (Hodge's legendary gift after five great shifts, a paused talk):
+        // like a player, read it, step away and talk again — up to three times — until the quest opens
+        for (let t = 0; t < 3; t++) {
+          await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true).catch(() => {});
+          const d = await evalGame(page, (qid) => { const s = window.__EMBER.scene.getScene('Overworld'); return { open: !!s._dlg, quest: s._activeQuest === qid }; }, qid);
+          if (!d.open || d.quest) break;
+          await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); }); await frames(page, 6);
+        }
         if (await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._dlg)) break;
       }
       const got = await evalGame(page, (qid) => { const s = window.__EMBER.scene.getScene('Overworld');
