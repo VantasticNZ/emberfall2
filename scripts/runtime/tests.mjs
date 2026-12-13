@@ -1157,6 +1157,8 @@ const TESTS = [
     for (let i = 0; i < 2; i++) { await walk('w', 24); await tr('Uw' + i); await press(page, 'E', 10); await realFrames(12); await tr('UE' + i); }
     await realFrames(150);   // the solve-show pans to the gate and back
     const s2 = await st();
+    const solveSting = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._lastSting);
+    R.check('[music] the solve plays the solve sting (MUSIC-SPEC §3)', solveSting === 'sting_solve', String(solveSting));
     R.check('[belt] REAL E pushes put the boulder on the plate; the gate latches open and the puzzle is solved', s2.blk && s2.blk.tx === 38 && s2.blk.ty === 6 && s2.open && s2.solved, JSON.stringify(s2) + ' trace ' + JSON.stringify(trace));
     await tp(37.5, 8, 'left'); await realFrames(10); await walk('a', 40, true);
     const s3 = await st();
@@ -1175,6 +1177,22 @@ const TESTS = [
       return { en, rest: s.combat._inSafe(BO.x + 33 * 32, BO.y + 20.5 * 32), mirefen: (s._activeRegions || []).some((r) => r.key === 'Marsh') ? s.combat._safes.length >= 2 : null }; });
     R.check('[belt] an adult meets the route\'s three named monsters, visible, on open ground, all west of the halfway (calm near town)', enc.en.length === 3 && enc.en.every((e) => e.open && e.vis && e.tx < 32) && ['Grass Adder', 'Hollow Bats', 'Bog Watcher'].every((n) => enc.en.some((e) => e.n === n)), JSON.stringify(enc.en));
     R.check('[belt] the rest clearing is a safe spot, and Mirefen keeps its own safe zone while the Belt is loaded', enc.rest && enc.mirefen !== false, JSON.stringify({ rest: enc.rest, mirefen: enc.mirefen }));
+    // MUSIC-SPEC §4 the danger layer: the adder wakes -> the bed ducks and the pulse comes in; walk well away -> it eases out
+    const dz = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), BO = { x: 7168, y: 9376 }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const snap = () => ({ on: !!s._tensionOn, bed: s._mus ? +s._mus.volume.toFixed(2) : null, awake: s.combat.live.some((e) => e.awake) });
+      const ad = s.combat.live.find((e) => e.name === 'Grass Adder'); if (!ad) return { err: 'no adder' };
+      s.inv.hp = 999; s.player.x = ad.spr.x + 90; s.player.y = ad.spr.y; s.player.body.reset(s.player.x, s.player.y);
+      for (let i = 0; i < 40 && !s._tensionOn; i++) await wait(100); const on = snap();
+      s.player.x = BO.x + 60 * 32; s.player.y = BO.y + 13.5 * 32; s.player.body.reset(s.player.x, s.player.y);
+      for (let i = 0; i < 120 && s._tensionOn; i++) await wait(100); const off = snap();
+      return { on, off }; });
+    R.check('[music] an awake monster turns the danger layer on (bed ducked); well clear, it eases off', !!dz.on && dz.on.on && dz.on.awake && !!dz.off && !dz.off.on, JSON.stringify(dz));
+    // the secret sting: a route's hidden cache (belt_cache, anatomy.secrets) opened with a real E
+    await tp(18.5, 29.8 + 0.7, 'up'); await realFrames(30);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._lastSting = null; s.player.facing = 'up'; });
+    await press(page, 'E', 10); await realFrames(10);
+    const sec = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._lastSting);
+    R.check('[music] opening the route\'s hidden cache plays the secret sting', sec === 'sting_secret', String(sec));
   },
 
   // T25 THE COLD OPEN (OPENING-HOOK-SPEC §3, §10): a fresh New Game plays the flash-forward between char-select and
@@ -1189,6 +1207,8 @@ const TESTS = [
     await frames(page, 140);   // the fade from black (1.8 s)
     const a = await title();
     R.check('[cold open] a fresh New Game shows the cold open after char-select (not the myth cards yet)', a.mode === 'coldopen' && a.p === 0, JSON.stringify(a));
+    const au = await evalGame(page, () => { const g = window.__EMBER; return { locked: g.sound.locked, wind: g.sound.sounds.some((x) => x.key === 'amb_wind' && x.isPlaying), title: g.cache.audio.exists('mus_sacral') }; });
+    R.check('[music] the title streamed its theme in, and the cold open plays the wind (unless the browser still locks audio)', au.title && (au.wind || au.locked), JSON.stringify(au));
     await press(page, 'ENTER', 6); await press(page, 'ESC', 6); await frames(page, 20);
     const b = await title();
     R.check('[cold open] first viewing: Enter and Esc do nothing (no skip, no climb)', b.mode === 'coldopen' && b.p === 0, JSON.stringify(b));
