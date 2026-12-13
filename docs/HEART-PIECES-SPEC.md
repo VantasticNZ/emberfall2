@@ -16,6 +16,8 @@ check. Stardew's equivalent is the stardrop (permanent energy).
 - **Find:** the secret sting, the item-get flourish, and a banner: "A piece of heart! (2 of 4)". The 4th: "Your heart
   grows stronger!" with a full heal and the new heart on the HUD at once.
 - **Count:** the Gear & Stats tab (on the HP line) and the Journal tab show "Heart pieces: 3 of 8", so the player knows there's more to find.
+- **Map:** a small red heart on the world map where each FOUND piece was (a cache inside a town or dungeon shows at
+  the door you walk in by). Unfound pieces never show (Zelda's map shows what you've done, not what's left).
 - **Persistence:** the found piece ids live in the inventory save (`heartPieces`). A cache can only be opened once
   (object permanence), so a piece can't be found twice. Old saves load with none found.
 - **Children:** caches outside Greenhollow are out of a child's reach (I32), so no child rule is needed.

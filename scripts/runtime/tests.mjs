@@ -1699,6 +1699,22 @@ const TESTS = [
       /mend to full/.test(d2) && mend.worn === 'blessed_charm' && mend.now > mend.start, JSON.stringify({ d2, mend }));
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('trinket'); s.inv.hp = s.inv.stats().maxHp; });
   },
+  // THE MAP TICK (QUEUE 15): Esc + RIGHT x2 (real keys) opens the map; a red heart for each FOUND piece only, and the
+  // tick appears the moment a piece is found (no reload).
+  async function t41_heart_ticks(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { window.__EMBER.scene.getScene('Overworld').inv.heartPieces = ['hp_marsh_islet', 'hp_vault']; });
+    const look = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      return { map: !!(s._fullMap && s._fullMap.visible), spots: (s._heartSpots || []).map((p) => p.id), legend: s._fullMap.list.some((o) => o.text && /♥ heart piece found/.test(o.text)) }; });
+    await press(page, 'ESC', 10); await press(page, 'RIGHT', 4); await press(page, 'RIGHT', 6);
+    const a = await look();
+    await evalGame(page, () => { window.__EMBER.scene.getScene('Overworld').inv.heartPieces.push('hp_hollow'); }); await frames(page, 3);
+    const b = await look();
+    await press(page, 'ESC', 10); await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._menuOpen) s._closeMenu(); s.inv.heartPieces = []; });
+    R.check('[map] the Map tab (real keys) marks the two found heart pieces, and only those; the legend names the mark',
+      a.map && a.spots.length === 2 && a.spots.includes('hp_marsh_islet') && a.spots.includes('hp_vault') && a.legend, JSON.stringify(a));
+    R.check('[map] a newly found piece is marked at once', b.spots.length === 3 && b.spots.includes('hp_hollow'), JSON.stringify(b));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];
