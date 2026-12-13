@@ -46,6 +46,7 @@ import { stageAt, travelProgress } from '../systems/repairPacing.js';
 import { stepObjective, objectiveSatisfied, objectiveArrowTarget } from '../systems/questObjective.js';
 import { searchContainer, cutObject, pushBlock, grantLoot, rollLoot, enterGate } from '../systems/Interactables.js';
 import { monsterLootFor, TOUGH_ROLLS } from '../data/loot.js';
+import { theftEcho, landlordMood, landlordEcho } from '../data/echoes.js';
 import { ixClass, isSolid } from '../data/interactionClasses.js';
 import { Dialogue } from '../systems/Dialogue.js';
 import { Social } from '../systems/Social.js';
@@ -1776,7 +1777,8 @@ export class OverworldScene extends Phaser.Scene {
     const led = this.save.state.systems?.stolen; const e = led && led[name]; if (!e) return;
     if (mode === 'return' && this.inv.gold >= e.gold) {
       this.inv.addGold(-e.gold); this.karma.commit({ deed: 'stolen_returned', morality: 3, purity: 5, meta: { owner: name, gold: e.gold } });
-      delete led[name]; this.time.delayedCall(80, () => this._startGreeting(name, [e.seen ? '"...Thank you. That took something."' : '"You... took it? And brought it back? Well. Thank you for telling me."']));
+      delete led[name]; { const sy = this.save.state.systems; (sy.amends || (sy.amends = {}))[name] = { said: false }; }   // ECHOES slice 2: one warm line, later
+      this.time.delayedCall(80, () => this._startGreeting(name, [e.seen ? '"...Thank you. That took something."' : '"You... took it? And brought it back? Well. Thank you for telling me."']));
     } else if (mode === 'keep' && e.seen) this.karma.commit({ deed: 'stole', morality: -2, meta: { owner: name, kept: true } });
     if (this.saveGame) this.saveGame();
   }
@@ -2890,6 +2892,18 @@ export class OverworldScene extends Phaser.Scene {
   _greetSet(n) {
     // CHILD-DEED ECHO (sys 5 — the Fable trick): an adult NPC remembers what the CHILD did. The first matching
     // deed's lines win; falls through to greetByKarma/greeting. Data: greetByDeed: [{ deed, lines }, ...].
+    // THEFT + RENT ECHOES (ECHOES-SPEC slice 2): someone you robbed remembers (cold if they saw and you kept it; a
+    // puzzled 'someone's been at my chest' once if they never knew; one warm line after you gave it back); and the
+    // town talks once about the rent you charge now. Personal, so before deed echoes and standing lines.
+    { const sy = this.save.state.systems || (this.save.state.systems = {});
+      const t = theftEcho(n.name, sy.stolen, sy.amends, n.theftLines);
+      if (t) { if (this.saveGame) this.saveGame(); return t; }
+      if (!this.isChild && !n.shop) {
+        const here = placeOf(this.region && this.region.key);
+        const mood = landlordMood(sy.homes, (k) => !!here && String((BUILDING_DEEDS[k] || {}).town || '').toLowerCase() === here);   // place ids are the lowercase town names
+        const l = landlordEcho(n.name, mood, sy.landlordSaid || (sy.landlordSaid = {}));
+        if (l) { if (this.saveGame) this.saveGame(); return l; }
+      } }
     if (n.greetByDeed && this.karma) {
       for (const e of n.greetByDeed) {
         if (e.adult && this.isChild) continue;                    // a years-later memory waits for the grown-up (ECHOES-SPEC)
