@@ -148,6 +148,7 @@ export const WORLD = {
     { key: 'prop_house_paneled', tx: 19, ty: 9, solid: true, tint: 0xc4c4d0, door: 'gh_chapel', sign: 'prop_sign_chapel' },   // CHAPEL — fronts S
     { key: 'prop_house_paneled', tx: 29, ty: 15, solid: true, door: 'tankard_f1', sign: 'prop_sign_tavern' },                 // TAVERN — fronts S
     { key: 'prop_house_b', tx: 13, ty: 14, solid: true, tint: 0xd8c8a0, door: 'gh_store', sign: 'prop_sign_store' },         // Pem's STORE — fronts S
+    { key: 'prop_chair_wood', tx: 16.9, ty: 16.1, solid: true },   // SNIPS' CHAIR (WARDROBE-SPEC §5): the barber works in the open air
     { key: 'prop_house_a', tx: 41, ty: 11, solid: true, door: { to: 'house_generic', state: 'closed', owner: 'the household' } },   // the MANOR — a CLOSED home (knock / try)
 
     // ---- the SMITHY district (set apart, W — heat + noise) ----
@@ -417,6 +418,10 @@ export const WORLD = {
       bark: '*stands the post, eyes on the road*',
       schedule: sched([['dawn', 22, 27, 'idle'], ['day', 22, 27, 'idle'], ['dusk', 22, 27, 'idle'], ['night', 22, 27, 'idle']]) },   // gate post (static)
     // REMAINING ROLES — farmer (edge field, till loop), wood-chopper (ambient), the joiner (named presence).
+    // SNIPS THE BARBER (WARDROBE-SPEC §5): the open-air chair by Pem's store. Adults get a cut; a child gets a joke.
+    { tx: 17.8, ty: 16.6, facing: 'left', name: 'Snips the Barber', speed: 0, expression: 'happy', barber: true,
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_ginger', 'shirt_plum', 'pants_brown', 'shoes_brown'],
+      greeting: ['"Come back when there\'s more to cut than a fringe, sprout. And when you can reach the chair."'] },
     { tx: 10, ty: 34, facing: 'down', name: 'Ada', role: 'farmer', tempo: 'ambler', speed: 66, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'],
       greeting: [`The soil here is good, if you mind it. Mind it I do.`],
       greetByDeed: [   // sys 5 — the Fable trick: Ada remembers the runaway hen from when you were small

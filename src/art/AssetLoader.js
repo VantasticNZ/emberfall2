@@ -16,6 +16,7 @@ import {
 function layerDefs() {
   const m = new Map();
   for (const part of Object.values(PARTS)) {
+    if (part.lazy) continue;   // lazy parts (the barber's cuts) load on demand: AssetLoader.ensure
     for (const L of part.layers) if (!m.has(L.tex)) m.set(L.tex, L);
   }
   return m;
@@ -42,6 +43,19 @@ export const AssetLoader = {
     // the [LPC] Terrains autotile atlas (bluecarrot16 et al., CC-BY/CC-BY-SA/GPL) —
     // 32px corner-transition tiles for feathered biome edges (src/data/terrainTiles.js).
     scene.load.spritesheet('lpc_terrain', 'art/terrain/lpc_terrain.png', { frameWidth: 32, frameHeight: 32 });
+  },
+
+  // ON DEMAND (lazy parts: the barber's cuts). Loads a part's sheets if missing, registers its anims, then cb().
+  // Safe to call repeatedly; cb runs at once when the textures are already in.
+  ensure(scene, partKey, cb) {
+    const part = PARTS[partKey]; if (!part) { cb && cb(false); return; }
+    const need = [];
+    for (const L of part.layers) for (const st of (L.states || STATES)) if (!scene.textures.exists(`${L.tex}__${st}`)) need.push([L, st]);
+    const done = () => { for (const L of part.layers) { for (const st of (L.states || STATES)) this._registerState(scene, L.tex, st); this._registerPunch(scene, L.tex); } cb && cb(true); };
+    if (!need.length) { done(); return; }
+    for (const [L, st] of need) scene.load.spritesheet(`${L.tex}__${st}`, `art/eliza/${L.tex}/${st}.png`, { frameWidth: L.fw || FRAME, frameHeight: L.fw || FRAME });
+    scene.load.once('complete', done);
+    if (!scene.load.isLoading()) scene.load.start();
   },
 
   // Phase 2 (scene.create): register every layer's animation set.

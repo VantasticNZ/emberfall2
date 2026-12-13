@@ -89,6 +89,7 @@ const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its 
 const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon frame uncropped)
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
 import { HERO } from '../data/hero.js';
+import { adultParts, lookFromChild, cutPart, BARBER_STYLES, CUT_COLOURS, STYLE_NAMES, COLOUR_NAMES, CUT_PRICE } from '../data/look.js';   // WARDROBE-SPEC
 import { standingMult, standingLines } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
@@ -163,10 +164,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this.save.worldReset) this._worldResetNotice = true;
     if (!hadSave && this.isChild) { this._bootChild = true; }   // a fresh child game → load the cottage interior on create
 
-    const childParts = this.isChild ? heroChild(defaultStorage()) : HERO;
+    const childParts = this.isChild ? heroChild(defaultStorage()) : adultParts(this._lookNow()).filter((p) => !(PARTS[p] && PARTS[p].lazy));   // the grown look (WARDROBE-SPEC §4); the lazy cut is worn once loaded
     this._playerParts = childParts;   // remembered for the Gear & Stats paper-doll (same forge rig the world uses)
     this.player = new Character(this, start.x, start.y, { parts: childParts, facing: 'down', speed: this.isChild ? 130 : 150 });
     this.player.isAdult = !this.isChild; this.player.isMinor = this.isChild;
+    if (!this.isChild) this._wearLook();   // put on the saved cut (loads it on demand)
     if (!this.isChild) this.player.equip('sword');   // a CHILD carries no weapon (age-gate); the adult swings a visible sword
     // y-sort the hero by its FEET LINE (the collision base = body bottom), so it sorts against
     // buildings/rocks/trees by where it meets the ground — the SAME anchor the pixel-truth collider
@@ -1269,8 +1271,8 @@ export class OverworldScene extends Phaser.Scene {
         if (this.inv.add('iron_shield')) this.inv.equip('iron_shield');   // the adult's kit (was given to the child at boot)
         // child body → the FULL grown set, the same HERO list a reload builds (was body/head/pants/shoes only: the
         // adult walked in shirtless with the child's hair seat — player-pass 2026-12-11). Same slots replace.
-        for (const p of HERO) this.player.equip(p);
-        this._playerParts = HERO;
+        // WARDROBE-SPEC §4: you grow up as YOURSELF (the child's skin + hair colour), not one fixed hero
+        this._wearLook();
         this.player.equip('sword'); this._scaleHead(this.player);
         this._areaStack = []; this._inInterior = false;
         this.player.x = GREENHOLLOW.player.x; this.player.y = GREENHOLLOW.player.y; this.player.body.reset(this.player.x, this.player.y);
@@ -1570,6 +1572,67 @@ export class OverworldScene extends Phaser.Scene {
   // (Van: guard kettle-helms stayed small). 'hat' (helm/cap) + any head-attached slot is included, same scale
   // + same lift, so the helm stays proportional and seated. [SSOT for the gate: OverworldScene.HEAD_SLOTS]
   static HEAD_SLOTS = ['head', 'hair', 'brows', 'beard', 'hat'];
+  // THE LOOK (docs/WARDROBE-SPEC.md): the grown hero's skin + cut, saved in systems.look; derived once from the child
+  // picked at character select (lookFromChild) the first time it is needed.
+  _lookNow() {
+    const sy = this.save.state.systems || (this.save.state.systems = {});
+    return sy.look || (sy.look = lookFromChild(heroChild(defaultStorage())));
+  }
+  _wearLook(look = this._lookNow(), cb) {
+    const parts = adultParts(look), hair = parts.find((p) => PARTS[p] && PARTS[p].slot === 'hair');
+    for (const p of parts) if (p !== hair) this.player.equip(p);
+    this._playerParts = parts;
+    if (!hair) { this._lookTok = (this._lookTok || 0) + 1; this.player.unequip('hair'); this._scaleHead(this.player); cb && cb(); return; }
+    const tok = this._lookTok = (this._lookTok || 0) + 1;   // H2: a slow-loading cut must not land over a newer pick
+    AssetLoader.ensure(this, hair, () => { if (tok !== this._lookTok || !this.player || !this.player.active) return; this.player.equip(hair); this._scaleHead(this.player); cb && cb(); });
+  }
+  // SNIPS' CHAIR (WARDROBE-SPEC §5): pick a style (up/down) and a colour (left/right); the player's own sprite previews it
+  // live; E pays (15g; a trim or going bald is free), B leaves with the old look.
+  _openBarber(n) {
+    if (this._barber || this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen) return;
+    Movement.stop(this.player); this.player.facing = 'down';
+    const was = { ...this._lookNow() }, si = Math.max(0, BARBER_STYLES.indexOf(was.style)), ci = Math.max(0, CUT_COLOURS.indexOf(was.colour));
+    // at the TOP: the camera centres the player, so a lower panel would hide the very haircut being previewed
+    const BX = 184, BY = 72, BW = 400, box = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 14);
+    const bg = this.add.rectangle(BX - 20, BY - 48, BW + 40, 112, 0x0c1410, 0.95).setOrigin(0, 0).setStrokeStyle(2, 0x6a5a3a);
+    const title = this.add.text(BX, BY - 40, `${n.name}  ·  ${CUT_PRICE}g a cut`, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd98a', fontStyle: 'bold' });
+    const line = this.add.text(BX, BY - 8, '', { fontFamily: 'monospace', fontSize: '14px', color: '#e8f5e0' });
+    const cost = this.add.text(BX, BY + 18, '', { fontFamily: 'monospace', fontSize: '12px', color: '#cfe0c8' });
+    const hint = this.add.text(BX, BY + 46, '↑↓ style  ·  ←→ colour  ·  E pay  ·  B leave as you are', { fontFamily: 'monospace', fontSize: '11px', color: '#7a9a7a' });
+    box.add([bg, title, line, cost, hint]); this._registerUIPanel(box, BX - 20, BY - 48, BW + 40, 112);
+    if (this.hud2) this.hud2.setVisible(false); if (this._helpText) this._helpText.setVisible(false);
+    this._barber = { n, was, si, ci, box, line, cost };
+    this._barberNav(0, 0);
+  }
+  _barberPick() { const B = this._barber; return { skin: B.was.skin, style: BARBER_STYLES[B.si], colour: CUT_COLOURS[B.ci] }; }
+  _barberPrice() { const B = this._barber, p = this._barberPick(); return p.style === 'bald' || (p.style === B.was.style && p.colour === B.was.colour) ? 0 : CUT_PRICE; }   // bald + a trim are free
+  _barberNav(ds, dc) {
+    const B = this._barber; if (!B) return;
+    B.si = (B.si + ds + BARBER_STYLES.length) % BARBER_STYLES.length; B.ci = (B.ci + dc + CUT_COLOURS.length) % CUT_COLOURS.length;
+    const p = this._barberPick(), bald = p.style === 'bald', price = this._barberPrice();
+    B.line.setText(`Style: < ${STYLE_NAMES[p.style]} >${bald ? '' : `     Colour: < ${COLOUR_NAMES[p.colour]} >`}`);
+    B.cost.setText(bald ? 'Bald: free. "Nothing to cut, nothing to charge. I\'m an honest man."' : price ? `${price}g  (you have ${this.inv.gold}g)` : 'A trim: free.');
+    if (ds || dc) this._sfx('sfx_select', 0.3);
+    this._wearLook(p);   // the live preview, on you
+  }
+  _barberPay() {
+    const B = this._barber; if (!B) return; const price = this._barberPrice();
+    if (price > this.inv.gold) { this._sfx('sfx_deny', 0.8); this._banner(`That cut is ${price}g. You have ${this.inv.gold}g.`, 1600); return; }
+    if (price) { this.inv.addGold(-price); if (this.inv.save) this.inv.save(); }
+    this._barberClose(true);
+  }
+  _barberClose(keep) {
+    const B = this._barber; if (!B) return; this._barber = null;
+    this._unregisterUIPanel(B.box); B.box.destroy(true);
+    if (this.hud2) this.hud2.setVisible(true); if (this._helpText) this._helpText.setVisible(true);
+    const sy = this.save.state.systems || (this.save.state.systems = {});
+    if (keep) {
+      const p = { skin: B.was.skin, style: BARBER_STYLES[B.si], colour: CUT_COLOURS[B.ci] }, changed = p.style !== B.was.style || p.colour !== B.was.colour;
+      sy.look = p; if (changed) sy.cutNoticed = false; if (this.saveGame) this.saveGame();
+      this._sfx('sfx_coin', 0.7);
+      this._banner(changed ? (p.style === 'bald' ? 'Snips: "Smooth as an egg. Mind the sun."' : `Snips: "${STYLE_NAMES[p.style]}, ${COLOUR_NAMES[p.colour]}. You look like a new person. Possibly a better one."`) : 'Snips: "Tidied up. On the house."', 2600);
+    } else this._wearLook(B.was);   // walked away: back as you were
+  }
   _scaleHead(c) {
     if (!c || !c._slotLayers || !this.mods) return;
     const s = this.mods.headScale();
@@ -2293,7 +2356,7 @@ export class OverworldScene extends Phaser.Scene {
     this.choicePrice = this.add.text(this.scale.width / 2, 154, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ff8a7a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
-  _canAct() { return !this._work && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
+  _canAct() { return !this._work && !this._barber && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
   // SAFE HUB: within a combat region's no-aggro `safe` ring (the Peaks town) → the sword swings +
   // cuts foliage but deals NO combat damage (matching a GH-style safe zone). See the safe-zone rule.
   _inSafeHub() {
@@ -2652,6 +2715,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this._legendGift(n)) return;       // a LEGENDARY earned from this person (src/data/legendaries.js): given once, in their words
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
+    if (n.barber && !this.isChild) { this._openBarber(n); return; }   // WARDROBE-SPEC §5: the chair (a child just gets the greeting)
     if (n.shop && !this._fenceOpensFor(n.shop)) { if (n.topics) this._openTopics(n); else this._startGreeting(n.name, n.greeting || ['...']); return; }   // the fence plays dumb (FENCE-SPEC §2)
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
@@ -2692,6 +2756,8 @@ export class OverworldScene extends Phaser.Scene {
     if (n.greetByDeed && this.karma) {
       for (const e of n.greetByDeed) if (this.karma.hasDeed(e.deed)) return Array.isArray(e.lines) ? e.lines : [e.lines];
     }
+    // a fresh cut gets noticed ONCE, by the next person you talk to (WARDROBE-SPEC §5)
+    { const sy = this.save.state.systems || {}; if (sy.cutNoticed === false && !n.barber) { sy.cutNoticed = true; return n.name === 'Ada' ? ['Ada blinks at your hair. "Oh! It\'s very... brave. Brave is good!"'] : sy.look && sy.look.style === 'bald' ? ['"Ooh, catches the light, that does. Very aerodynamic."'] : ['"New haircut? It suits you. Snips does good work, when he\'s sober."']; } }
     // STANDING IN WORDS (STANDING-TALK-SPEC): a strong personal or place standing is SAID, not just priced
     { const sl = standingLines(n.name, this.region && this.region.key, (k) => this._standing(k)); if (sl) return sl; }
     // PURITY ECHO (the second axis people respond to — favourable to the pure; independent of morality). When an
@@ -3844,18 +3910,18 @@ export class OverworldScene extends Phaser.Scene {
   }
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
-    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._barber) { this._barberPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
-    this.input.keyboard.on('keydown-UP', () => { if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
-    this.input.keyboard.on('keydown-DOWN', () => { if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
-    this.input.keyboard.on('keydown-LEFT', () => { if (this._menuOpen) this._menuNav(-1); });
-    this.input.keyboard.on('keydown-RIGHT', () => { if (this._menuOpen) this._menuNav(1); });
+    this.input.keyboard.on('keydown-UP', () => { if (this._barber) { this._barberNav(-1, 0); return; } if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
+    this.input.keyboard.on('keydown-DOWN', () => { if (this._barber) { this._barberNav(1, 0); return; } if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
+    this.input.keyboard.on('keydown-LEFT', () => { if (this._barber) { this._barberNav(0, -1); return; } if (this._menuOpen) this._menuNav(-1); });
+    this.input.keyboard.on('keydown-RIGHT', () => { if (this._barber) { this._barberNav(0, 1); return; } if (this._menuOpen) this._menuNav(1); });
     this.input.keyboard.on('keydown-ENTER', () => { if (this._menuOpen) this._menuActivate(); });
     // CLOSE KEY (WS1.4): B (or Q) closes ANY open panel/dialog/menu. Esc toggles the GAME MENU only (below)
     // — never a dual meaning. A dialog cancels cleanly (no quest auto-complete on cancel).
-    const closePanel = () => { if (this._work) { this._workEnd(true); return; } if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
+    const closePanel = () => { if (this._work) { this._workEnd(true); return; } if (this._barber) { this._barberClose(false); return; } if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
     this.input.keyboard.on('keydown-Q', closePanel);
     this.input.keyboard.on('keydown-B', closePanel);
     this.input.keyboard.on('keydown-J', () => { if (this._canAct()) this._playerAttack(); });    // attack (swing+cut everywhere; combat damage gated inside _playerAttack)
@@ -3999,7 +4065,7 @@ export class OverworldScene extends Phaser.Scene {
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
-    const dlgOpen = !!this._work || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._work || !!this._barber || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 

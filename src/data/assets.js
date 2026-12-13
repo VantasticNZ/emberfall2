@@ -17,7 +17,8 @@
 
 export const ART_SOURCE = 'real';
 
-import { OPAQUE_BOUNDS } from './opaqueBounds.js';   // precomputed opaque-pixel bounds (build_opaque_bounds.mjs) — pixel-truth colliders
+import { OPAQUE_BOUNDS } from './opaqueBounds.js';
+import { CUT_STYLES, CUT_COLOURS } from './look.js';   // the barber's cuts (lazy parts, below PARTS)   // precomputed opaque-pixel bounds (build_opaque_bounds.mjs) — pixel-truth colliders
 
 export const TILE = 32;   // world tile px (LPC terrain native; tiled 1:1)
 export const FRAME = 64;  // character frame px
@@ -166,6 +167,15 @@ export const PARTS = {
   // a town-guard HELM (ElizaWy "Helm 05 - Kettle Helm", OGA-BY) — renders over the hair, all states aligned.
   helm_kettle: { slot: 'hat', label: 'Helm', layers: [{ tex: 'helm', z: Z.hair + 4 }] },
 };
+// THE BARBER'S CUTS (docs/WARDROBE-SPEC.md §6): 11 styles x 8 colours baked by scripts/bake_hair.py (Universal-LPC hair,
+// seated per frame on the ElizaWy adult head). LAZY: not loaded at boot (264 sheets); AssetLoader.ensure fetches a cut
+// the first time it is worn or previewed.
+// A generated part must never REPLACE a hand-written one (hair_bob_blonde was overwritten once: 11 NPCs lost their hair).
+for (const st of CUT_STYLES) for (const c of CUT_COLOURS) {
+  const key = `cut_${st}_${c}`;
+  if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
+  PARTS[key] = { slot: 'hair', label: 'Hair', lazy: true, layers: [{ tex: key, z: Z.hair }] };
+}
 
 // Character footprint (feet box) in 64px frame space — collider + y-sort anchor.
 export const CHAR_FOOTPRINT = { w: 16, h: 8, offX: 0, offY: 26 };
