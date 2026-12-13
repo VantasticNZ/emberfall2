@@ -5,13 +5,14 @@ export const WEIGHTS = { main: 0.4, side: 0.3, hearts: 0.15, legends: 0.15 };
 const isEpilogue = (id) => /^ET\d+$/.test(id);
 export const isMain = (d) => /^M\d+$/.test(d.id) || d.type === 'main';
 
-export function progressOf({ defs, status, heartPieces = [], heartTotal = 0, legendDefs = [], legendsGot = {} }) {
+export function progressOf({ defs, status, heartPieces = [], heartTotal = 0, legendDefs = [], legendsGot = {}, ctx = null }) {
   const qs = Object.values(defs || {}).filter((d) => d && d.id && !isEpilogue(d.id));
   const tally = (list) => ({ done: list.filter((d) => status(d.id) === 'complete').length, total: list.length });
   const main = tally(qs.filter(isMain)), side = tally(qs.filter((d) => !isMain(d)));
   const hearts = { done: heartPieces.length, total: heartTotal };
   const legends = { done: legendDefs.filter((l) => legendsGot[l.id]).length, total: legendDefs.length };
-  const rumours = legendDefs.filter((l) => !legendsGot[l.id]).map((l) => l.hint);
+  // a rumour you can no longer act on (its moment was in childhood) stays, marked: the choice mattered (Van 2026-12-14)
+  const rumours = legendDefs.filter((l) => !legendsGot[l.id]).map((l) => l.hint + (ctx && l.missed && l.missed(ctx) ? ' (too late now)' : ''));
   const frac = (t) => (t.total ? t.done / t.total : 1);
   const pct = Math.floor(100 * (WEIGHTS.main * frac(main) + WEIGHTS.side * frac(side) + WEIGHTS.hearts * frac(hearts) + WEIGHTS.legends * frac(legends)));
   return { main, side, hearts, legends, rumours, pct };

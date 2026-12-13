@@ -11,6 +11,7 @@ export const LEGENDARIES = [
   { id: 'hen_feather', item: 'hen_feather', giver: 'Ada', road: 'kindness',
     earned: (c) => c.adult && c.deed('chicken_helped') && c.standing('ada') >= 2,
     hint: 'Catch Henrietta gently as a child; come back to Ada grown.',
+    missed: (c) => c.adult && !c.deed('chicken_helped'),   // the childhood moment is gone: the rumour says so (Van 2026-12-14: keep it, mark it)
     lines: ['Ada\'s face lights up. "Look at you! All grown, and still the one who caught my Henrietta without a single bruise."',
       '*she presses a long golden feather into your hand* "She moulted it the week you left. She was never quick again, bless her. Maybe you will be."'] },
   { id: 'quiet_knife', item: 'quiet_knife', giver: 'Honest Rolo', road: 'crime',

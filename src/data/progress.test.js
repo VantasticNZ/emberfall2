@@ -12,3 +12,9 @@ const some = progressOf({ defs, status: (id) => (id === 'M1' ? 'complete' : 'act
 assert.equal(some.pct, Math.floor(100 * (0.4 / 3 + 0.15 * 2 / 8 + 0.15 / 2)));
 assert.deepEqual(some.rumours, ['Hint B.'], 'an earned legendary stops being a rumour');
 console.log('✓ progress: story/side split, epilogue excluded, weighted %, rumours for unearned legendaries\n\nALL 1 CHECKS PASSED ✅');
+// a rumour whose moment has passed is kept and marked (Van 2026-12-14)
+{ const L = [{ id: 'a', hint: 'Hint A.', missed: (c) => c.late }, { id: 'b', hint: 'Hint B.' }];
+  const p = progressOf({ defs: {}, status: () => null, legendDefs: L, legendsGot: {}, ctx: { late: true } });
+  assert.deepEqual(p.rumours, ['Hint A. (too late now)', 'Hint B.']);
+  const q = progressOf({ defs: {}, status: () => null, legendDefs: L, legendsGot: {}, ctx: { late: false } });
+  assert.deepEqual(q.rumours, ['Hint A.', 'Hint B.']); }
