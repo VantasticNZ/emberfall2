@@ -65,7 +65,7 @@
 11. **World scale** (Van 2026-12-13): the WHOLE map is planned in `docs/WORLD-LAYOUT-MASTER.md` (19 areas tiling the footprint with no holes, 26 walkways, 4 build phases). **Phase 1**, `docs/WORLD-SCALE-SPEC.md`: Puzzle system (logic done, unit-tested) wired
     into the scene; incremental region streaming (no freeze crossing regions); the West Belt rebuilt as the route template
     (Marsh moves west). Van plays it before phase 2.
-12. **Opening hook** (Van said do it, 2026-12-13): a 20-second flash-forward before "Ten winters earlier..."; one mystery
+12. **Opening hook** (Van said do it, 2026-12-13; spec `docs/OPENING-HOOK-SPEC.md`; the COLD OPEN is BUILT, runtime T25; the mystery threads are next): a 20-second flash-forward before "Ten winters earlier..."; one mystery
     thread per childhood quest (the stranger at the treeline, the Flame flickering wrong, Hagga's warning) building to M6.
 13. **Music**: vet CC0 tracks; a town theme, a route theme, a tension layer near monsters, stings for a secret / a solve.
 14. **Combat variety + boss phases**: 2-3 enemy behaviours per region (charger, ranged, guarded weak point); each boss
