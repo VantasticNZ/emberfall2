@@ -1264,6 +1264,38 @@ const TESTS = [
     R.check('[choice weight] returning the purse pays Phil\'s coin, shows gain + price, and Pem\'s store gives a friend\'s price', !!cw.ledger && /finder/.test(cw.ledger.gain || '') && /30g/.test(cw.ledger.price || '') && cw.phil === 3 && cw.mult < 1 && cw.gainShown && cw.priceShown, JSON.stringify(cw));
   },
 
+  // FENCE-SPEC §7: Honest Rolo, upstairs at the Tankard (adult era). A clean adult is turned away (topics, no satchel);
+  // a dark one gets the satchel; he pays 75% of value (honest: 50%); the first deal of a day costs 1 village standing,
+  // the second costs nothing. Real E / B / TAB keys.
+  async function t26_fence(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    const go = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; s._exitBlock = null; s._areaT = false;
+      s._enterArea('tankard_f2'); for (let i = 0; i < 60 && !(s.region && s.region.key === 'tankard_f2'); i++) await wait(100); await wait(1200);
+      const rolo = (s.npcLife?.movers || []).map((m) => m.npc).find((n) => n && (n.getData('def') || {}).name === 'Honest Rolo');
+      if (!rolo) return { err: 'no Rolo', region: s.region && s.region.key };
+      s.player.x = rolo.x; s.player.y = rolo.y + 40; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up'; await wait(400);
+      return { ok: true }; });
+    R.check('[fence] Honest Rolo is upstairs at the Tankard in the adult era', !!go.ok, JSON.stringify(go));
+    if (!go.ok) return;
+    const ui = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { topics: !!s._topicsOpen, shop: !!s._shopOpen, id: s._shopId, title: s._shopTitle && s._shopTitle.text }; });
+    await press(page, 'E', 12); const clean = await ui();
+    R.check('[fence] a clean adult is turned away (he plays dumb: topics, no satchel)', clean.topics && !clean.shop, JSON.stringify(clean));
+    await press(page, 'B', 8);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.commit({ morality: -20, purity: -25 }); s.inv.add('fish', 3); });
+    await press(page, 'E', 12); const dark = await ui();
+    R.check('[fence] at morality -20 his satchel opens ("no questions asked")', dark.shop && dark.id === 'rolo_fence' && /no questions asked/.test(dark.title || ''), JSON.stringify(dark));
+    await press(page, 'TAB', 8);
+    const before = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const { sellPrice } = await import('/src/systems/Economy.js'); const { item } = await import('/src/data/items/index.js');
+      const row = (s._shopStock || []).find((r) => r.id === 'fish'); s._shopSel = (s._shopStock || []).indexOf(row); s._renderShop();
+      return { gold: s.inv.gold, gh: s._standing('greenhollow'), price: row && row.price, honest: sellPrice('fish', 'Greenhollow', 5), want: Math.round(item('fish').value * 0.75) }; });
+    await press(page, 'E', 8); const one = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { gold: s.inv.gold, gh: s._standing('greenhollow') }; });
+    await press(page, 'E', 8); const two = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { gold: s.inv.gold, gh: s._standing('greenhollow') }; });
+    R.check('[fence] he pays 75% of value, more than an honest shop', before.price === before.want && before.price > before.honest && one.gold === before.gold + before.price, JSON.stringify({ before, one }));
+    R.check('[fence] the first deal of the day costs 1 village standing; the second costs nothing', one.gh === before.gh - 1 && two.gh === one.gh && two.gold === one.gold + before.price, JSON.stringify({ before, one, two }));
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
