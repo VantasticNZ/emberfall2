@@ -28,7 +28,7 @@ felt within one fight. The player must FEEL the upgrade: a steel sword should ki
 
 ## 4. Not yet (logged in DEFERRED.md)
 `frostResist` / `fireResist` need the cold and fire hazards (Peaks / Emberwood, milestone 4); `luck`, `cha`,
-`purityAura` need their consumers (loot rolls, haggling, karma-aura). Until then the item text must not over-promise.
+`purityAura` need their consumers (loot rolls, haggling, karma-aura) — BUILT 2026-12-14, docs/CHARMS-SPEC.md. Until then the item text must not over-promise.
 
 ## 5. Legendaries (BUILT 2026-12-13: the first three)
 Data: `src/data/legendaries.js` (giver, how it is earned, the giver's words). Never sold (value 0: no shop buys them).

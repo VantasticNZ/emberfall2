@@ -1669,6 +1669,36 @@ const TESTS = [
   },
   // THE JOURNAL (QUEUE 15 slice 2): Esc, then RIGHT x3 with real keys; it counts what the save holds, a legendary once
   // earned stops being a rumour, and Settings (one more RIGHT, then Enter) still opens.
+  // CHARMS (CHARMS-SPEC): equip with REAL keys from the Items tab (Esc, DOWN to the charm, E, E); the circlet's CHA reaches
+  // the shop price, and the Hearth-Blessed Charm mends past the usual half-health floor out of a fight.
+  async function t40_charms(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;
+      for (const id of ['pearl_circlet', 'blessed_charm']) if (!s.inv.has(id)) s.inv.add(id, 1); s.inv.unequip('trinket'); });
+    const equipByKeys = async (id) => {
+      const idx = await evalGame(page, (id) => Object.keys(window.__EMBER.scene.getScene('Overworld').inv.items).indexOf(id), id);
+      await press(page, 'ESC', 10); for (let i = 0; i < idx; i++) await press(page, 'DOWN', 3);
+      await press(page, 'E', 6); const desc = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._menuDesc.text);
+      await press(page, 'E', 6); await press(page, 'ESC', 10);
+      await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._menuOpen) s._closeMenu(); });
+      return desc;
+    };
+    const before = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const E = await import('/src/systems/Economy.js');
+      return { cha: s.inv.attr('cha'), price: E.buyPrice('steel_sword', 'greenhollow', s.inv.attr('cha')) }; });
+    const d1 = await equipByKeys('pearl_circlet');
+    const after = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const E = await import('/src/systems/Economy.js');
+      return { worn: s.inv.equipped('trinket'), cha: s.inv.attr('cha'), price: E.buyPrice('steel_sword', 'greenhollow', s.inv.attr('cha')) }; });
+    R.check('[charms] the Items tab says what the circlet does; worn (real keys) it adds +2 CHA and the shop price drops',
+      /CHA \+2: better prices/.test(d1) && after.worn === 'pearl_circlet' && after.cha === before.cha + 2 && after.price < before.price, JSON.stringify({ d1, before, after }));
+    const d2 = await equipByKeys('blessed_charm');
+    const mend = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const max = s.inv.stats().maxHp;
+      for (const m of (s.combat && s.combat.live) || []) if (m.mon) m.mon.dead = true;
+      s.inv.hp = Math.round(max * 0.6); s._lastHurt = s.time.now - 10000; const start = s.inv.hp;
+      await new Promise((r) => setTimeout(r, 3000)); return { worn: s.inv.equipped('trinket'), start, now: s.inv.hp, max }; });
+    R.check('[charms] the Hearth-Blessed Charm (real keys) says so, and mends past half health out of a fight',
+      /mend to full/.test(d2) && mend.worn === 'blessed_charm' && mend.now > mend.start, JSON.stringify({ d2, mend }));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('trinket'); s.inv.hp = s.inv.stats().maxHp; });
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

@@ -45,7 +45,7 @@ through its streets seamlessly). Apply the SAME pattern to the rest.
 | **Fenwick · Lost Cemetery** | Marsh (W) | next pass |
 | **Stonereach · Cragfoot** | Peaks (N) | next pass |
 | **Saltbreak · Cribbins** | Coast (E) | next pass |
-| **Gear stats with no consumer yet** (GEAR-SPEC §4): `frostResist`, `fireResist` (no cold/fire hazard exists), `luck` (no loot roll reads it), `cha` (no haggling), `purityAura` (no aura), `fuel` + `light` (lantern oil, torch: no darkness system reads them), `skillPoint` (no skill tree; the book is off the shelf), `rent` (property is the deed system's; the shop items are off the shelf). ATK/DEF/block/lifesteal/sharpen/teaches are LIVE since 2026-12-13; the ITEM-EFFECTS-CONSUMED verify gate holds the line. | GEAR-SPEC audit 2026-12-13 | Milestone 4 (the Peaks cold + Emberwood fire hazards; loot luck with the legendaries) | DEFERRED |
+| **Gear stats with no consumer yet** (GEAR-SPEC §4; `luck`, `cha`, `purityAura` BUILT 2026-12-14, CHARMS-SPEC): `frostResist`, `fireResist` (no cold/fire hazard exists), `fuel` + `light` (lantern oil, torch: no darkness system reads them), `skillPoint` (no skill tree; the book is off the shelf), `rent` (property is the deed system's; the shop items are off the shelf). ATK/DEF/block/lifesteal/sharpen/teaches are LIVE since 2026-12-13; the ITEM-EFFECTS-CONSUMED verify gate holds the line. | GEAR-SPEC audit 2026-12-13 | Milestone 4 (the Peaks cold + Emberwood fire hazards; loot luck with the legendaries) | DEFERRED |
 | **Thornwell** | Emberwood (S) | next pass |
 | **Mirage Oasis** | needs a Desert region (M3) | M3 |
 
@@ -446,3 +446,4 @@ about the gate graffiti). WHEN: the cross-region content pass.
   or sooner if Van wants roaming encounters. The quest data is loaded and waits for the deed.
 - Cameo gaps: Constable Wiremu (CAM7), Ben Dover and Dixie (GAG1) speak in their scenes but stand nowhere in the world
   (quest-only voices). Place them as townsfolk when Greenhollow's cast is next touched.
+| **More charms that change play** (a coin magnet, a lantern charm, a thief's charm with a karma cost) and a second charm slot (CHARMS-SPEC) | Charms slice 1 made the three existing charms real; new ones need new ground to hide them on | WORLD-SCALE phase 2 (new areas), then once there are 6+ charms |
