@@ -148,7 +148,8 @@ export const GREENHOLLOW_CHILDHOOD = [
         ] },
       chores: { speaker: 'Mara', text:
         "Three little jobs, if you've the legs for it: eggs from the coop by the brook, water on the " +
-        "orchard saplings, and Henrietta — the brown hen — back in her pen. She's an escape artist, that one.",
+        "orchard saplings, and Henrietta — the brown hen — back in her pen. She's an escape artist, that one. " +
+        "*she frowns at the square* And they'll not go near the Flame this week. Won't lay when it hums like that. It never used to hum.",
         options: [ { label: "I'm on it — the coop first.", end: true } ] },
     } },
   },
@@ -179,8 +180,8 @@ export const GREENHOLLOW_CHILDHOOD = [
     ],
     dialogue: { start: 'find', nodes: {
       find: { speaker: '', text:
-        "By the market stalls, a fat coin-purse lies in the mud. A few steps off, a sweating merchant " +
-        "is patting his pockets in a rising panic.",
+        "By the market stalls, a fat coin-purse lies in the mud, its old brass clasp stamped with a flame " +
+        "inside a ring of chain. A few steps off, a sweating merchant is patting his pockets in a rising panic.",
         options: [ { label: '(Pick it up.)', to: 'merchant' } ] },
       merchant: { speaker: 'Phil McCracken', here: true, text:   // 'a few steps off': he hurries over
         "My purse — oh, my purse — I'm ruined, RUINED! A season's takings! ...unless some kind little " +
@@ -221,7 +222,8 @@ export const GREENHOLLOW_CHILDHOOD = [
     dialogue: { start: 'cave', nodes: {
       cave: { speaker: 'Tam', text:
         "That's the boarded cave. Grown-ups say don't — never say why. *a plank hangs loose, just wide " +
-        "enough for someone small* ...but they're not here, are they?",
+        "enough for someone small; the boards are warm to the touch, on a cold morning, as if something " +
+        "under the hill were breathing* ...but they're not here, are they?",
         options: [
           { label: 'We should tell Bram about the loose plank.', choice: { quest: 'M4', id: 'tell' }, end: true },
           { label: '(Squeeze through the gap and look.)', choice: { quest: 'M4', id: 'explore' }, to: 'carving' },
@@ -274,6 +276,10 @@ export const GREENHOLLOW_CHILDHOOD = [
       oracle: { speaker: 'Oracle', text:
         "All is well, good people — the Flame merely burns bright tonight, nothing more. Smile, now. " +
         "It's a festival. *the smile arrives a half-beat too quick, and does not reach the eyes*",
+        options: [ { label: '(At the edge of the crowd, someone shouts.)', to: 'cloak' } ] },
+      cloak: { speaker: '', text:
+        "A cloaked woman pushes toward the Oracle, calling something you can't make out over the music. " +
+        "Two acolytes take her by the elbows, gently, firmly, and walk her away into the dark.",
         options: [ { label: '(Nearby, a small child begins to cry.)', to: 'child' } ] },
       child: { speaker: '', text:
         "A little one has started crying — frightened by the cold wind, the wrong-coloured flame, the " +
@@ -414,7 +420,8 @@ export const GREENHOLLOW_CHILDHOOD = [
 
       // --- Sela's charge -> the forge ----------------------------------------
       sela: { speaker: 'Sela', text:
-        "You've grown well. I'll not soften it: the Hearthflame is failing — not here alone, but in " +
+        "You've grown well. I watched you once, on a summer morning, from the edge of the green; you did " +
+        "not see me. *a small, tired smile* I'll not soften it: the Hearthflame is failing — not here alone, but in " +
         "every hearth across the land. Five shards were struck from it once; they must be found again. " +
         "The first lies west, in the Ashen Marsh. But first — see Hodge. You'll not go unarmed.",
         options: [ { label: '(Go to the forge.)', to: 'forge_tone' } ] },

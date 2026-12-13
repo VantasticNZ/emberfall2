@@ -1071,6 +1071,14 @@ const TESTS = [
     await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT && s.region && s.region.key === 'Greenhollow'; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
     const pre = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { child: s.isChild, int: !!s._inInterior, reg: s.region && s.region.key }; });
     R.check('[leash] precondition: a fresh game, outdoors in Greenhollow as a child', pre.child && !pre.int && pre.reg === 'Greenhollow', JSON.stringify(pre));
+    // MYSTERY THREAD 'watcher' (OPENING-HOOK-SPEC §4): on the first morning a robed woman watches from the pine edge,
+    // in view; close in and she steps back into the trees and fades, for good (a chunk flag)
+    const w0 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), w = s._watcher, v = s.cameras.main.worldView;
+      return w ? { vis: w.spr.visible && w.spr.alpha > 0.5, inView: w.spr.x > v.x && w.spr.x < v.right && w.spr.y > v.y && w.spr.y < v.bottom } : null; });
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), w = s._watcher; if (!w) return; s.player.x = w.spr.x - 4 * 32; s.player.y = w.spr.y; s.player.body.reset(s.player.x, s.player.y); });
+    await frames(page, 90);
+    const w1 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), w = s._watcher; return w ? { gone: !w.spr.visible || w.spr.alpha < 0.05, flag: !!s.save.getChunkFlag(w.cx, w.cy, 'watcher_gone') } : null; });
+    R.check('[watcher] the robed watcher stands in view on the first morning; close in and she fades for good', !!w0 && w0.vis && w0.inView && !!w1 && w1.gone && w1.flag, JSON.stringify({ w0, w1 }));
     await frames(page, 20);
     const KEY = { west: 'a', east: 'd', north: 'w' }, out = [];
     // a teleport re-streams regions: one rebuild can take ~25s in headless software-WebGL (the known full-rebuild

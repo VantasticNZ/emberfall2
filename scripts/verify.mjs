@@ -275,6 +275,27 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`ROUTE-ANATOMY: ${REGIONS.filter((r) => r.anatomy).length} rebuilt route(s) have every part they claim`);
 }
 
+// MYSTERY-THREADS (OPENING-HOOK-SPEC §4) — every childhood wrong-note has its later answer: each thread's seed text and
+// payoff text must really be in that quest node's dialogue (a site seed must exist in the scene), so no set-up is left
+// hanging and no payoff is orphaned by a dialogue rewrite.
+{
+  const { MYSTERY_THREADS } = await import('../src/data/mysteryThreads.js');
+  const qlist = Array.isArray(QUESTS) ? QUESTS : Object.values(QUESTS);
+  const nodeText = (qid, node) => { const q = qlist.find((x) => x.id === qid); const n = q && q.dialogue && q.dialogue.nodes && q.dialogue.nodes[node]; return n && typeof n.text === 'string' ? n.text : null; };
+  const scene = readFileSync(join(ROOT, 'src/scenes/OverworldScene.js'), 'utf8');
+  const bad = [];
+  for (const t of MYSTERY_THREADS) {
+    for (const side of ['seed', 'payoff']) {
+      const x = t[side];
+      if (x.node) { const tx = nodeText(x.quest, x.node); if (tx == null) bad.push(`${t.id}: ${side} node ${x.quest}.${x.node} not found`); else if (!tx.includes(x.text)) bad.push(`${t.id}: ${side} text missing from ${x.quest}.${x.node}: "${x.text}"`); }
+      else if (x.site) { const fn = (x.site.match(/OverworldScene\.(\w+)/) || [])[1]; if (!fn || !scene.includes(`${fn}(`)) bad.push(`${t.id}: ${side} site ${x.site} has no ${fn}() in OverworldScene`); }
+      else bad.push(`${t.id}: ${side} has neither node nor site`);
+    }
+  }
+  if (bad.length) fail('MYSTERY-THREADS violation(s):\n' + bad.map((s) => '      ' + s).join('\n'));
+  else ok(`MYSTERY-THREADS: ${MYSTERY_THREADS.length} childhood threads each have their seed and their later payoff`);
+}
+
 // 8) CHANNELLED-NOT-OPEN — a `route:true` region must not contain a large open
 //    walkable block (it'd read as open field, not a channelled route; §2.4 / Ph5b).
 {

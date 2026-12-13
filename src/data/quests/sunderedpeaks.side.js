@@ -35,7 +35,8 @@ export const SUNDERED_PEAKS_SIDE = [
         "'ere, the gits.' The wanderer's trail again. You note it, and read on.",
         options: [ { label: '(Note the Pem clue; piece the lie together.)', deed: 'pem_clue_peaks', meta: { hunt: 'pem' }, to: 'piece' } ] },
       piece: { speaker: '', text:
-        "Set side by side, the records damn the Order plainly: they catalogued the god's screaming, the " +
+        "Every order is sealed with the same mark: a flame inside a ring of chain, the mark on a merchant's " +
+        "purse in Greenhollow, long ago. Set side by side, the records damn the Order plainly: they catalogued the god's screaming, the " +
         "spreading sickness, and the order to 'maintain the comfortable account' regardless. They knew. " +
         "For generations, they knew.",
         options: [ { label: '(Take the proof.)', choice: { quest: 'SP1', id: 'read' }, end: true } ] },

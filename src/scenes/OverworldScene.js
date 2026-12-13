@@ -701,6 +701,7 @@ export class OverworldScene extends Phaser.Scene {
     if (R.m3) this._buildM3(R);   // M3: the physical purse
     this._buildResumeSites(R);   // places a paused quest conversation resumes at (node.site)
     if (R.key === 'Greenhollow' && this.isChild) this._buildChildhoodSpine(R);
+    if (R.key === 'Greenhollow' && this.isChild) this._buildWatcher(R);   // M1 mystery thread: the robed watcher (OPENING-HOOK-SPEC §4)
     if (R.key === 'Greenhollow' && !this.isChild) this._scorchMark(R);   // M7: "a black scorch where the Hearthflame stood"
     if (R.key === 'Greenhollow' && !this.isChild && this.quests.status('M7') === 'available') this._kickQuest('M7', 1600, false);   // reloaded before the return played
     if (R.key === 'Greenhollow' && this.isChild) {   // re-dress the festival / the burning after any region rebuild
@@ -716,6 +717,33 @@ export class OverworldScene extends Phaser.Scene {
   // beats with no overworld start; here we give the early ones a DISCOVERABLE physical trigger (per L-laws), and
   // the later ones chain automatically (the festival → that night's burning → the ten-winter skip → adult). The
   // dialogue → _closeDialogue path auto-completes each beat + unlocks the next, so a START is all each needs.
+  // THE ROBED WATCHER (mystery thread 'watcher', src/data/mysteryThreads.js; paid off by Sela in M7): on the child's
+  // first morning (M1 not yet done) a robed woman in Sela's own look stands at the pine edge east of the cottages,
+  // watching. Come within 4.5 tiles and she steps back into the trees and fades; gone for good in this save (a chunk
+  // flag). A ghost: no collision, no prompt, no quest - a sight, not a scene.
+  _buildWatcher(R) {
+    this._watcher = null;
+    if (this.quests.status('M1') === 'complete') return;
+    const x = R.origin.x + 46.6 * TILE, y = R.origin.y + 27.2 * TILE, [cx, cy] = cidOf(x, y);   // open grass between the east cottage and the pines, in view from the first step outdoors
+    if (this.save.getChunkFlag(cx, cy, 'watcher_gone')) return;
+    const w = new Character(this, x, y, { parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'], facing: 'left', speed: 0 });
+    this.add.existing(w); if (w.body) w.body.enable = false;
+    w.name = 'watcher'; w.setAlpha(0.92);
+    DepthSort.track(w, CHAR_FOOTPRINT.offY);
+    if (this.uiCamera) this.uiCamera.ignore(w);
+    this._regionObjs.push(w);
+    this._watcher = { spr: w, cx, cy, going: false };
+  }
+  _watcherTick() {
+    const W = this._watcher; if (!W || W.going || !W.spr.active) return;
+    const d = Math.hypot(this.player.x - W.spr.x, this.player.y - W.spr.y);
+    if (d < 4.5 * TILE || this.quests.status('M1') === 'complete') {
+      W.going = true; this.save.setChunkFlag(W.cx, W.cy, 'watcher_gone', true);
+      W.spr.facing = 'right'; if (W.spr.setState) W.spr.setState('walk', 40);
+      this.tweens.add({ targets: W.spr, x: W.spr.x + 28, alpha: 0, duration: 900, ease: 'Sine.easeIn', onComplete: () => { DepthSort.untrack(W.spr); W.spr.setVisible(false); } });
+    }
+  }
+
   _buildChildhoodSpine(R) {
     const O = R.origin, T = TILE;
     this._childSites = {
@@ -1920,6 +1948,7 @@ export class OverworldScene extends Phaser.Scene {
   _unloadAllRegions() {
     for (const o of (this._regionObjs || [])) { DepthSort.untrack(o); if (o.body) this.solids.remove(o); o.destroy(); }
     this._pendingRegions = []; this._regionTarget = null;   // a full unload cancels any staged neighbour builds
+    this._watcher = null;
     this._puzzleSets = null;   // rebuilt from data + the save on the next build: an UNSOLVED puzzle starts fresh (no soft-lock)
     this._regionObjs = []; this._chestSprites = []; this._hen = null; this._m2Sites = null; this._childSites = null; this._eggs = null;   // M2 hen/eggs/sites + childhood-spine triggers belong to the loaded region
     if (this.combat) this.combat.destroyAll();   // despawn enemies (killed state persists in save deltas)
@@ -3802,6 +3831,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (!this._inInterior && this._leashCam !== this.isChild) { this._leashCam = this.isChild; this._applyInteriorCamera(false); }   // age changed (any path): re-bound the view
     if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);
+    if (this._watcher) this._watcherTick();
     if (this._puzzleSets && !dlgOpen) this._puzzleTick();   // the child stays in Greenhollow (Van 2026-12-13)
     if (this._pendingRegions && this._pendingRegions.length) this._appendRegion(this._pendingRegions.shift());   // one staged neighbour per frame
     else if (!this._inInterior && !this._areaT && ((this._rgTick = (this._rgTick || 0) + 1) % 12) === 0) {   // the tighter range needs a check between chunk crossings

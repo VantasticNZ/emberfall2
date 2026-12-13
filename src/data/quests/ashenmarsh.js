@@ -58,7 +58,8 @@ export const ASHEN_MARSH = [
         "her, and leave honest folk be.",
         options: [ { label: '(Cross to Hagga.)', to: 'hagga' } ] },
       hagga: { speaker: 'Hagga', step: 'hagga', text:
-        "So. Sela sent you west, and west you came. *sharp eyes, an old grief under them* Sit, child. " +
+        "So. Sela sent you west, and west you came. *sharp eyes, an old grief under them* I saw you once, " +
+        "at the festival, the year it burned. I tried to warn them. They walked me out of my own village. Sit, child. " +
         "There's a truth here the oracles would burn me twice over for — but not yet; you'd not believe " +
         "it yet. First, the Sunken Shrine, out in the black water. Bring back what sleeps down there, " +
         "and I'll tell you what your precious Hearthflame really is.",
@@ -158,7 +159,8 @@ export const ASHEN_MARSH = [
       truth: { speaker: 'Hagga', text:
         "That warmth in your hand is no holy fire, child. The Hearthflame is ALIVE — a god, old as the " +
         "first hearth, broken into five shards and BOUND by the oracles, generations gone. It has been " +
-        "screaming ever since. That scream is the wind off the mountain. Its dying is the sickness in " +
+        "screaming ever since. The beasts always knew: a hen won't lay beside a living thing in pain. " +
+        "That scream is the wind off the mountain. Its dying is the sickness in " +
         "the land. And the oracles have known all along — they lie to keep their order, and they call " +
         "the lie a mercy.",
         options: [ { label: '(...and Sela is one of them.)', to: 'decide' } ] },

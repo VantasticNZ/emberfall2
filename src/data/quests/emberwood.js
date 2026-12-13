@@ -84,7 +84,8 @@ export const EMBERWOOD = [
     dialogue: { start: 'enter', nodes: {
       enter: { speaker: '', step: 'enter', text:
         "Ember Hollow is the wood's wound — a clearing where fire and frost meet and tear at each other " +
-        "without end, and the air itself shudders, like something vast holding back a scream.",
+        "without end, and the air itself shudders, like something vast holding back a scream. The stone " +
+        "underfoot is warm, like the boards of a cave mouth far to the north, a long time ago.",
         options: [ { label: '(Look for a way through.)', to: 'firefrost' } ] },
       firefrost: { speaker: '', step: 'firefrost', site: { area: 'dgn_hollow', tx: 3, ty: 10.4, prompt: 'Touch the split altar', via: { Emberwood: { tx: 18, ty: 23 } } }, text:
         "Fused into the split altar of ember and ice, the FIRE/FROST — the gift of " +
