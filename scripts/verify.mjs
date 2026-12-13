@@ -319,6 +319,31 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`CHOICE-WEIGHT: ${covered} choices in covered regions each cost and pay; whole game ${weighted}/${total} weighted`);
 }
 
+// ITEM-EFFECTS-CONSUMED (GEAR-SPEC §1; 2026-12-13) — every effect an item carries must be READ by the running game, or be
+// listed as deferred (with its DEFERRED.md row). The class this guards: the menu promised ATK/DEF/block and combat read
+// none of it. A consumer is a needle in a file the scene runs (the scene itself, or a system it imports AND calls).
+{
+  const S = 'src/scenes/OverworldScene.js', rd = (f) => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch (_) { return ''; } };
+  const CONSUMED = {
+    atk: [['src/systems/Gear.js', 'e.atk'], [S, 'gearStats(']], def: [['src/systems/Gear.js', 'e.def'], [S, 'damageTaken(']],
+    block: [['src/systems/Gear.js', 'e.block'], [S, 'shieldBlock(']], lifesteal: [['src/systems/Gear.js', 'e.lifesteal'], [S, 'lifestealHeal(']],
+    heal: [[S, 'e.heal']], food: [[S, 'e.food']], sharpen: [[S, 'e.sharpen']],
+    teaches: [['src/systems/Economy.js', 'eff.teaches'], [S, 'learnBook(']],
+  };
+  const DEFERRED_EFFECTS = ['frostResist', 'fireResist', 'luck', 'cha', 'purityAura', 'fuel', 'light', 'skillPoint', 'rent'];   // GEAR-SPEC §4 + DEFERRED row
+  const items = await import(pathToFileURL(join(ROOT, 'src/data/items/index.js')).href);
+  const all = items.ITEMS || items.items; const arr = Array.isArray(all) ? all : Object.values(all);
+  const keys = new Set(); for (const it of arr) for (const e of it.effects || []) for (const k of Object.keys(e)) keys.add(k);
+  const bad = [];
+  for (const k of keys) {
+    if (CONSUMED[k]) { for (const [f, needle] of CONSUMED[k]) if (!rd(f).includes(needle)) bad.push(`${k}: consumer "${needle}" missing from ${f}`); }
+    else if (!DEFERRED_EFFECTS.includes(k)) bad.push(`${k}: no consumer and not deferred (items: ${arr.filter((i) => (i.effects || []).some((e) => k in e)).map((i) => i.id).join(', ')})`);
+  }
+  const defRow = rd('docs/DEFERRED.md'); for (const k of DEFERRED_EFFECTS) if (keys.has(k) && !defRow.includes('`' + k + '`')) bad.push(`${k}: deferred but not named in docs/DEFERRED.md`);
+  if (bad.length) fail('ITEM-EFFECTS-CONSUMED:\n' + bad.map((x) => '      ' + x).join('\n'));
+  else ok(`ITEM-EFFECTS-CONSUMED: ${[...keys].filter((k) => CONSUMED[k]).length} item effects read by the game; ${[...keys].filter((k) => DEFERRED_EFFECTS.includes(k)).length} deferred with a DEFERRED row`);
+}
+
 // JOKES-PRESENT (CHOICE-WEIGHT-SPEC §6; Van 2026-12-13) — the load-bearing gags in src/data/jokes.js are still in their files.
 {
   const { JOKES } = await import('../src/data/jokes.js');
