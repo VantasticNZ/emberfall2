@@ -1559,6 +1559,26 @@ const TESTS = [
     const a3 = await st();
     R.check('[armour] unequipping clears it', !a3.body && !a3.part, JSON.stringify(a3));
   },
+  // WARDROBE-SPEC slice 3b: each weapon swings in its own colours. A real J with the steel sword draws the plain sword; with
+  // the Bloodbound Blade and the Tideglass Blade it draws their own swing sheets (the rendered texture mid-swing).
+  async function t35_weapon_looks(page, R) {
+    await toGH(page);
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld');
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    const swing = async (id) => {
+      await evalGame(page, (id) => { const s = window.__EMBER.scene.getScene('Overworld'); if (!s.inv.has(id)) s.inv.add(id, 1); s.inv.equip(id); s._syncEquipVisual(); }, id);
+      await frames(page, 40);
+      await page.keyboard.press('j'); await frames(page, 3);
+      const r = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), L = (s.player._slotLayers || {}).weapon || [];
+        return { part: s.player.equippedIn('weapon'), tex: L.map((x) => x.texture.key), visible: L.some((x) => x.visible) }; });
+      await frames(page, 40); return r;
+    };
+    const a = await swing('steel_sword'), b = await swing('corrupt_blade'), c = await swing('tideglass_blade');
+    R.check('[weapons] a real J with the steel sword swings the plain sword', a.part === 'sword' && a.tex.some((t) => /^sword_front__attack/.test(t)), JSON.stringify(a));
+    R.check('[weapons] the Bloodbound Blade and the Tideglass Blade swing in their own colours (their own sheets drawn mid-swing)',
+      b.part === 'swing_corrupt_blade' && b.tex.some((t) => /^swing_corrupt_blade_front__attack/.test(t)) && c.part === 'swing_tideglass_blade' && c.tex.some((t) => /^swing_tideglass_blade_front__attack/.test(t)), JSON.stringify({ b, c }));
+  },
 
 ];
 

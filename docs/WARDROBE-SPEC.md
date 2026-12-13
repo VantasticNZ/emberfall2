@@ -83,8 +83,11 @@ the barber turns a child away with a joke). A helmet hides hair (later slice).
 - **A child's armour counts but is not drawn** (the art is cut for the grown body). Equip/unequip/swap update at once; the
   Gear & Stats doll shows it.
 - **Loader fix found here:** lazy parts now wait on their OWN files, not the loader's batch 'complete' (H11).
-- **Not yet (DEFERRED):** hats/helmets (no hat items exist yet; the art does), a distinct look per weapon (every weapon
-  draws the one sword), shield looks per shield.
+- **A swing per weapon (BUILT 2026-12-13, runtime T35):** the sword's blade + swing trail recoloured per weapon by
+  `scripts/bake_weapons.py` (wood, dull iron, sea glass, blood, gilded steel, blackened; the steel sword keeps the original);
+  hilt and outline untouched. Same SHAPE for all: a maul or a knife still swings a blade's arc (a shape per weapon type
+  needs weapon art seated to the ElizaWy hand per frame: DEFERRED).
+- **Not yet (DEFERRED):** hats/helmets (no hat items exist yet; the art does), a weapon SHAPE per type, shield looks.
 
 ## 9. Decisions taken (loop rule; Van may overturn)
 1. Universal LPC hair seated on ElizaWy heads (no new downloads), proven by the spike.
