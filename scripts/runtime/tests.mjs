@@ -1241,11 +1241,13 @@ const TESTS = [
      // M3 (first-hour audit 2026-12-13): the purse with a real E, the choice by its NUMBER key, and a reaction beat
     // before the quest closes (it used to end in silence; number keys did nothing)
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), G = 9216, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); await wait(2500);
+      // out of the cottage FOR SURE (late in a long suite the exit can take longer): retry until outside, then settle
+      for (let i = 0; i < 40 && s._inInterior; i++) { s._exitBlock = null; s._areaT = false; if (i % 10 === 0) s._enterArea('back'); await wait(250); }
+      await wait(1500);
       for (const q of ['M1', 'M2']) if (s.quests.status(q) !== 'complete') { if (s.quests.status(q) === 'available') s.quests.start(q); s.quests.complete(q); }
       s.quests.refresh(); await wait(800);
       s.player.x = G + 19.5 * 32 + 16; s.player.y = G + 17.6 * 32 + 16 - 22; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
-      for (let i = 0; i < 40 && !(s._purse && s._purse.visible); i++) await wait(100);   // it shows on its 500 ms offer tick
+      for (let i = 0; i < 80 && !(s._purse && s._purse.active && s._purse.visible); i++) await wait(100);   // built with the region, shown on its 500 ms offer tick
       return { inside: !!s._inInterior, m3: s.quests.status('M3'), purse: !!(s._purse && s._purse.active && s._purse.visible), pobj: !!s._purse, picked: !!s._pursePicked, child: s.isChild, imgs: s.children.list.filter((o) => o.texture && o.texture.key === 'purse_drop').length, dlg: !!s._dlg, region: s.region && s.region.key }; }).then((st) => { R._m3pre = st; });
     await press(page, 'E', 20);
     // read through the narration (it can page) until Phil's choice node is up: driven by the node shown, not by press counts
