@@ -148,8 +148,9 @@ export const BOSSES = {
     trick: { tool: TOOLS.tool_lantern, desc: "Lantern-light strips its shroud so your blows land." },
     twistDesc: 'At half health it tears off the last of the shroud and rampages.',
     phases: [
-      { behaviour: 'shielded' },                                   // shrouded: must use the lantern (trick) or flank
-      { belowHp: 0.5, behaviour: 'brute', twist: 'enraged' },      // the twist
+      { behaviour: 'shielded' },                                   // shrouded: flank it (the lantern widens the window)
+      { belowHp: 0.66, behaviour: 'caster', line: 'The shroud tears. It calls the black water.' },
+      { belowHp: 0.33, behaviour: 'brute', twist: 'enraged', line: 'Drowned and furious, it rises to crush you.' },
     ],
   },
 
@@ -162,8 +163,9 @@ export const BOSSES = {
     trick: { tool: TOOLS.tool_grapple, desc: 'Grapple its shield-arm to haul it off-balance, then strike.' },
     twistDesc: 'At half armour it tears loose of its mounts and rampages.',
     phases: [
-      { behaviour: 'shielded' },                                   // armoured: grapple (trick) or flank
-      { belowHp: 0.5, behaviour: 'brute', twist: 'unleashed' },    // the twist
+      { behaviour: 'shielded' },
+      { belowHp: 0.66, behaviour: 'charger', line: 'Its shield-arm hangs broken. It charges.' },
+      { belowHp: 0.33, behaviour: 'brute', twist: 'enraged', line: 'It casts the shield aside.' },
     ],
   },
   feverheart: {
@@ -172,8 +174,9 @@ export const BOSSES = {
     trick: { tool: TOOLS.tool_firefrost, desc: 'Freeze its burning half or burn its frozen half, then strike the side you changed.' },
     twistDesc: 'At half health it stops fighting like a monster and starts flinching like something in pain.',
     phases: [
-      { behaviour: 'shielded' },                                   // alternating: fire/frost the side it shows (trick) or flank
-      { belowHp: 0.5, behaviour: 'brute', twist: 'pained' },    // the twist
+      { behaviour: 'caster' },
+      { belowHp: 0.6, behaviour: 'charger_electric', line: 'Fire and frost twist together. Do not touch it while it crackles.' },
+      { belowHp: 0.3, behaviour: 'brute', twist: 'enraged', line: 'The fever breaks into rage.' },
     ],
   },
   warden: {
@@ -182,8 +185,10 @@ export const BOSSES = {
     trick: { tool: TOOLS.tool_firefrost, desc: 'Everything the road taught you: burn or freeze the side it guards, then strike.' },
     twistDesc: 'At half health it stops defending the god and begs you to end it.',
     phases: [
-      { behaviour: 'shielded' },                                   // every guardian's guard, fused
-      { belowHp: 0.5, behaviour: 'brute', twist: 'begging' },      // the twist: it wants it over
+      { behaviour: 'shielded' },
+      { belowHp: 0.75, behaviour: 'caster', line: 'It speaks with the Drowned Guardian\'s voice.' },
+      { belowHp: 0.5, behaviour: 'charger_electric', line: 'The Feverheart\'s storm runs through it.' },
+      { belowHp: 0.25, behaviour: 'brute', twist: 'enraged', line: 'Everything the road taught you. One last time.' },
     ],
   },
   tideward: {
@@ -192,8 +197,9 @@ export const BOSSES = {
     trick: { tool: TOOLS.tool_hookshot, desc: 'Hookshot it onto the broken spikes when it rears, then strike.' },
     twistDesc: 'At half health it sheds its chains and thrashes.',
     phases: [
-      { behaviour: 'shielded' },                                   // slick + coiled: hookshot it onto the spikes (trick) or flank
-      { belowHp: 0.5, behaviour: 'brute', twist: 'thrashing' },    // the twist
+      { behaviour: 'ranged' },
+      { belowHp: 0.6, behaviour: 'jumper', line: 'The tide pulls back. It leaps.' },
+      { belowHp: 0.3, behaviour: 'brute', twist: 'enraged', line: 'Beached and enraged.' },
     ],
   },
 };

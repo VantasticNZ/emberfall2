@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { ARCHETYPES, BOSSES, archetype } from '../data/monsters/index.js';
+export const PHASE_CHANGE_S = 0.9;   // the boss's phase-change beat (BOSS-PHASES-SPEC)
 
 export class Monster {
   constructor(def, params = {}) {
@@ -28,6 +29,7 @@ export class Monster {
     this.twists = 0;
     this._revealed = false;
     this._activePhase = null;
+    this.changeT = 0;                     // BOSS-PHASES-SPEC: the phase-change beat (seconds left; invulnerable, frozen)
     this._setBehaviour(this._behaviourForHp(def));
   }
 
@@ -54,9 +56,15 @@ export class Monster {
   isHidden() { return this.flag('hidden') && !this._revealed; }
   touchDamage() { return this.flag('touchDamage'); }
 
+  /** the behaviour this monster is running NOW (a boss: its current phase's archetype) */
+  behaviour() { return this._activePhase ? this._activePhase.behaviour : this.id; }
+  phaseLine() { return (this._activePhase && this._activePhase.line) || null; }
+  isTurning() { return this.changeT > 0; }
+
   // ---- the clock ------------------------------------------------------------
   update(dt) {
     if (this.dead) return this;
+    if (this.changeT > 0) { this.changeT = Math.max(0, this.changeT - dt); return this; }   // the phase-change beat: it holds
     const s = this._cur();
     if (s.dur != null) {
       this.elapsed += dt;
@@ -69,12 +77,15 @@ export class Monster {
   /** Strike it. opts: { angle:'flank'|'front', tool, aoe, aoeCount, contact }. */
   hit(dmg = 0, opts = {}) {
     if (this.dead) return { dealt: 0, blocked: true, reason: 'dead' };
+    if (this.changeT > 0) return { dealt: 0, blocked: true, reason: 'turning' };   // swings spark off during the change beat
     if (this.isInvulnerable()) {
       // charged/electric: striking it does nothing AND shocks you back
       return { dealt: 0, blocked: true, reason: 'invulnerable', recoil: this.touchDamage() ? (dmg || this._cur().flags?.touch || 0) : 0 };
     }
     if (this.isGuarding()) {
-      const bypass = opts.angle === 'flank' || (this.trick && opts.tool === this.trick.tool);
+      // only a FLANK gets past a guard (BOSS-PHASES-SPEC: owning the trick tool used to bypass every guard, so the
+      // shield never mattered); the trick tool WIDENS the flank window instead (EnemyController._angleTo)
+      const bypass = opts.angle === 'flank';
       if (!bypass) return { dealt: 0, blocked: true, reason: 'guarding' };
     }
     if (this.count > 1) { // swarm: AoE clears many, single hit one
@@ -92,7 +103,7 @@ export class Monster {
     if (!this.phases) return;
     const prev = this._activePhase;
     const fsm = this._behaviourForHp({ id: this.id });
-    if (this._activePhase !== prev) { this._setBehaviour(fsm); this.twists++; }
+    if (this._activePhase !== prev) { this._setBehaviour(fsm); this.twists++; this.changeT = PHASE_CHANGE_S; }   // one beat, even across two gates
   }
   /** Interrupt a channel (caster). Returns true if it landed. */
   interrupt() {

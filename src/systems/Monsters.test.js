@@ -100,13 +100,28 @@ pass(`all ${ALL.length} archetypes spawn + carry a "what beats it" counter`);
   assert.equal(boss.trick.tool, 'tool_lantern');        // the trick
   assert.ok(boss.isGuarding());                          // phase 1: shrouded/shielded
   assert.equal(boss.hit(20, { angle: 'front' }).blocked, true);  // can't just swing
-  assert.equal(boss.hit(20, { tool: 'tool_lantern' }).dealt, 20); // lantern (trick) strips the shroud
-  // chunk it past the half-HP gate -> the TWIST (enrages into a BRUTE)
-  while (boss.hp / boss.maxHp > 0.5) boss.hit(20, { tool: 'tool_lantern' });
-  assert.ok(boss.twists >= 1);                           // the twist fired
-  assert.equal(boss.fsm, ARCHETYPES.brute.states ? boss.fsm : boss.fsm); // (now running the brute FSM)
-  assert.ok('windup' in boss.fsm.states);               // it is the brute behaviour now
-  pass('BOSS (Drowned Guardian) = shielded + lantern TRICK + a half-HP TWIST into a brute');
+  assert.equal(boss.hit(20, { angle: 'front', tool: 'tool_lantern' }).blocked, true); // the tool alone no longer bypasses (BOSS-PHASES-SPEC)
+  assert.equal(boss.hit(20, { angle: 'flank' }).dealt, 20); // a flank lands
+  // past 66% -> phase 2 (caster), with the change BEAT: invulnerable + frozen for PHASE_CHANGE_S
+  while (boss.hp / boss.maxHp > 0.66) boss.hit(10, { angle: 'flank' });
+  assert.equal(boss.twists, 1); assert.equal(boss.behaviour(), 'caster'); assert.ok(boss.isTurning());
+  assert.equal(boss.hit(20, { angle: 'flank' }).reason, 'turning', 'no free damage during the turn');
+  assert.ok(/black water/.test(boss.phaseLine()));
+  boss.update(1.0); assert.ok(!boss.isTurning());
+  // ONE big hit across the last gate -> the later phase, one beat
+  boss.hit(boss.hp - 1, { angle: 'flank' }); assert.equal(boss.behaviour(), 'brute'); assert.equal(boss.twists, 2);
+  assert.ok('windup' in boss.fsm.states);
+  pass('BOSS (Drowned Guardian): flank the shroud, a caster at 66%, a brute at 33%; each change is a 0.9s beat with its line');
+}
+{ // every boss: distinct phases in order, and a hit across TWO gates fires one change into the later phase
+  const { BOSSES: B } = await import('../data/monsters/index.js');
+  for (const id of Object.keys(B)) {
+    const b = spawn(id); const seq = b.phases.map((p) => p.behaviour);
+    assert.ok(seq.length >= 3, `${id} has at least three phases`); assert.equal(new Set(seq).size, seq.length, `${id} phases are all different`);
+    b.hit(Math.ceil(b.maxHp * 0.7), { angle: 'flank' }); b.update(1);
+    assert.equal(b.twists, 1, `${id}: one change across two gates`);
+  }
+  pass('all five bosses: 3+ distinct phases; a hit across two gates is one change into the later phase');
 }
 
 // 9) a mid-fight monster serializes + restores -------------------------------

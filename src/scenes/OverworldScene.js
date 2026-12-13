@@ -202,7 +202,8 @@ export class OverworldScene extends Phaser.Scene {
       else { const d = (A.center.y < B.center.y ? -1 : 1) * Math.min(oy / 2 + 0.5, 2); a.y += d; b.y -= d; }
     });
     this.physics.add.collider(this.npcSolids, this.solids);
-    this.combat = new EnemyController(this, { solids: this.solids, onPlayerHit: (dmg, info) => this._onPlayerHit(dmg, info), onPlayerRecoil: (dmg) => this._onPlayerRecoil(dmg) });
+    this.combat = new EnemyController(this, { solids: this.solids, onPlayerHit: (dmg, info) => this._onPlayerHit(dmg, info), onPlayerRecoil: (dmg) => this._onPlayerRecoil(dmg),
+      onBossPhase: (e, line) => this._onBossPhase(e, line) });
     this._buildCombatUI();
     this._blockArcG = this.add.graphics().setDepth(DEPTH.OVERLAY);
 
@@ -2225,6 +2226,11 @@ export class OverworldScene extends Phaser.Scene {
     });
   }
   // M9 "Raise the Lantern" at the guardian beat → the real boss fight (lantern strips shroud)
+  // BOSS-PHASES-SPEC: a boss changes phase — a beat you can see and hear (it holds, flashing; the camera shakes; its line)
+  _onBossPhase(e, line) {
+    this.cameras.main.shake(260, 0.006); this._sfx('sfx_charge_impact', 0.9);
+    if (line) this._banner(line, 2200);
+  }
   playerAttackTool() { return this._bossActive ? (this._bossTool || null) : null; }   // the boss's trick tool (lantern / grapple), from quest data
   _combatRegion() { return (this.region?.combat ? this.region : (this._activeRegions || []).find((r) => r.combat)) || null; }
   // A quest's BOSS (data: quest.boss = { node, enemy, tool, claim, banner }): the conversation PAUSES on the boss
@@ -2240,7 +2246,10 @@ export class OverworldScene extends Phaser.Scene {
       this.isChild = false; this.player.isAdult = true; this.player.isMinor = false;
       for (const d of ['tool_lantern', 'tool_grapple', 'tool_hookshot', 'tool_firefrost', 'shard_1', 'shard_2', 'shard_3', 'shard_4']) if (!this.karma.hasDeed(d)) this.karma.recordDeed(d);
       const num = +qid.slice(1);
-      for (const q of Object.keys(this.quests.defs)) if (/^M\d+$/.test(q) && +q.slice(1) < num) this.quests.state[q] = 'complete';
+      for (const q of Object.keys(this.quests.defs)) if (/^M\d+$/.test(q)) {   // the story before it complete; anything after it not begun
+        if (+q.slice(1) < num) this.quests.state[q] = 'complete';
+        else if (+q.slice(1) > num) { this.quests.state[q] = 'locked'; if (this.quests.step) this.quests.step[q] = 0; if (this.quests.resume) delete this.quests.resume[q]; }
+      }
       this.quests.state[qid] = 'active'; this.quests.resume[qid] = bd.node; this.quests.refresh();
       this.inv.hp = this.inv.stats().maxHp;
       this._areaStack = []; this._inInterior = false; this._exitBlock = null;

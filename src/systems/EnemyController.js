@@ -30,6 +30,7 @@ export class EnemyController {
     this.scene = scene;
     this.onPlayerHit = opts.onPlayerHit || (() => 'hit');
     this.onPlayerRecoil = opts.onPlayerRecoil || (() => {});
+    this.onBossPhase = opts.onBossPhase || (() => {});   // BOSS-PHASES-SPEC: the scene shows the change (banner, shake, sting)
     this.solids = opts.solids || null;
     this.enemies = [];
     this.telegraphG = scene.add.graphics().setDepth(DEPTH.FLOOR + 5);   // ground tells
@@ -131,6 +132,8 @@ export class EnemyController {
       e.awake = true;
     }
     mon.update(dt);
+    if (mon.boss && mon.twists !== (e._twistsSeen || 0)) { e._twistsSeen = mon.twists; e.flashFrames = 24; e.lastState = null; this.onBossPhase(e, mon.phaseLine()); }
+    if (mon.isTurning && mon.isTurning()) { spr.body.setVelocity(0, 0); this._tint(e, (e.flashFrames-- % 6) < 3 ? 0xffffff : 0xff9a7a); return; }   // the change beat: it holds still, flashing
     const st = mon.state;
     if (st !== e.lastState) this._onEnter(e, st, player);
     e.lastState = st;
@@ -209,11 +212,11 @@ export class EnemyController {
     } else if (mon.isGuarding()) {                   // shielded: advance behind the shield (CLOSES IN — threat)
       spr.body.setVelocity(Math.cos(toP) * stats.speed * COMBAT.GUARD_ADVANCE_MULT, Math.sin(toP) * stats.speed * COMBAT.GUARD_ADVANCE_MULT); spr.setState('walk');
     } else if (mon.inPunishWindow()) {               // vulnerable opening: a quick jab then planted
-      if (e.id === 'shielded' && !e.hitThisAtk && dist < 44) { e.hitThisAtk = true; this._contact(e, player, e.stats.dmg, 44); }
+      if (e.mon.behaviour() === 'shielded' && !e.hitThisAtk && dist < 44) { e.hitThisAtk = true; this._contact(e, player, e.stats.dmg, 44); }
       spr.body.setVelocity(0, 0); spr.setState('idle');
-    } else if (e.id === 'ranged' && dist < 120) {    // ranged kites away when crowded
+    } else if (e.mon.behaviour() === 'ranged' && dist < 120) {    // ranged kites away when crowded
       spr.body.setVelocity(-Math.cos(toP) * stats.speed * 9, -Math.sin(toP) * stats.speed * 9); spr.setState('walk');
-    } else if (e.id === 'caster') {                  // caster holds position
+    } else if (e.mon.behaviour() === 'caster') {                  // caster holds position
       spr.body.setVelocity(0, 0); spr.setState('idle');
     } else {                                         // idle/cooldown: approach
       spr.body.setVelocity(Math.cos(toP) * COMBAT.APPROACH_SPEED, Math.sin(toP) * COMBAT.APPROACH_SPEED); spr.setState('walk');
@@ -298,7 +301,8 @@ export class EnemyController {
     for (const e of inArc) {
       // CASTER counter: a hit while it channels INTERRUPTS it
       if (e.mon.canBeInterrupted()) { e.mon.interrupt(); out.push({ e, outcome: 'interrupted' }); this._flash(e); continue; }
-      const angle = this._angleTo(e, player);                    // 'flank' bypasses a guard
+      const wide = !!(opts.tool && e.mon.trick && opts.tool === e.mon.trick.tool);   // the region's tool widens the flank (BOSS-PHASES-SPEC)
+      const angle = this._angleTo(e, player, wide);              // 'flank' bypasses a guard
       const aoe = e.mon.count > 1;                                // swarm: clear several per swing
       const r = e.mon.hit(opts.dmgFor ? opts.dmgFor(e, dmg) : dmg, { angle, tool: opts.tool, aoe, aoeCount: 99 });   // dmgFor: per-foe damage (GEAR-SPEC §5, the Quiet Knife's first cut)
       if (r.reason === 'invulnerable') { this.onPlayerRecoil(r.recoil || e.stats.dmg); out.push({ e, outcome: 'recoil' }); continue; }
@@ -315,10 +319,10 @@ export class EnemyController {
   /** Parry success: stagger the target into a long punish window. */
   stagger(e) { e.staggerFrames = Math.round(COMBAT.PARRY_STUN_MS / 16); e.flashFrames = 8; }
 
-  _angleTo(e, player) {
+  _angleTo(e, player, wide = false) {
     const ef = FACE[e.spr.facing] || FACE.down;                  // the enemy's facing
     const tx = player.x - e.spr.x, ty = player.y - e.spr.y, tl = Math.hypot(tx, ty) || 1;
-    return (tx / tl) * ef.x + (ty / tl) * ef.y > 0.2 ? 'front' : 'flank';   // in front of it = front, else flank
+    return (tx / tl) * ef.x + (ty / tl) * ef.y > (wide ? 0.75 : 0.2) ? 'front' : 'flank';   // in front of it = front, else flank (the trick tool: only dead-centre is front)
   }
 
   // ---- visuals --------------------------------------------------------------
@@ -329,7 +333,7 @@ export class EnemyController {
       this.fxG.lineStyle(3, 0x8fd0ff, 0.9).strokeCircle(spr.x, spr.y - 16 * e.scale, r);
       return;
     }
-    if (e.id === 'caster') {                          // channel: a growing interrupt ring
+    if (e.mon.behaviour() === 'caster') {                          // channel: a growing interrupt ring
       const f = 1 - (mon._cur().dur ? (mon._cur().dur - mon.elapsed) / mon._cur().dur : 0);
       this.fxG.lineStyle(4, 0xc78aff, 0.85).strokeCircle(spr.x, spr.y - 16 * e.scale, 10 + 22 * f);
       return;
@@ -340,8 +344,8 @@ export class EnemyController {
     // itself stays readable for everyone via the tint + scale pulse (Gate E).
     if (!this.indicators) return;
     const a = Math.atan2(player.y - spr.y, player.x - spr.x);
-    const len = e.id === 'ranged' ? 360 : (e.id === 'brute' ? 240 : 300);
-    const col = e.id === 'ranged' ? 0xffd23f : 0xff5a3c;
+    const len = e.mon.behaviour() === 'ranged' ? 360 : (e.mon.behaviour() === 'brute' ? 240 : 300);
+    const col = e.mon.behaviour() === 'ranged' ? 0xffd23f : 0xff5a3c;
     const bx = spr.x, by = spr.y + 14, ex = bx + Math.cos(a) * len, ey = by + Math.sin(a) * len;
     this.telegraphG.lineStyle(10, col, 0.45).beginPath().moveTo(bx, by).lineTo(ex, ey).strokePath();
     const ah = 16, pa = a + Math.PI * 0.85, pb = a - Math.PI * 0.85;
