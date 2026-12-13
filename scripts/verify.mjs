@@ -111,6 +111,13 @@ if (orphans.length) fail(`orphan deed/flag id(s) referenced in data but NOT in t
 else ok(`orphan check: all ${referenced.size} referenced deed/flag ids are in the SSOT (${validDeed.size} known)`);
 const unused = [...validDeed].filter((d) => !referenced.has(d));
 if (unused.length) warn(`${unused.length} SSOT id(s) not seen in scanned data (ok if recorded at runtime / reserved)`);
+{ // PLAYBOOK-SYNCED (Van 2026-12-14): the portable lessons reach future projects only if the user-level skill copy is current
+  const { homedir } = await import('node:os'); const fs = await import('node:fs'); const path = await import('node:path');
+  const sk = path.join(homedir(), '.claude', 'skills', 'game-dev-playbook', 'SKILL.md');
+  const src = fs.readFileSync(new URL('../docs/GAME-DEV-PLAYBOOK.md', import.meta.url), 'utf8');
+  const lf = (t) => t.replace(/\r\n/g, '\n');
+  if (!fs.existsSync(sk) || !lf(fs.readFileSync(sk, 'utf8')).endsWith(lf(src))) warn('PLAYBOOK-SYNCED: run `node scripts/sync_playbook.mjs` (the game-dev-playbook skill is missing or older than docs/GAME-DEV-PLAYBOOK.md)');
+}
 
 // 3) ITEMS — defined <-> SSOT <-> economy references ---------------------------
 const defined = new Set(ITEMS.map((i) => i.id));

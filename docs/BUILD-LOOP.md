@@ -21,8 +21,14 @@
    d. `npm run verify:runtime` in the BACKGROUND (~25 min) — no src edits while it runs; work on docs/specs/art meanwhile.
 6. **IMPROVE — fix the CLASS, not the instance:** every defect found in 5 becomes a fix + a rule in BUILD-RULES +
    (where checkable) a verify gate, proven to FAIL on the old code and PASS on the new.
-7. **LOG + COMMIT + PUSH** — FEEDBACK-LEDGER row, DEFERRED rows (with triggers), ROADMAP progress; one commit per item.
-8. **REPORT** in 5 lines max: built / proven / for Van's eyes (feel items) / asset HAVE vs GAP / next. Then go to 1.
+7. **LEARN** (Van 2026-12-14: "always save rules and learnings, to be more efficient, and for fast building of future
+   games"). EVERY iteration, before the commit, ask: what did this item teach (a bug class, a test trick, a faster way,
+   a design number that worked)? (a) Emberfall-specific -> a rule in `docs/BUILD-RULES.md` with its enforcer. (b) True
+   for any game -> ALSO a line in `docs/GAME-DEV-PLAYBOOK.md` in general words, then `node scripts/sync_playbook.mjs`
+   (it refreshes the user-level skill every future project reads). Nothing learned is a valid answer; a skipped
+   question is not. The report's last line names what was learned (or "nothing new").
+8. **LOG + COMMIT + PUSH** — FEEDBACK-LEDGER row, DEFERRED rows (with triggers), ROADMAP progress; one commit per item.
+9. **REPORT** in 5 lines max: built / proven / for Van's eyes (feel items) / asset HAVE vs GAP / learned / next. Then go to 1.
 
 ## Always productive — check-ins + wait-time lanes (Van, 2026-12-12)
 > Van: *"keep running and do check-ins periodically to see if anything you are waiting on has happened ... take any

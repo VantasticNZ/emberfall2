@@ -13,6 +13,8 @@ until you know which SLICE ORDER step you are on.
   it first; it tells you when to decide from the spec yourself vs stop and ask. Living doc.
 - **`docs/BUILD-LOOP.md`** — ★ the continuous build -> check -> improve loop (one iteration per pass) + the ordered
   work QUEUE. Unattended / `/loop` sessions run this.
+- **`docs/GAME-DEV-PLAYBOOK.md`** — ★ the PORTABLE lessons (true for any game), kept with every loop's LEARN step and synced
+  to the user-level `game-dev-playbook` skill by `node scripts/sync_playbook.mjs` (future games start from it).
 - **`docs/SKILLS-AND-TOOLS.md`** — the adopted skills (.claude/skills) and tools, their sources and licences; use them.
 - **`docs/BUILD-RULES.md`** — ★ the LEARNED-RULES ledger: every class of bug Van has found, turned into a rule
   plus what enforces it (code path / gate / eyes-on). READ the relevant section BEFORE building art, rooms, doors,
