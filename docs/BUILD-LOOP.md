@@ -70,7 +70,7 @@
 13. **Music** (DONE 2026-12-13, `docs/MUSIC-SPEC.md`: region beds existed; added generated stings for secret/solve/quest, the danger layer, title theme + cold-open wind; runtime T24/T25): vet CC0 tracks; a town theme, a route theme, a tension layer near monsters, stings for a secret / a solve.
 14. **Combat variety + boss phases**: 2-3 enemy behaviours per region (charger, ranged, guarded weak point); each boss
     changes pattern at half health and asks for its region's tool; drops that matter (crafting bits, rare charms).
-15. **Rewards to chase**: a hidden collectible set across the map (ember shards -> heart upgrades), placed as route
+15. **Rewards to chase** (slice 1 DONE 2026-12-14: HEART PIECES, docs/HEART-PIECES-SPEC.md, 8 in caches, 4 = +1 heart, count in Gear & Stats, runtime T38; next: charms, the progress page, boss containers with QUEUE 9): a hidden collectible set across the map (ember shards -> heart upgrades), placed as route
     secrets; charms that change play; a progress page (shards, secrets per region, completion %).
 16. **Choices that echo** (filler between big items): more visible callbacks to deeds (villager lines, prices, the kid
     who quotes your coin choice ten years on).

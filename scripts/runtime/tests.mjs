@@ -1626,6 +1626,38 @@ const TESTS = [
     R.check('[saved] it never shows over the ending', d === 0, JSON.stringify({ d }));
     R.check('[cards] the ending cards draw on the screen camera ABOVE the whole HUD (no hearts / tracker / help bar over them)', top.onScreen && top.over.length === 0, JSON.stringify(top));
   },
+  // HEART PIECES (docs/HEART-PIECES-SPEC.md): four caches, each opened with a REAL E. Pieces 1-3 say how far to the next
+  // heart and leave max HP alone; the 4th grows a heart (+20, full heal, the HUD heart). Saved; a cache gives it once.
+  async function t38_heart_pieces(page, R) {
+    await toGH(page);
+    const base = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;
+      s.inv.heartPieces = []; s.inv.hp = 50; return s.inv.stats().maxHp; });
+    const CACHES = [['dgn_vault', 'vault_cache'], ['dgn_hollow', 'hollow_cache'], ['city_saltbreak', 'saltbreak_under'], ['town_stonereach', 'stonereach_mine']];
+    const out = [];
+    for (const [area, cid] of CACHES) {
+      await evalGame(page, (a) => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); s._areaStack = []; s._inInterior = false; s._exitBlock = null; s._enterArea(a, { x: s.player.x, y: s.player.y }); }, area);
+      await page.waitForFunction((a) => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key === a && !s._areaT; }, area, { timeout: 15000, polling: 50 }).catch(() => {});
+      await frames(page, 20);
+      // travel inside the room is not under test: stand just below the cache, step up into it, then a real E
+      await evalGame(page, (cid) => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.region.chests.find((x) => x.id === cid);
+        if (c) { s.player.x = c.x; s.player.y = c.y + 22; s.player.body.reset(s.player.x, s.player.y); } }, cid);
+      await hold(page, 'W', 60); await frames(page, 6);
+      await press(page, 'E', 20); await frames(page, 10);
+      out.push(await evalGame(page, (cid) => { const s = window.__EMBER.scene.getScene('Overworld');
+        return { cid, banner: s.banner && s.banner.visible ? s.banner.text : '', n: s.inv.heartPieces.length, max: s.inv.stats().maxHp, hp: s.inv.hp, hearts: s._heartsKey }; }, cid));
+      await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); });
+    }
+    // E again on the last (now empty) cache: nothing more
+    await press(page, 'E', 20); await frames(page, 10);
+    const again = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld').inv.heartPieces.length);
+    const saved = await evalGame(page, () => { const inv = window.__EMBER.scene.getScene('Overworld').inv; try { return JSON.parse(inv.storage.read(inv.key())).heartPieces; } catch (_) { return null; } });
+    const [p1, p2, p3, p4] = out;
+    R.check('[hearts] pieces 1-3 (real E on a cache) say how far to the next heart and leave max HP alone',
+      p1.n === 1 && /piece of heart! \(1 of 4\)/i.test(p1.banner) && p3.n === 3 && /\(3 of 4\)/.test(p3.banner) && p3.max === base, JSON.stringify([p1, p2, p3]));
+    R.check('[hearts] the 4th grows a heart: max HP +20, a full heal, the HUD redrawn with the new heart',
+      p4.n === 4 && /heart grows stronger/i.test(p4.banner) && p4.max === base + 20 && p4.hp === p4.max && p4.hearts === `${p4.max}/${p4.max}`, JSON.stringify(p4));
+    R.check('[hearts] the pieces are saved, and an opened cache gives nothing twice', again === 4 && Array.isArray(saved) && saved.length === 4, JSON.stringify({ again, saved }));
+  },
 
 ];
 
