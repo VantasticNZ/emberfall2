@@ -2157,7 +2157,7 @@ export class OverworldScene extends Phaser.Scene {
   _onChoiceMade(qid, c) {
     const g = c.gain, p = c.price; if (!g && !p) return;
     const known = (id) => { try { return !!itemDef(id); } catch (_) { return false; } };
-    if (g) { if (g.gold) this.inv.addGold(g.gold); if (g.item && known(g.item)) this.inv.add(g.item, g.qty || 1); this._addStanding(g.standing); }
+    if (g) { if (g.gold) this.inv.addGold(g.gold); if (g.hp && this.inv.heal) this.inv.heal(g.hp); if (g.item && known(g.item)) this.inv.add(g.item, g.qty || 1); this._addStanding(g.standing); }
     if (p) {
       if (p.gold) this.inv.addGold(-Math.min(p.gold, this.inv.gold));
       if (p.item && this.inv.items && this.inv.items[p.item]) this.inv.remove(p.item, 1);

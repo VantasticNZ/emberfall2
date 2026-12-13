@@ -24,7 +24,7 @@ export const ASHEN_MARSH_SIDE = [
       { id: 'dam', desc: 'Dam the drowned channel with the bog-folk.' },
     ],
     choices: [
-      { id: 'help', label: 'Help dam the black water', impact: 'good',
+      { id: 'help', gain: { standing: { mirefen: 2 }, text: 'Bog-folk trust (Pell\'s friend price)' }, price: { hp: 20, text: 'Wading the sick pools (-1 heart)' }, label: 'Help dam the black water', impact: 'good',
         karma: { morality: 10 }, deed: 'bog_troubles', ending: '',
         note: 'Bog-folk trust; lore about the spreading sickness (the dying god).' },
     ],
@@ -60,10 +60,10 @@ export const ASHEN_MARSH_SIDE = [
       { id: 'fetch', desc: 'Fetch bog-iron from the sunk barrow + grave-herb from the dead-ground.' },
     ],
     choices: [
-      { id: 'favours', label: 'Run her errands; stand with the exile', impact: 'good',
+      { id: 'favours', gain: { standing: { hagga: 2 }, text: 'Hagga grows stronger at your side' }, price: { gold: 10, text: 'Her errands eat your coin (-10g of reagents)' }, label: 'Run her errands; stand with the exile', impact: 'good',
         karma: { purity: 10 }, deed: 'hagga_ally_plus', unlocks: ['L-support'], ending: 'L',
         note: "Strengthens Hagga as an ally for M17 + the Liberator path." },
-      { id: 'refuse', label: 'Side with the oracle-loyal folk; refuse her', impact: 'neutral',
+      { id: 'refuse', gain: { standing: { mirefen: 1 }, text: 'The loyalists stay sweet on you' }, price: { text: 'Hagga stays alone in her hut' }, label: 'Side with the oracle-loyal folk; refuse her', impact: 'neutral',
         karma: {}, deed: 'hagga_refused', ending: '',
         note: 'You keep the loyalists sweet; Hagga stays a lone exile.' },
     ],
@@ -95,7 +95,7 @@ export const ASHEN_MARSH_SIDE = [
       { id: 'loot', desc: 'Past a light-gated seal, plunder the drowned lord\'s hoard.' },
     ],
     choices: [
-      { id: 'loot', label: 'Plunder the drowned crypts', impact: 'neutral',
+      { id: 'loot', gain: { text: 'A marsh-forged blade, and old coin' }, price: { text: 'You robbed the drowned dead. They watched.' }, label: 'Plunder the drowned crypts', impact: 'neutral',
         karma: {}, deed: 'sunken_dead_looted', ending: '',
         note: 'Epic lantern-gated loot: a marsh-forged blade + old coin.' },
     ],
@@ -125,7 +125,7 @@ export const ASHEN_MARSH_SIDE = [
     ],
     choices: [
       // ONE outcome only — escape. There is deliberately NO kill/defeat choice.
-      { id: 'escape', label: 'Escape the frog (apple / blow-a-kiss / lead away)', impact: 'neutral',
+      { id: 'escape', gain: { text: 'A frog trophy, and a good laugh' }, price: { text: 'Beaten by a frog. Everyone will hear about it.' }, label: 'Escape the frog (apple / blow-a-kiss / lead away)', impact: 'neutral',
         karma: {}, deed: 'frog_trophy', ending: '',
         note: 'A quirky trophy + a laugh + the lesson that not everything is beaten by force.' },
     ],
@@ -158,10 +158,10 @@ export const ASHEN_MARSH_SIDE = [
       { id: 'read', desc: 'Read the sealed letter — it names a Greenhollow soul.' },
     ],
     choices: [
-      { id: 'carry', label: 'Carry the letter to Greenhollow', impact: 'good',
+      { id: 'carry', gain: { standing: { greenhollow: 1 }, text: 'Someone back home will weep with thanks' }, price: { text: 'A long walk home with soggy post' }, label: 'Carry the letter to Greenhollow', impact: 'good',
         karma: { morality: 5 }, deed: 'drowned_letter', meta: { npc: 'Mara' }, ending: '',
         note: 'Delivering it back home makes that NPC react — a long-range world-connection.' },
-      { id: 'leave', label: 'Leave it with the dead', impact: 'neutral',
+      { id: 'leave', gain: { gold: 3, text: 'You sell the wax seal (+3g)' }, price: { text: 'Whatever it meant stays out in the mire' }, label: 'Leave it with the dead', impact: 'neutral',
         karma: {}, deed: 'drowned_letter_left', ending: '',
         note: 'The letter, and whatever it meant, stays out in the mire.' },
     ],
@@ -190,10 +190,10 @@ export const ASHEN_MARSH_SIDE = [
     reward: {},
     steps: [ { id: 'offer', desc: 'A bog-mystic offers a stone of perfect, permanent bliss.' } ],
     choices: [
-      { id: 'take', label: 'Take the stone — choose the perfect dream', impact: 'dark',
+      { id: 'take', gain: { hp: 999, text: 'Perfect bliss. You come back whole (full health)' }, price: { text: 'Something in you does not come all the way back' }, label: 'Take the stone — choose the perfect dream', impact: 'dark',
         karma: { purity: -10 }, deed: 'stone_taken', ending: '',
         note: 'You sink into a bliss that will never know itself false. A quiet ending, of a kind — and something in you does not come all the way back.' },
-      { id: 'refuse', label: 'Set the stone down — keep the real world', impact: 'good',
+      { id: 'refuse', gain: { text: 'The hard true thing, chosen' }, price: { text: 'You will always wonder what the bliss was like' }, label: 'Set the stone down — keep the real world', impact: 'good',
         karma: { purity: 10 }, deed: 'stone_refused', ending: '',
         note: 'You choose the hard true thing over the soft false one. It is, you realise, this whole land\'s question, sitting in your hand.' },
     ],

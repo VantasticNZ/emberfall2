@@ -11,6 +11,7 @@ export const SHOP_STANDING = Object.freeze({
   pem_store: ['greenhollow', 'phil'],
   hodge_forge: ['greenhollow', 'hodge'],
   bram_forge: ['greenhollow', 'bram'],
+  mirefen_trader: ['mirefen', 'pell'],
 });
 
 // the buy-price multiplier for a shop, from a standing lookup

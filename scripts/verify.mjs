@@ -300,7 +300,7 @@ const tile = (px) => Math.round(px / TILE);
 // CHOICE-WEIGHT (docs/CHOICE-WEIGHT-SPEC.md §3/§7) — in a COVERED quest file every choice carries a gain AND a price,
 // each with the text the player sees; every item resolves. Reports whole-game coverage so the gap stays visible.
 {
-  const COVERED = ['greenhollow.js', 'greenhollow.side.js', 'greenhollow.slice.js'];   // phase 1; add a region file as it is weighted
+  const COVERED = ['greenhollow.js', 'greenhollow.side.js', 'greenhollow.slice.js', 'ashenmarsh.js', 'ashenmarsh.side.js'];   // phase 1; add a region file as it is weighted
   const { item: itemDef } = await import('../src/data/items/index.js');
   const known = (id) => { try { return !!itemDef(id); } catch (_) { return false; } };
   const bad = []; let total = 0, weighted = 0, covered = 0;
