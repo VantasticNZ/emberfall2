@@ -58,6 +58,7 @@ import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../dat
 import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob } from '../systems/Economy.js';
 import { JOBS } from '../data/economy.js';
 import { WorkGame } from '../systems/WorkGame.js';
+import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from '../systems/Gear.js';   // GEAR-SPEC: equipment reaches combat
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
 import { generateDungeon, generateCave } from '../data/gen/index.js';
@@ -2357,9 +2358,12 @@ export class OverworldScene extends Phaser.Scene {
     this._applyHitReactions();     // HIT verb: nearby hen/NPCs REACT (flee/squawk · flinch/protest) — armed or not
     // COMBAT damage only OUTSIDE a safe zone AND outside the town safe-hub (Peaks town = sword inert for combat).
     if (!this.combat || this.region?.safeZone || this._inSafeHub() || this.isChild) return;   // a CHILD deals no combat damage (age-gate, sys 1) — they can still cut foliage above
-    const out = this.combat.playerAttack(this.player, COMBAT.ATTACK_DAMAGE, { tool: this.playerAttackTool() });
+    const gs = gearStats(this.inv.equipment), dmg = attackDamage(COMBAT.ATTACK_DAMAGE, gs.atk);   // GEAR-SPEC §3: the weapon in hand sets the damage
+    const out = this.combat.playerAttack(this.player, dmg, { tool: this.playerAttackTool() });
+    this._lastSwingDmg = dmg;
     for (const r of out) {
       if (r.outcome === 'hit' || r.outcome === 'swarm') {
+        if (gs.lifesteal) { const h = lifestealHeal(dmg, true), mx = this.inv.stats().maxHp; if (this.inv.hp < mx) this.inv.hp = Math.min(mx, this.inv.hp + h); }   // the Bloodbound Blade drinks
         this._sfx('sfx_hit', r.killed ? 0.85 : 0.7);
         if (r.e && r.e.spr) this._bloodFx(r.e.spr.x, r.e.spr.y, r.killed);   // gore modifier (item 2)
         this._hitFreeze = Math.max(this._hitFreeze, r.killed ? COMBAT.KILL_FREEZE_FRAMES : COMBAT.HIT_FREEZE_FRAMES);
@@ -2438,6 +2442,7 @@ export class OverworldScene extends Phaser.Scene {
     } });
   }
   _onPlayerHit(dmg, { fromFront, dir }) {
+    const gs = gearStats(this.inv.equipment); this.pc.setShieldBlock(shieldBlock(gs.block)); dmg = damageTaken(dmg, gs.def);   // GEAR-SPEC §3: armour + the shield's block
     const now = this.time.now, r = this.pc.takeDamage(now, dmg, { fromFront });
     if (r.outcome === 'dodged') return;
     if (r.outcome === 'parried') { this.pc.consumeParry(); const a = this.combat.nearest(this.player); if (a) this.combat.stagger(a); this._sfx('sfx_hit', 0.85); this._hitFreeze = COMBAT.HIT_FREEZE_FRAMES + 3; this.cameras.main.shake(160, COMBAT.SHAKE_HIT); return; }
