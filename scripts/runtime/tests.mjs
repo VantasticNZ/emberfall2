@@ -1715,6 +1715,40 @@ const TESTS = [
       a.map && a.spots.length === 2 && a.spots.includes('hp_marsh_islet') && a.spots.includes('hp_vault') && a.legend, JSON.stringify(a));
     R.check('[map] a newly found piece is marked at once', b.spots.length === 3 && b.spots.includes('hp_hollow'), JSON.stringify(b));
   },
+  // CHOICES THAT ECHO (ECHOES-SPEC): real E. A years-later memory never plays to the child; grown up, Pip quotes your
+  // coin choice once his fire is lit, Wren and Phil remember theirs, and a family you left cold stays cold.
+  async function t42_echoes(page, R) {
+    await toGH(page);
+    const talk = async (name) => {
+      for (let i = 0; i < 3; i++) {
+        await evalGame(page, async ({ name }) => { const s = window.__EMBER.scene.getScene('Overworld');
+          if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics(); if (s._shopOpen) s._closeShop();
+          for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+          const m = (s.npcLife?.movers || []).find((m) => m.npc && (m.npc.getData('def') || {}).name === name);
+          m.delay = 30; m.target = null; m.path = null; m.wandering = false; const np = m.npc;
+          s.player.x = np.x; s.player.y = np.y + 30; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
+          await new Promise((r) => setTimeout(r, 300)); }, { name });
+        await press(page, 'E', 12);
+        const t = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return (s._dlg && s.dlgBody && s.dlgBody.text) || ''; });
+        if (t) { await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue(); }); return t; }
+      }
+      return '';
+    };
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.recordDeed('chicken_helped'); });
+    const child = await talk('Ada');
+    R.check('[echo] a child who just caught Henrietta is NOT told "years back, a child then"', !!child && !/years back|a child then/.test(child), JSON.stringify(child));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld');
+      for (const d of ['coin_returned', 'hearth_shared']) s.karma.recordDeed(d); s.quests.state.GH1 = 'complete'; s.quests.state.M3 = 'complete';
+      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); });
+    const ada = await talk('Ada'), pip = await talk('Pip'), wren = await talk('Wren'), phil = await talk('Phil McCracken');
+    R.check('[echo] grown up, Ada remembers the hen; Pip quotes the returned purse; Wren remembers the fuel; Phil tells the story',
+      /Henrietta gentle, years back/.test(ada) && /gave it ALL back/.test(pip) && /gave it to us/.test(wren) && /honest little finder/.test(phil), JSON.stringify({ ada, pip, wren, phil }));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const st = s.karma.deeds || s.karma.state && s.karma.state.deeds;
+      if (s.karma.removeDeed) s.karma.removeDeed('hearth_shared'); else if (Array.isArray(st)) st.splice(st.indexOf('hearth_shared'), 1); else if (st) delete st.hearth_shared;
+      s.karma.recordDeed('hearth_hoarded'); });
+    const pip2 = await talk('Pip'), wren2 = await talk('Wren');
+    R.check('[echo] a family left cold stays cold: Wren "no thanks to you", Pip hides (no coin story)', /No thanks to you/.test(wren2) && /behind his mum/.test(pip2), JSON.stringify({ pip2, wren2 }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

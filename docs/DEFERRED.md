@@ -449,3 +449,6 @@ about the gate graffiti). WHEN: the cross-region content pass.
 - More charms that change play (a coin magnet, a lantern charm, a thief's charm with a karma cost) and a second charm
   slot (CHARMS-SPEC). Slice 1 made the three existing charms real; new ones need new ground to hide them on. When:
   WORLD-SCALE phase 2 (new areas), and a second slot once there are 6+ charms.
+- Choices that echo, beyond slice 1 (ECHOES-SPEC): owners who remember a theft (`stole`, `theft_seen`, `home_looted`) and
+  tenants who remember the rent (`rent_kind`, `rent_gouged`); other regions' choices. When: theft echoes with QUEUE 3
+  (witnesses); rent with the homes pass; each region's as it is rebuilt (WORLD-SCALE).

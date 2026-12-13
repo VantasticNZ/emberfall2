@@ -179,3 +179,9 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   every hint now uses `HINT_COLOUR` from `src/constants/standards.js` (about 6.5:1). Never hand-pick a dim hint colour.
   Found 2026-12-14 in a first-hour audit (fresh save, title to first quest, real keys). Enforced by:
   `TimeOfDay.test.js` (a new game reads Morning); the shared constant; eyes-on.
+- **I39 — A memory waits for the one who remembers it.** A deed echo written as a years-later memory ("years back, a
+  child then", "when we were knee-high") played to the CHILD the moment the deed was done, because an echo only checked
+  the deed. Echoes now say `adult: true` (and may need a second deed with `and:`); verify ECHO-WAITS-FOR-ADULT fails any
+  memory-worded echo on a non-adult NPC without it, and any echo naming a deed that doesn't exist. Same audit: Wren and
+  Pip greeted you shivering after you lit their fire; a scene's people must change when its quest ends. Found
+  2026-12-14 (QUEUE 16 audit). Enforced by: the verify gate; runtime T42 (real E, child and grown).
