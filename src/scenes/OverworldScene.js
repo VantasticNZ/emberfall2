@@ -20,6 +20,7 @@ import { Character } from '../systems/Character.js';
 import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
 import { pieceInChest, HEART_PIECES, PIECES_PER_HEART } from '../data/hearts.js';
+import { progressOf } from '../data/progress.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
 import { DepthSort, DEPTH } from '../systems/DepthSort.js';
@@ -2991,7 +2992,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this.hud2) this.hud2.setVisible(!this._hudHidden); if (this._helpText) this._helpText.setVisible(true);
     this._sfx('sfx_select', 0.5);
   }
-  _menuNav(d) { if (!this._menuOpen || this._itemActionOpen) return; this._menuTab = (this._menuTab + d + 4) % 4; this._menuScroll = 0; this._itemSel = 0; this._sfx('sfx_select', 0.4); this._renderMenu(); }   // ←→ is locked while an item action panel is open (E/B drive it)
+  _menuNav(d) { if (!this._menuOpen || this._itemActionOpen) return; this._menuTab = (this._menuTab + d + 5) % 5; this._menuScroll = 0; this._itemSel = 0; this._sfx('sfx_select', 0.4); this._renderMenu(); }   // ←→ is locked while an item action panel is open (E/B drive it)
   // UP/DOWN: in the item ACTION sub-panel → move the action cursor; on the Items LIST → move the item cursor
   // (auto-scrolling the 9-row window); elsewhere → nothing.
   _menuScrollBy(d) {
@@ -3008,7 +3009,7 @@ export class OverworldScene extends Phaser.Scene {
   // already open) DO the highlighted action (Equip/Unequip/Use/Drop/Compare).
   _menuActivate() {
     if (!this._menuOpen) return;
-    if (this._menuTab === 3) { this._openSettings(); return; }
+    if (this._menuTab === 4) { this._openSettings(); return; }
     if (this._menuTab !== 0) return;
     if (this._itemActionOpen) { this._doItemAction(); return; }
     const ids = Object.keys(this.inv.items || {}); const id = ids[this._itemSel || 0]; if (!id) return;
@@ -3089,7 +3090,7 @@ export class OverworldScene extends Phaser.Scene {
   }
   _renderMenu() {
     if (!this._menuOpen) return;
-    const TABS = ['Items', 'Gear & Stats', 'Map', 'Settings'];
+    const TABS = ['Items', 'Gear & Stats', 'Map', 'Journal', 'Settings'];
     this._menuTabsTxt.setText(TABS.map((t, i) => (i === this._menuTab ? '▶ ' : '  ') + t).join('    '));
     const onMap = this._menuTab === 2;
     // Map tab: the full map shows BELOW the menu's tab bar (the box stays VISIBLE, only its opaque bg + body
@@ -3146,6 +3147,15 @@ export class OverworldScene extends Phaser.Scene {
       if (doll) { doll.setPosition(20 + 728 - 160, 30 + 175).setScale(1.9).setVisible(true); }   // 128px doll (was 64) → ~half the old scale; the body shows ~120px with room for the held weapon
       if (this._menuHint) this._menuHint.setText('←→ tab · B/Esc close');
     } else if (this._menuTab === 3) {
+      // THE JOURNAL (QUEUE 15 slice 2): how far you are, and what is still out there (rumours for unearned legendaries)
+      const P = progressOf({ defs: this.quests.defs, status: (id) => this.quests.status(id), heartPieces: this.inv.heartPieces || [], heartTotal: HEART_PIECES.length,
+        legendDefs: LEGENDARIES, legendsGot: ((this.save.state.systems || {}).legends) || {} });
+      const row = (label, t) => `  ${label.padEnd(14)}${String(t.done).padStart(2)} of ${t.total}`;
+      body = `JOURNAL  —  ${P.pct}% complete\n\n` + [row('Main story', P.main), row('Side quests', P.side), row('Heart pieces', P.hearts), row('Legendaries', P.legends)].join('\n')
+        + (P.rumours.length ? `\n\nRUMOURS\n` + P.rumours.slice(0, 3).map((r) => `  · ${r}`).join('\n') : `\n\nEvery legendary in the land is yours.`)
+        + (this.save.state.ending ? `\n\nThe story is told.` : '');
+      if (this._menuHint) this._menuHint.setText('←→ tab · B/Esc close');
+    } else if (this._menuTab === 4) {
       body = 'SETTINGS\n\n  Press Enter to open the full settings menu:\n  controls · audio · invert aim · threat indicators ·\n  objective arrow · modifiers.';
     }
     this._menuBody.setText(body);
