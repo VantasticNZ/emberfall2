@@ -87,7 +87,7 @@ const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its 
 const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon frame uncropped)
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
 import { HERO } from '../data/hero.js';
-import { standingMult } from '../data/standing.js';   // the grown look (shared with the title's cold open)
+import { standingMult, standingLines } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
 const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
@@ -2663,6 +2663,8 @@ export class OverworldScene extends Phaser.Scene {
     if (n.greetByDeed && this.karma) {
       for (const e of n.greetByDeed) if (this.karma.hasDeed(e.deed)) return Array.isArray(e.lines) ? e.lines : [e.lines];
     }
+    // STANDING IN WORDS (STANDING-TALK-SPEC): a strong personal or place standing is SAID, not just priced
+    { const sl = standingLines(n.name, this.region && this.region.key, (k) => this._standing(k)); if (sl) return sl; }
     // PURITY ECHO (the second axis people respond to — favourable to the pure; independent of morality). When an
     // NPC declares purity-keyed lines AND the player's purity tier is non-neutral, the PURITY line wins over the
     // morality greeting — so a pure-but-only-neutral-morality soul is met kindly and a corrupt one warily, EVEN
