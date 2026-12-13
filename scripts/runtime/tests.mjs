@@ -15,7 +15,8 @@ import { ensureServer, launch, boot, press, hold, frames, evalGame, pixels, shot
 // drive the REAL New Game flow (menu → char-select → intro cards → Overworld) with keypresses
 async function toOverworld(page) {
   await press(page, 'ENTER', 8);                      // menu → char-select
-  await press(page, 'ENTER', 8);                      // char-select → intro cards
+  await press(page, 'ENTER', 8);                      // char-select → the cold open
+  await endColdOpen(page);                            // (played with real keys by T25 alone; everything else steps past it)
   // skip the cards (Enter advances each). Loop on the OUTCOME with a time budget, not a fixed press count —
   // under CPU load the cards fade slower and 12 presses ran out before the game started (T5 flake, 2026-12-11).
   for (let i = 0, t0 = Date.now(); i < 40 && Date.now() - t0 < 20000; i++) {
@@ -24,6 +25,13 @@ async function toOverworld(page) {
   }
   await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 });
   await frames(page, 6);
+}
+// THE COLD OPEN (OPENING-HOOK-SPEC) sits between char-select and the myth cards; it ignores Enter (up-walk only), so a
+// test that is not about it ends it directly instead of climbing for ~15 s. T25 plays it with real keys.
+async function endColdOpen(page) {
+  await page.waitForFunction(() => { const t = window.__EMBER.scene.getScene('Title'); return !t || !t.scene.isActive() || t._mode !== 'select'; }, null, { timeout: 8000, polling: 50 }).catch(() => {});
+  await evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'); if (t && t._cold) t._cold.finish(); });
+  await frames(page, 4);
 }
 // Headless Chromium occasionally drops the FIRST synthetic keydown after a panel opens (a Playwright artifact —
 // the real browser doesn't). Re-press a key until the game state reaches the target, so tests are reliable.
@@ -1159,6 +1167,48 @@ const TESTS = [
       return { en, rest: s.combat._inSafe(BO.x + 33 * 32, BO.y + 20.5 * 32), mirefen: (s._activeRegions || []).some((r) => r.key === 'Marsh') ? s.combat._safes.length >= 2 : null }; });
     R.check('[belt] an adult meets the route\'s three named monsters, visible, on open ground, all west of the halfway (calm near town)', enc.en.length === 3 && enc.en.every((e) => e.open && e.vis && e.tx < 32) && ['Grass Adder', 'Hollow Bats', 'Bog Watcher'].every((n) => enc.en.some((e) => e.n === n)), JSON.stringify(enc.en));
     R.check('[belt] the rest clearing is a safe spot, and Mirefen keeps its own safe zone while the Belt is loaded', enc.rest && enc.mirefen !== false, JSON.stringify({ rest: enc.rest, mirefen: enc.mirefen }));
+  },
+
+  // T25 THE COLD OPEN (OPENING-HOOK-SPEC §3, §10): a fresh New Game plays the flash-forward between char-select and
+  // the myth cards — with REAL keys: Enter and Esc do nothing the first time; holding W climbs; the two voice lines
+  // come in order; the white-out leads to the bridge card and the myth cards; nothing is saved but the seen flag.
+  // A second viewing: Esc skips straight to the cards. Then the childhood starts as before.
+  async function t25_cold_open(page, R) {
+    const title = () => evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'), c = t && t._cold;
+      return { mode: t && t._mode, p: c ? c.p : null, voice: c ? c.voice.text : '', cards: (t ? t.children.list : []).filter((o) => o.type === 'Text' && o.visible).map((o) => o.text).join(' | '), save: !!localStorage.getItem('emberfall:world:overworld'), seen: !!localStorage.getItem('ember:coldOpenSeen') }; });
+    await press(page, 'ENTER', 8); await press(page, 'ENTER', 8);
+    await page.waitForFunction(() => window.__EMBER.scene.getScene('Title')._mode === 'coldopen', null, { timeout: 8000, polling: 50 }).catch(() => {});
+    await frames(page, 140);   // the fade from black (1.8 s)
+    const a = await title();
+    R.check('[cold open] a fresh New Game shows the cold open after char-select (not the myth cards yet)', a.mode === 'coldopen' && a.p === 0, JSON.stringify(a));
+    await press(page, 'ENTER', 6); await press(page, 'ESC', 6); await frames(page, 20);
+    const b = await title();
+    R.check('[cold open] first viewing: Enter and Esc do nothing (no skip, no climb)', b.mode === 'coldopen' && b.p === 0, JSON.stringify(b));
+    const heard = [];
+    await page.keyboard.down('w');
+    for (let i = 0, t0 = Date.now(); i < 600 && Date.now() - t0 < 60000; i++) {
+      const s = await title();   // the voice TYPES: keep the longest reading of each line (a new line starts with a different letter)
+      if (s.voice) { const last = heard[heard.length - 1]; if (last && (s.voice.startsWith(last) || last.startsWith(s.voice))) { if (s.voice.length > last.length) heard[heard.length - 1] = s.voice; } else heard.push(s.voice); }
+      if (s.mode !== 'coldopen') break; await frames(page, 6);
+    }
+    await page.keyboard.up('w');
+    R.check('[cold open] holding W climbs; the voice says its two lines in order', heard.length === 2 && heard[0].startsWith('You came') && heard[1].startsWith('After everything'), JSON.stringify(heard));
+    await page.waitForFunction(() => window.__EMBER.scene.getScene('Title')._mode === 'cards', null, { timeout: 15000, polling: 50 }).catch(() => {});
+    await frames(page, 60);
+    const c = await title();
+    R.check('[cold open] the white-out leads to the bridge card, then the myth cards; no save written, the seen flag set', c.mode === 'cards' && /Ten winters before that/.test(c.cards) && !c.save && c.seen, JSON.stringify(c));
+    // a second viewing (the seen flag survives a reload): Esc skips it
+    await page.reload({ waitUntil: 'load', timeout: 90000 });
+    await page.waitForFunction(() => { const g = window.__EMBER; return g && g.isBooted && g.scene.isActive('Title'); }, null, { timeout: 90000, polling: 100 });
+    await frames(page, 6); await press(page, 'ENTER', 8); await press(page, 'ENTER', 8);
+    await page.waitForFunction(() => window.__EMBER.scene.getScene('Title')._mode === 'coldopen', null, { timeout: 8000, polling: 50 }).catch(() => {});
+    await frames(page, 10); await press(page, 'ESC', 6); await frames(page, 30);
+    const d = await title();
+    R.check('[cold open] second viewing: Esc skips straight to the cards', d.mode === 'cards', JSON.stringify(d));
+    for (let i = 0, t0 = Date.now(); i < 40 && Date.now() - t0 < 20000; i++) { if (await evalGame(page, () => window.__EMBER.scene.isActive('Overworld'))) break; await press(page, 'ENTER', 6); }
+    await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 }).catch(() => {});
+    const e = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { ow: !!(s && s.player), child: s && s.isChild }; });
+    R.check('[cold open] then the childhood starts as before (a child in the Overworld)', e.ow && e.child, JSON.stringify(e));
   },
 
 ];

@@ -25,6 +25,7 @@ const STOPS = [
 
 async function toOverworld(page) {
   await press(page, 'ENTER', 8); await press(page, 'ENTER', 8);
+  await evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'); if (t && t._cold) t._cold.finish(); });   // past the cold open
   for (let i = 0; i < 14; i++) { if (await evalGame(page, () => window.__EMBER.scene.isActive('Overworld'))) break; await press(page, 'ENTER', 6); }
   await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 20000, polling: 100 });
   await frames(page, 40);
