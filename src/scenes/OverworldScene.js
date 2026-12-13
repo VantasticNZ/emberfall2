@@ -51,7 +51,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, CORNER_SLIDE_PX } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, REGION_LIVE_MAX, CORNER_SLIDE_PX } from '../constants/standards.js';
 import { DAY_LENGTH, RATE, timeLabel } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -340,7 +340,16 @@ export class OverworldScene extends Phaser.Scene {
     }
     const cur = this._regionTarget || this._activeRegions || [];
     const same = inRange.length === cur.length && inRange.every((R) => cur.includes(R));
-    if (!same) {
+    // GROW, DON'T REBUILD (Van 2026-12-14: NPCs flashed and snapped back to their spawns as he walked about). Walking
+    // outdoors, a neighbour coming into range is ADDED (staged) and one leaving range STAYS loaded, so the regions
+    // you are in are never torn down and rebuilt: NPCs keep walking, enemies keep their place. A full rebuild happens
+    // only on a teleport / door / interior change, or when too many regions would be live (REGION_LIVE_MAX).
+    const added = inRange.filter((R) => !cur.includes(R));
+    const walking = !same && !immediate && !primaryOnly && !this._inInterior && (this._activeRegions || []).length > 0 && cur.every((R) => !R.interior) && added.every((R) => !R.interior);
+    if (walking && cur.length + added.length <= REGION_LIVE_MAX) {
+      for (const R of added) if (!this._pendingRegions.includes(R)) this._pendingRegions.push(R);
+      if (added.length) this._regionTarget = cur.concat(added);
+    } else if (!same) {
       // STAGED BUILD: a walking crossing builds the region you stand in NOW and the neighbours one per frame (update
       // drains _pendingRegions), so one long freeze becomes a few short steps. A teleport / door / reload (immediate)
       // still builds everything at once: the callers expect the world complete on return.
@@ -371,6 +380,10 @@ export class OverworldScene extends Phaser.Scene {
     this.npcLife = new NpcLife(this);
     for (const R of list) this._buildRegion(R);
     this.region = regionAt(this.player.x, this.player.y);
+    const snap = this._npcSnap; this._npcSnap = null;
+    if (snap && !this._inInterior && list.every((R) => !R.interior) && this.time.now - snap.t < 1000) {
+      for (const m of this.npcLife.movers || []) { const p = m.npc && snap.at.get(m.npc.name); if (p) { m.npc.setPosition(p.x, p.y); if (m.npc.body) m.npc.body.reset(p.x, p.y); } }
+    }
     this._unembedNpcs();
     this.npcLife.setPhase(this.tod.phase());
     // one day-phase in real ms (4 phases per day) — the joiner works the door for this long (or until a phase
@@ -677,6 +690,7 @@ export class OverworldScene extends Phaser.Scene {
       if (ic.readable && p.text) Interaction.register({ x: p.x, y: p.y + 8, prompt: 'Read the sign', onInteract: () => this._startGreeting('', Array.isArray(p.text) ? p.text : [p.text]) });
       // FLAT decor (rugs on the floor, paintings/curtains on a wall) never occludes actors: pinned to the floor layer.
       if (p.flat) spr.setDepth(DEPTH.FLOOR + 2); else DepthSort.trackProp(spr, b);   // y-sort by the FEET (opaque base) — the one game-wide rule
+      spr.setData('pkey', p.key).setData('pflat', !!p.flat);   // the placement check (BUILD-RULES I43) reads these
       this._regionObjs.push(spr);
       // FROST (look pass): a multiply tint can only DARKEN, so a frozen roof stayed red. A pale copy of the sprite laid
       // over it, pinned just above it in the sort, rimes it white without new art.
@@ -1888,7 +1902,11 @@ export class OverworldScene extends Phaser.Scene {
   _confirmTake(owner, act, verb = 'Take') {
     if (!this.conscienceOn()) { act(); this._countTake(); return; }
     this._pendingTake = act;
-    const nodes = { t0: { speaker: '', text: `This belongs to ${owner}, not you. ${verb} it anyway?`, options: [
+    // the FIRST owned take says a little more (Mara no longer lectures up front: Van 2026-12-14); after that, the usual line
+    const c = this._conscience(), first = !c.warned; c.warned = true;
+    const text = first ? `This belongs to ${owner}, not you. Folk notice what goes missing, and they remember who was near. ${verb} it anyway?`
+      : `This belongs to ${owner}, not you. ${verb} it anyway?`;
+    const nodes = { t0: { speaker: '', text, options: [
       { label: '(Leave it.)', end: true },
       { label: `${verb} it.`, set: 'take:yes', end: true } ] } };
     this._activeQuest = null; this._dlg = new Dialogue({ start: 't0', nodes }, this._dlgCtx()); this._openDlg();
@@ -2042,6 +2060,9 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   _unloadAllRegions() {
+    // keep where every outdoor NPC stood: a forced rebuild (a teleport, too many regions) puts them back, not at spawn
+    const wasOutdoor = (this._activeRegions || []).length > 0 && this._activeRegions.every((R) => !R.interior);
+    this._npcSnap = wasOutdoor && this.npcLife ? { t: this.time.now, at: new Map((this.npcLife.movers || []).filter((m) => m.npc && m.npc.active).map((m) => [m.npc.name, { x: m.npc.x, y: m.npc.y }])) } : null;
     for (const o of (this._regionObjs || [])) { DepthSort.untrack(o); if (o.body) this.solids.remove(o); o.destroy(); }
     this._pendingRegions = []; this._regionTarget = null;   // a full unload cancels any staged neighbour builds
     this._watcher = null;
@@ -2208,6 +2229,32 @@ export class OverworldScene extends Phaser.Scene {
   _combatRegion() { return (this.region?.combat ? this.region : (this._activeRegions || []).find((r) => r.combat)) || null; }
   // A quest's BOSS (data: quest.boss = { node, enemy, tool, claim, banner }): the conversation PAUSES on the boss
   // node (die or flee → that spot starts it again), the real fight runs, and the kill opens the claim (BUILD-RULES I17).
+  // DEBUG (?debug only, see _setupDebug): set the world up for boss n (0-4) and start the fight. Grown, every tool and
+  // shard, the story before it complete, that quest at its boss beat, full health; then into the arena.
+  static DEBUG_BOSSES = [['M9', 'dgn_shrine_inner'], ['M12', 'dgn_keep_inner'], ['M14', 'dgn_vault_inner'], ['M16', 'dgn_hollow_inner'], ['M19', 'dgn_spire']];
+  _debugBoss(i) {
+    const pick = OverworldScene.DEBUG_BOSSES[i]; if (!pick || this._bossActive || this._debugBossing) return;
+    const [qid, area] = pick, bd = this.quests.defs[qid] && this.quests.defs[qid].boss; if (!bd) return;
+    this._debugBossing = true; if (this._dlg) this._cancelDialogue();
+    const go = () => {
+      this.isChild = false; this.player.isAdult = true; this.player.isMinor = false;
+      for (const d of ['tool_lantern', 'tool_grapple', 'tool_hookshot', 'tool_firefrost', 'shard_1', 'shard_2', 'shard_3', 'shard_4']) if (!this.karma.hasDeed(d)) this.karma.recordDeed(d);
+      const num = +qid.slice(1);
+      for (const q of Object.keys(this.quests.defs)) if (/^M\d+$/.test(q) && +q.slice(1) < num) this.quests.state[q] = 'complete';
+      this.quests.state[qid] = 'active'; this.quests.resume[qid] = bd.node; this.quests.refresh();
+      this.inv.hp = this.inv.stats().maxHp;
+      this._areaStack = []; this._inInterior = false; this._exitBlock = null;
+      this._enterArea(area, { x: this.player.x, y: this.player.y });
+      const wait = this.time.addEvent({ delay: 200, loop: true, callback: () => {
+        if (this._areaT || !this.region || this.region.key !== area) return;
+        wait.remove(); this._debugBossing = false; this._startBossFight(qid);
+        if (!this._bossActive) this._banner('DEBUG: could not start ' + qid + ' here.', 2200);
+      } });
+      this.time.delayedCall(12000, () => { if (this._debugBossing) { wait.remove(); this._debugBossing = false; this._banner('DEBUG: boss jump timed out.', 2200); } });
+    };
+    this._banner('DEBUG: to the ' + bd.enemy.replace(/_/g, ' ') + '...', 1800);
+    if (this.isChild && !this.karma.hasDeed('time_skip')) { this.karma.recordDeed('time_skip'); this.time.delayedCall(9000, go); } else go();
+  }
   _startBossFight(qid) {
     const bd = this.quests.defs[qid]?.boss, cr = this._combatRegion(); if (!bd || !cr || !cr.combat || !cr.combat.bossSpawn) return;
     this._pauseDialogue(); this.quests.setResume(qid, bd.node);
@@ -3174,7 +3221,7 @@ export class OverworldScene extends Phaser.Scene {
     } else if (this._menuTab === 3) {
       // THE JOURNAL (QUEUE 15 slice 2): how far you are, and what is still out there (rumours for unearned legendaries)
       const P = progressOf({ defs: this.quests.defs, status: (id) => this.quests.status(id), heartPieces: this.inv.heartPieces || [], heartTotal: HEART_PIECES.length,
-        legendDefs: LEGENDARIES, legendsGot: ((this.save.state.systems || {}).legends) || {} });
+        legendDefs: LEGENDARIES, legendsGot: ((this.save.state.systems || {}).legends) || {}, ctx: this._legendCtx() });
       const row = (label, t) => `  ${label.padEnd(14)}${String(t.done).padStart(2)} of ${t.total}`;
       body = `JOURNAL  —  ${P.pct}% complete\n\n` + [row('Main story', P.main), row('Side quests', P.side), row('Heart pieces', P.hearts), row('Legendaries', P.legends)].join('\n')
         + (P.rumours.length ? `\n\nRUMOURS\n` + P.rumours.slice(0, 3).map((r) => `  · ${r}`).join('\n') : `\n\nEvery legendary in the land is yours.`)
@@ -4052,10 +4099,13 @@ export class OverworldScene extends Phaser.Scene {
     const warp = (w) => { if (!w) return; this.player.x = w.x; this.player.y = w.y; this.player.body.reset(w.x, w.y);
       this._unloadAllRegions(); this._maybeToggleRegion(true); this._restream(true); this.cameras.main.centerOn(w.x, w.y);
       this._banner('DEBUG: warped to ' + w.name, 1600); };
-    for (const k of Object.keys(this._debugWarps)) this.input.keyboard.on('keydown-' + k, () => warp(this._debugWarps[k]));
+    for (const k of Object.keys(this._debugWarps)) this.input.keyboard.on('keydown-' + k, (ev) => { if (ev && ev.shiftKey) return; warp(this._debugWarps[k]); });   // Shift+digit is the boss jump
+    // BOSS JUMP (Van 2026-12-14: test a boss without playing through): Shift+1..5 = straight into that fight
+    this.input.keyboard.on('keydown', (ev) => { const n = ev && ev.shiftKey && /^Digit([1-5])$/.exec(ev.code || ''); if (n) this._debugBoss(+n[1] - 1); });
     // on-screen indicator + key legend (only while debug is active)
     this.add.text(this.scale.width / 2, 8,
-      '● DEBUG MODE   G: grant all tools/shards    1-7 warp: 1 Greenhollow · 2 Belt · 3 Marsh · 4 Peaks · 5 Coast · 6 Emberwood · 7 Spire',
+      '● DEBUG MODE   G: grant all tools/shards    1-7 warp: 1 Greenhollow · 2 Belt · 3 Marsh · 4 Peaks · 5 Coast · 6 Emberwood · 7 Spire\n'
+      + 'Shift+1-5 boss fight: 1 Drowned Guardian · 2 Keep Sentinel · 3 Tideward · 4 Feverheart · 5 the Warden',
       { fontFamily: 'monospace', fontSize: '10px', color: '#ffd36a', backgroundColor: '#1a0f00cc', padding: { x: 6, y: 3 }, align: 'center' })
       .setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 14);
     console.log('[DEBUG MODE active] G = grant all tools/shards · 1-7 = warp to GH/Belt/Marsh/Peaks/Coast/Emberwood/Spire');

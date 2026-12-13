@@ -1462,7 +1462,7 @@ export const GH_HOME1 = interiorRegion({
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 3, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
-    { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
+    { tx: 1, ty: 5, key: 'prop_plant_fern', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -56, dx: 6 },
   ],
   npcs: [{ tx: 4, ty: 3, facing: 'down', name: 'Resident', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'], greeting: ['"Oh — a visitor. Mind the mess."'] }],
   chests: [{ tx: 8, ty: 5, id: 'gh_home1_chest', gold: 18 , private: true }],
@@ -1475,7 +1475,7 @@ export const GH_HOME2 = interiorRegion({
     { tx: 2, ty: 2, key: 'prop_bed', solid: true, scale: 0.9 }, { tx: 7, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_table', solid: true, scale: 0.6 },
     { tx: 3, ty: 5, key: 'prop_rug_teal', flat: true, scale: 0.7, dx: 6 }, { tx: 2, ty: 5, key: 'prop_chair_side', dy: -2 },
-    { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -42, dx: 6 },
+    { tx: 1, ty: 5, key: 'prop_plant_pot', solid: true, dx: 4 }, { tx: 8, ty: 2, key: 'prop_basket_round', solid: true }, { tx: 3, ty: 1, key: 'prop_painting_falls', flat: true, dy: -56, dx: 6 },
   ],
   chests: [{ tx: 8, ty: 5, id: 'gh_home2_chest', gold: 16 , private: true }],
   // MAREN'S COTTAGE (GH2 "Nobody Answered"): she is abed here, too ill to reach the door
@@ -1635,7 +1635,7 @@ export const MARA_COTTAGE = interiorRegion({
     { tx: 5, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },
     { tx: 8, ty: 1, key: 'prop_fireplace', solid: true, scale: 0.78 },
     { tx: 9, ty: 1, key: 'prop_clock_tall', solid: true, scale: 0.9 },
-    { tx: 6, ty: 1, key: 'prop_painting_falls', flat: true, dy: -40 },
+    { tx: 6, ty: 1, key: 'prop_painting_falls', flat: true, dy: -56 },   // hung ABOVE the dresser, never behind it (Van 2026-12-14; BUILD-RULES I43)
     // the living middle: a rug under the table + chairs, bread on the board, the spinning wheel by the light
     { tx: 4, ty: 5, key: 'prop_rug_rose', flat: true, scale: 0.8, dx: 8 },
     { tx: 4, ty: 5, key: 'prop_table', solid: true, scale: 0.62 },
