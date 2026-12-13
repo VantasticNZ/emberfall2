@@ -28,6 +28,18 @@ Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items 
 | 7 | **Professional finish + release candidate** | animated title, settings (volume, rebinding, text speed), accessibility pass, save robustness, performance budget held, credits; a full clean playthrough by Van | 18, QUALITY-BIBLE index | planned |
 | after | **Wealth and Legacy** (the deep optional layer, Phase 3 below) | spec reviewed by Van, then built | Phase 3 below | parked until 1.0 |
 
+### Van's wishlist, 2026-12-13 (mapped onto the milestones; nothing here is dropped)
+| Wish (Van's words, short) | Where it lands | State / first step |
+|---|---|---|
+| "a mix of costs and benefits to all paths, all moralities" | 2 (Greenhollow), then every region in 3-6 | Phase 1 BUILT: `CHOICE-WEIGHT-SPEC.md`; 45/45 Greenhollow choices pay and cost; standing moves shop prices; the CHOICE-WEIGHT gate tracks whole-game coverage (45/132). Next: one region per pass; the dark-road fence vendor |
+| "the jokes and tricks and funny stuff still in" | standing rule | BUILT: `src/data/jokes.js` + the JOKES-PRESENT gate (16 gags); cameos CAM1-7, GAG1, EDG1-2 still in the quest data |
+| "Fable-esque chores to earn money" | 4 | The economy engine already has jobs (woodcutting, fishing, Hodge's helper, Pem's deliveries, a bounty board) but no scene runs them. Next: spec "Work" (a short timing game per chore: the anvil, the woodpile, the fishing spot, the delivery round), paid by the existing `doJob` |
+| "epic items actually worth (or needing) to get" | 4 | Today the best gear is tier 3 (atk 13-15); nothing is a must-have. Next: a few named legendaries each tied to a hard optional challenge, with a real use (a gate, a boss counter), shown on the progress page |
+| "custom NPCs, items, clothing; haircuts, accessories, armour, weapons" | 4 (gear you can see) and 7 (the wardrobe) | ART: HAVE a large ElizaWy LPC part library (hair, clothes, hats, armour layers) already in the char pipeline. Next: a barber + tailor in Greenhollow; armour and weapons drawn on the character; more hand-built NPC looks |
+| "pets / companions" | 6 | Spec first (follow, fetch, a small combat help, a reaction to your deeds). ART: audit the LPC animal sets before any gap list |
+| "voices (ElevenLabs or similar), in stages" | 7 (DECISION for Van) | Stage 1: a few key lines (the oracle's voice, the cold open). Needs: the tool's licence for commercial game use read first, and the cost decision (Van said no paid for now) |
+| "a few cutscenes, done well" | 2/7 | We have the pieces (the cold open's camera + letterbox, the solve camera-pan). Next: a small reusable cutscene runner (camera moves, actor walks, lines, fades) as data, then the burning night (M6) and the return (M7) as the first two |
+
 Rules for the order: never start a milestone's world-building while the one before it has a known freeze or
 soft-lock; filler items (16, 17, 18) run between big items when a big item is blocked on Van. Van decisions
 stay batched (BUILD-LOOP "Questions for Van") and never block the loop. Each milestone updates this table.
