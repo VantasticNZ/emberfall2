@@ -62,3 +62,11 @@ Use this before placing anything. Sketch first (blocks + arrows + one-line notes
 - [ ] Each entrance shows the next point of interest
 - [ ] Something animated on every screen
 - [ ] Interiors: focal object, clutter, wall depth, owner identity
+
+## 6. Density numbers (docs/TOWN-DENSITY-STUDY.md, Van 2026-12-14 "first town looks tight")
+- A town: **at most 4 people and 2 buildings per 1,000 tiles** (Greenhollow measured 11.5 and 4.3; Stardew's town ~2
+  and ~1.2). **At most 6 people on one screen** at any phase (check their schedule posts).
+- **3 clear tiles** between building footprints (5 at the square); every home gets a yard (garden, fence, washing
+  line, path to its door) of 4-6 tiles.
+- About a third of a town screen is open walkable ground, dressed (tufts, paths), never bare.
+- Wall decor hangs clear of furniture (BUILD-RULES I43, runtime T46).
