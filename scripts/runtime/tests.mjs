@@ -1296,6 +1296,37 @@ const TESTS = [
     R.check('[fence] the first deal of the day costs 1 village standing; the second costs nothing', one.gh === before.gh - 1 && two.gh === one.gh && two.gold === one.gold + before.price, JSON.stringify({ before, one, two }));
   },
 
+  // CHORES-SPEC §8: the woodcutting spot with real keys. A child gets no work prompt; an adult's E opens the work game;
+  // eight real E strikes (the test aims each one, as a skilled player would) finish a perfect shift: 2.0x pay + the
+  // timber, and an hour passes; B mid-shift quits with no pay; Hodge's anvil refuses at night.
+  async function t27_chores(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._areaT; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    const out = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await wait(1800); }
+      return { inside: !!s._inInterior, spots: !!(s.region && s.region.workSpots) }; });
+    R.check('[chores] Greenhollow carries its work spots (outdoors)', !out.inside && out.spots, JSON.stringify(out));
+    const at = (tx, ty) => evalGame(page, async ({ tx, ty }) => { const s = window.__EMBER.scene.getScene('Overworld'); const x = s.region.origin.x + tx * 32 + 16, y = s.region.origin.y + ty * 32 + 16;
+      s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; await new Promise((r) => setTimeout(r, 500)); }, { tx, ty });
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { dlg: !!s._dlg, tp: !!s._topicsOpen, ix: s._ixPrompt && s._ixPrompt.visible ? s._ixPrompt.text : null, px: Math.round((s.player.x - s.region.origin.x) / 32 * 10) / 10, py: Math.round((s.player.y - s.region.origin.y) / 32 * 10) / 10, work: !!s._work, gold: s.inv.gold, timber: s.inv.items.timber || 0, t: s.tod.t, last: s._lastWork || null }; });
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = true; });
+    await at(19.7, 26.2); await press(page, 'E', 10); const kid = await st();
+    R.check('[chores] a child at the chopping block gets no work game', !kid.work, JSON.stringify(kid));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s._cancelDialogue && s._dlg && s._cancelDialogue(); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    await at(19.7, 26.2); const s0 = await st(); await press(page, 'E', 10); const open = await st();
+    R.check('[chores] an adult presses E at the block: the work game opens', open.work, JSON.stringify(open));
+    for (let i = 0; i < 8; i++) { await evalGame(page, () => { const W = window.__EMBER.scene.getScene('Overworld')._work; if (W) W.g.pos = W.g.zoneC; }); await press(page, 'E', 2); }
+    await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld')._work, null, { timeout: 8000, polling: 100 }).catch(() => {});
+    const s1 = await st();
+    R.check('[chores] a perfect shift pays 2.0x (8g -> 16g) + 2 timber, and an hour passes', !s1.work && s1.gold === s0.gold + 16 && s1.timber === s0.timber + 2 && Math.round(s1.t - s0.t) >= 60 && s1.last && s1.last.verdict === 'great', JSON.stringify({ s0, s1 }));
+    await press(page, 'E', 10); await press(page, 'E', 2); await press(page, 'B', 6); const q = await st();
+    R.check('[chores] B mid-shift quits: no pay, the panel closes', !q.work && q.gold === s1.gold && q.timber === s1.timber, JSON.stringify({ s1, q }));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.9); });
+    await at(13.8, 24.8); await press(page, 'E', 10); const night = await st();
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.45); });
+    R.check('[chores] Hodge\'s anvil is closed at night (no work game)', !night.work, JSON.stringify(night));
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
