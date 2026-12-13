@@ -237,3 +237,7 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   under 20 fps days ran slow (T48 caught 1.9 game minutes in 3 s). Clocks use `delta` (capped only against tab
   switches); a value the player sees change (light, volume, colour) eases toward its target and snaps only while
   hidden. A cached navigation grid is rebuilt when the solids it was built from change. Enforced by: T48 (pace + fade).
+- **I51 — Two names for one place must be compared through one normaliser.** The rent gossip compared a deed's town
+  ('Greenhollow') with placeOf() ('greenhollow') and never fired; the unit test passed because it injected its own
+  matcher. Ids that come from different tables (deed towns, region keys, place ids) are compared only after the same
+  mapping, and the runtime test drives the game's REAL lookup. Enforced by: runtime T52 (rent gossip), 2026-12-14.

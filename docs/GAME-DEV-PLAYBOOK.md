@@ -53,6 +53,9 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Wait for outcomes, never count frames** when behaviour is async. [H3]
 - **A test that holds an enemy still uses the game's own stagger/stun**, not a teleport that the AI immediately undoes.
 - **Read the game's OWN module state** in tests, never a copy. [I42]
+- **A unit test that injects a helper hides the real wiring.** The pure function passed with a hand-made matcher
+  while the game's own lookup compared 'Greenhollow' to 'greenhollow'. Keep one runtime test on the real path.
+  Two names for one thing from different tables are compared only through one normaliser. [I51]
 - **Start the game only once loading is done.** Starting a scene before assets finish draws placeholder textures
   everywhere (a harness artefact, not a game bug). Wait for the title screen to be active, then start.
 
@@ -108,6 +111,9 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Whoever speaks is there; conversations happen where the people are** (pause and resume when the next speaker is
   far). A story beat that comes to you always comes (retry until nothing blocks it). [I10, I11, I12]
 - **Every set-up has a pay-off**, registered and checked. Memories wait for the one who remembers them. [I36, I39]
+- **Consequences come back as words, later:** someone you wronged and who saw it stays cold (cycle the line, never
+  every talk); someone who never knew mentions the loss once, puzzled (dramatic irony); amends earn one warm line;
+  a town gossips once about how you treat its people (rent). Personal echoes outrank general ones. [ECHOES slice 2]
 - **Every consequence is saved the moment it exists** (a fine, a debt), or a reload is an exploit. Autosave often,
   on page hide, and on quest completion. [I23, I14]
 - **An engine hook with an optional dependency must actually be given it** (a clock, a save). [I29]

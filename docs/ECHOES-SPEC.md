@@ -30,3 +30,37 @@ years later), Stardew (villagers talk about what you did). The engine is already
 ## Not in slice 1 (DEFERRED)
 - Prices that move with a deed beyond standing (standing already does it), and echoes for the theft and rent deeds
   (owners who remember a theft come with QUEUE 3, witnesses). Other regions' choices: as each region is rebuilt.
+
+# CHOICES THAT ECHO — slice 2: theft and rent (2026-12-14)
+
+> **STATUS 2026-12-14: BUILT** (src/data/echoes.js: theftEcho/landlordMood/landlordEcho; OverworldScene._greetSet calls
+> them first; a return records `systems.amends`). Tests: src/data/echoes.test.js (4), runtime T52 (real E: cold after
+> keeping, warm once after returning, the rent gossip once), T18 unchanged 8/8.
+
+**Reference:** Fable (a town that knows you as the landlord who bled it dry), Skyrim (a shopkeeper who caught you
+stealing stays cold), Stardew (gossip spreads what you did). The theft ledger (`systems.stolen[owner]`) and the rent
+settings (`systems.homes[k].rent`) already hold the facts; this slice makes people SAY them, later, in their own turn.
+
+## Theft (per owner, from the saved ledger; works for every named owner, no per-NPC data needed)
+- **Seen and kept** (they asked for it back and you kept it): their greeting opens with a cold line on the next talk,
+  then on every third talk after. Never forgiven by itself; a later return clears it.
+- **Unseen and kept** (your conscience asked and you said nothing): the owner mentions ONCE that someone has been at
+  their chest and how much went missing, not knowing it was you. (Dramatic irony; your choice stays yours.)
+- **Returned**: the immediate thank-you already plays; ONE later meeting adds a short warm line ("still can't believe
+  you brought it back"), and the thief record is gone.
+- A data override is allowed per NPC (`theftLines: { cold, unseen, amends }`), else the shared pools.
+- Priority: a theft echo comes before deed echoes and standing lines (it is personal), after quests, resumes, the
+  give-back offer and the sleepy line.
+
+## Rent (from what you charge NOW)
+- If you lease a home and the rent is LOW, villagers in that home's town each say ONCE, in passing, that your tenant
+  speaks well of you; if it is GOUGE, each says once that your tenant was counting coppers in the tavern. FAIR says
+  nothing. Changing the rent lets the new truth be said (one line per villager per setting).
+- Grown-ups only; never a quest giver mid-quest (quests come first anyway); never a keeper behind a counter.
+
+## Tests
+- Unit (`src/data/echoes.js`): the theft echo for each state (seen-kept cycle 1,4,7; unseen once; returned once), the
+  landlord line per setting, nothing for fair, override lines used when present.
+- Runtime T52: a real chest theft with a witness, keep it, and the owner's next greeting opens cold; a return, and
+  the owner's later greeting is warm once.
+

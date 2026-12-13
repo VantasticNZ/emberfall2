@@ -1960,6 +1960,40 @@ const TESTS = [
     R.check('[night] a sleeper shows zz and answers a real E with a sleepy line; a quest they host still runs first',
       prep.zz && prep.asleep && talk.speaker === prep.name && SLEEPY_LINES.includes(talk.text) && talk.questWins === true, JSON.stringify({ prep, talk }));
   },
+  // T52 — THEFT ECHOES (ECHOES-SPEC slice 2): someone who SAW you take from them and asked for it back stays cold when
+  // you keep it; give it back (after a second take) and a LATER talk is warm once. Every talk is a REAL E.
+  async function t52_theft_echoes(page, R) {
+    await toGH(page);
+    const who = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const W = (ms) => new Promise((z) => setTimeout(z, ms));
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; if (s._dlg) s._cancelDialogue(); s.tod.setFrac(0.45);
+      const D = (m) => (m.npc.getData && m.npc.getData('def')) || {};
+      const m = s.npcLife.movers.find((x) => { const d = D(x); return d.name && !d.shop && !d.quest && !(d.quests || []).length && !d.questNode && !d.role && !d.stylist && (d.greeting || d.topics || d.greetByKarma)
+        && !(s._resumeHost && Object.keys(s.quests.resume || {}).some((id) => s._resumeHost(id) === d.name)); });
+      if (!m) return null; m.delay = 9999; m.target = null; m.trip = null; m.path = null;
+      s.player.x = m.npc.x; s.player.y = m.npc.y + 30; s.player.facing = 'up'; s.player.body.reset(s.player.x, s.player.y); await W(300);
+      s._theft(D(m).name, 10, 'stole'); for (let i = 0; i < 12; i++) { await W(250); if (s._dlg) s._cancelDialogue(); }   // the first-take explainer arrives a beat later (H15)
+      s._fineOwed = 0; s._confront = null; return D(m).name; });
+    const said = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const t = (s._dlg && s._dlg.node && s._dlg.node().text) || (s._topicsOpen && s._topicSaid && s._topicSaid.text) || '';
+      if (s._dlg) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics(); return t; });
+    const talk = async () => { await frames(page, 4); await page.keyboard.press('e'); await frames(page, 8); };
+    await talk(); const ask = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return (s._dlg && s._dlg.node().text) || ''; });
+    await press(page, 'DOWN', 4); await press(page, 'E', 10);   // (Keep it.)
+    await talk(); const cold = await said();
+    // a second take re-asks; this time give it back, then a LATER talk is warm once
+    await evalGame(page, async (n) => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.addGold(50); s._theft(n, 5, 'stole'); for (let i = 0; i < 12; i++) { await new Promise((z) => setTimeout(z, 250)); if (s._dlg) s._cancelDialogue(); } s._fineOwed = 0; s._confront = null; }, who);
+    await talk(); await press(page, 'E', 10);   // the first option: give it back
+    await frames(page, 20); await said();      // the immediate thank-you
+    await talk(); const warm = await said();
+    await talk(); const after = await said();
+    // RENT: lease a Greenhollow home at a gouging rent -> the same villager passes on the town's talk, once (real E)
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const sy = s.save.state.systems; (sy.homes || (sy.homes = {})).house_generic = { mode: 'rent', rent: 'gouge' }; });
+    await talk(); const gossip = await said(); await talk(); const gossip2 = await said();
+    const { THEFT_LINES, LANDLORD_LINES } = await import('../../src/data/echoes.js');
+    R.check('[echoes] gouge the rent on a Greenhollow home and a villager there says so, once (real E, the real town lookup)', LANDLORD_LINES.gouge.includes(gossip) && !LANDLORD_LINES.gouge.includes(gossip2), JSON.stringify({ gossip, gossip2: gossip2.slice(0, 60) }));
+    R.check('[echoes] a seen theft you keep turns the owner cold; give it back and a later talk is warm, once (real E)',
+      !!who && /You know what you took/.test(ask) && THEFT_LINES.cold.includes(cold) && THEFT_LINES.amends.includes(warm) && !THEFT_LINES.amends.includes(after),
+      JSON.stringify({ who, ask: ask.slice(0, 50), cold, warm, after: after.slice(0, 60) }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];
