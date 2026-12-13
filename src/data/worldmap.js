@@ -150,7 +150,7 @@ export const ASHEN_MARSH = {
     // herb-wife (forage), fisher (net loop), mire-folk (slow stroll), a bog-trader (keeper) — NO guards
     // (the bog is lawless). Schedules use ABSOLUTE world tiles (MARSH_OT + local) so NpcLife retargets them;
     // topics weave the cast together (Yssa/Hagga/the black water). Built on the frozen NpcLife/dialog/shop.
-    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_pixie_dark_brown', 'ward_tee_sky_fem', 'ward_overalls_brown_fem', 'ward_boots_leather_fem'],
+    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_fem_brown', 'head_fem_brown', 'brows_chestnut', 'cut_pixie_dark_brown', 'ward_tee_sky_fem', 'ward_overalls_brown_fem', 'ward_boots_leather_fem'],
       greeting: ["Mind the black water, love — it looks like good ground right up till it isn't.", "Fenwort by the fringe, bog-cotton by the pools. I forage what the mire'll give."],
       topics: [
         { q: 'The marsh', a: [`"Folk call it Ashen now. Weren't always. Something soured the water long back — Elder Yssa knows more than she'll say."`] },
@@ -168,7 +168,7 @@ export const ASHEN_MARSH = {
     { name: 'Reed-boy Tam', x: mx(7) + TILE / 2, y: my(18) + TILE / 2, facing: 'down', speed: 60, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_blue', 'child_head', 'child_hair_ginger'],   // L1: clothed child + seated child hair
       greeting: ["Bet you can't skip a stone all the way to the witch's hut! ...Don't, though. Mum says don't.", "I caught a frog THIS big. It got away. It always gets away."] },
     // MIRE-FOLK — a slow bog-stroller (the spec's 'mire-folk: slow stroll').
-    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_long_white', 'beard_gray', 'shirt_maroon', 'ward_cardigan_heather', 'pants_brown', 'shoes_brown', 'ward_glasses'],
+    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: ['body_ivory', 'head_old_ivory', 'brows_chestnut', 'cut_long_white', 'beard_gray', 'shirt_maroon', 'ward_cardigan_heather', 'pants_brown', 'shoes_brown', 'ward_glasses'],
       greeting: ["*moves like the bog itself — slow, in no hurry for anyone* ...Outsider. The mire don't like being hurried. Nor do I."],
       topics: [
         { q: 'Mirefen', a: [`"Stilts and mud and good neighbours. We keep to ourselves and the bog keeps to itself, mostly. Mostly."`] },
@@ -584,7 +584,7 @@ export const SUNDERED_PEAKS = {
         { q: 'Cinder Keep', a: [`"The Order keeps to the keep, up the cleft. We haul, they record. Don't go asking what they record."`] },
       ],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 35, ty: PEAKS_OT.y + 40, do: 'tend' }, { phase: 'day', tx: PEAKS_OT.x + 28, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'dusk', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 39, do: 'chat' }, { phase: 'night', tx: PEAKS_OT.x + 33, ty: PEAKS_OT.y + 43, do: 'sleep' }] },
-    { name: 'Ore-hauler Senna', x: pkx(27) + TILE / 2, y: pky(42) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_ginger', 'shirt_leather', 'pants_black', 'shoes_brown_fem'],
+    { name: 'Ore-hauler Senna', x: pkx(27) + TILE / 2, y: pky(42) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_fem_bronze', 'head_fem_bronze', 'brows_chestnut', 'hair_ginger', 'shirt_leather', 'pants_black', 'shoes_brown_fem'],
       greeting: ["*sets down a laden basket, rolls a shoulder* You'll want good boots up here. And better lungs.", "Stonereach folk think we're hard for living this high. Let them think it."],
       topics: [
         { q: 'The haul', a: [`"Ore down, supplies up. Bread comes from Stonereach, oil from whatever pedlar's passing. We trade or we go hungry."`] },
@@ -1417,7 +1417,9 @@ export const GH_FORGE = interiorRegion({
     { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },
     { tx: 10, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_crate', solid: true, scale: 0.9 },   // stock: a goods cluster (ironmongery) so the forge reads stocked
   ],
-  npcs: [{ tx: 6, ty: 2, facing: 'down', name: 'Smith', speed: 0, expression: 'neutral', parts: KEEP_SMITH, shop: 'hodge_forge', greeting: ['The smith wipes soot from his hands. "Steel is honest work. What do you need?"'] }],
+  // the counter is HODGE'S APPRENTICE (Van 2026-12-14, Q2 yes): named, young, and says so
+  npcs: [{ tx: 6, ty: 2, facing: 'down', name: 'Ludo', speed: 0, expression: 'happy', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_cowlick_chestnut', 'ward_tee_ochre', 'ward_overalls_brown', 'ward_boots_black'], shop: 'hodge_forge',
+    greeting: ['Ludo wipes soot on his overalls. "Hodge\'s apprentice, me. The master\'s at his anvil; I mind the counter. Steel\'s honest work. What do you need?"', '"Don\'t tell Hodge I polished that one twice. He says once is honest and twice is vanity."'] }],
   chests: [{ tx: 9, ty: 5, id: 'gh_forge_chest', gold: 25 , private: true }],
 });
 export const GH_STORE = interiorRegion({
@@ -1434,7 +1436,9 @@ export const GH_STORE = interiorRegion({
     { tx: 6, ty: 4, key: 'prop_box_open', dx: 0, dy: -22 }, { tx: 2, ty: 3, key: 'prop_basket_cloth', solid: true }, { tx: 10, ty: 4, key: 'prop_barrel', solid: true }, { tx: 2, ty: 5, key: 'prop_crate', solid: true },
     { tx: 8, ty: 2, key: 'prop_crate', solid: true, scale: 0.85 }, { tx: 3, ty: 5, key: 'prop_barrel', solid: true, scale: 0.9 },   // stock: sacks/goods so Pem's store reads stocked, not bare
   ],
-  npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Shopkeeper', speed: 0, expression: 'happy', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_ginger', 'shirt_amber', 'pants_brown', 'shoes_brown'], shop: 'pem_store', greeting: ['"Mind the shelves — coin first, then the goods."'] }],
+  // PEM'S FAMILY STORE (Van 2026-12-14, Q1 yes): the keeper is Pem's mum. Pem stays the late-game reveal: she only hints.
+  npcs: [{ tx: 6, ty: 3, facing: 'down', name: 'Mags Pembrook', speed: 0, expression: 'happy', parts: ['body_fem_bronze', 'head_fem_bronze', 'brows_chestnut', 'cut_bob_dark_brown', 'ward_btn_linen_fem', 'ward_cardigan_oak_fem', 'pants_brown', 'shoes_brown_fem'], shop: 'pem_store',
+    greeting: ['"Pembrook\'s. Folk call it Pem\'s, after my youngest. Never home, that one; off scratching the family name on rocks, I shouldn\'t wonder. Mind the shelves: coin first, then the goods."', '"If you see my Pem out there, tell them their supper\'s gone cold. Three years cold."'] }],
   chests: [{ tx: 9, ty: 5, id: 'gh_store_chest', gold: 20 , private: true }],
 });
 export const GH_CHAPEL = interiorRegion({

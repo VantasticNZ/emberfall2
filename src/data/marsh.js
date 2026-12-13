@@ -9,7 +9,7 @@
 const HERO = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_chestnut', 'shirt_blue', 'pants_black', 'shoes_brown'];
 // Marsh cast (distinct via hair/shirt — limited LPC palette; FLAG: more colour/hair
 // variants + an "old crone" body would distinguish Yssa/Hagga better).
-const YSSA = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'];
+const YSSA = ['body_fem_tan', 'head_old_tan', 'brows_chestnut', 'cut_long_gray', 'shirt_forest', 'ward_cardigan_oak_fem', 'pants_brown', 'shoes_brown_fem', 'ward_halfmoon'];
 const HAGGA = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_leather', 'pants_brown', 'shoes_brown_fem'];
 
 export const MARSH = {
@@ -72,11 +72,11 @@ export const MARSH = {
       done: ['Mind the black water, outsider. Hagga waits — and her truth waits with her.'] },
     // M10 GIVER (2026-12-12: nothing started Hagga's Truth — you brought the shard back to a woman with one stock line)
     { tx: 33, ty: 5, facing: 'up', name: 'Old Karl', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM4',   // CAM4 Stardust: flat on a dry hummock, counting
-      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_blue', 'pants_brown', 'shoes_brown'],
+      parts: ['body_ivory', 'head_old_ivory', 'brows_chestnut', 'cut_buzzcut_white', 'beard_gray', 'shirt_blue', 'ward_suspenders', 'pants_brown', 'ward_boots_leather'],
       greeting: ['*on his back, counting the sky* Four hundred and twelve. Sit. You\'re blocking a nebula.'] },
     // MOTHER VELL (PH5 The Experience Stone) — waist-deep at the south pool's edge, offering the stone
     { tx: 24, ty: 21, facing: 'down', name: 'Mother Vell', speed: 0, expression: 'neutral', quest: 'PH5',
-      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown_fem'],
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_curly_short_gray', 'shirt_plum', 'pants_black', 'shoes_brown_fem'],
       greeting: ['*the black water laps at her waist; she does not seem to feel the cold* Sit a while, child. The stone can wait. It always does.'] },
     { tx: 30, ty: 26, facing: 'up', name: 'Hagga', speed: 60, expression: 'neutral', parts: HAGGA, quest: 'M10', quests: ['SA2'],
       done: ["You've heard it now. You can't un-hear it. ...Mind how you carry that shard."], greeting: [

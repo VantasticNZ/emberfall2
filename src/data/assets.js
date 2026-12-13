@@ -167,6 +167,13 @@ export const PARTS = {
   // a town-guard HELM (ElizaWy "Helm 05 - Kettle Helm", OGA-BY) — renders over the hair, all states aligned.
   helm_kettle: { slot: 'hat', label: 'Helm', layers: [{ tex: 'helm', z: Z.hair + 4 }] },
 };
+// MORE FACES (Van 2026-12-14 "too generic"): three more skin tones for the feminine body + head (ElizaWy Bronze, Brown,
+// Tan; there was one), and the ElizaWy ELDERLY head (Ivory, Tan, Brown) for the village elders. Native ElizaWy, OGA-BY 3.0.
+for (const t of ['bronze', 'brown', 'tan']) {
+  PARTS[`body_fem_${t}`] = { slot: 'body', label: 'Body', layers: [{ tex: `body_fem_${t}`, z: Z.body }] };
+  PARTS[`head_fem_${t}`] = { slot: 'head', label: 'Head', layers: [{ tex: `head_fem_${t}`, z: Z.head, expressive: true }] };
+}
+for (const t of ['ivory', 'tan', 'brown']) PARTS[`head_old_${t}`] = { slot: 'head', label: 'Head', layers: [{ tex: `head_old_${t}`, z: Z.head, expressive: true }] };
 // THE VILLAGER WARDROBE (Van 2026-12-14: "people all look too generic and similar"; scripts/fetch_eliza_wardrobe.sh,
 // native ElizaWy garments, OGA-BY 3.0). Role silhouettes for NPCs: idle + walk only (villagers never swing), so they are
 // npcOnly. Each garment has a masculine key and a <key>_fem cut for the feminine body; the eyewear fits every head.

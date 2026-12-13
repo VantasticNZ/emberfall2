@@ -9,9 +9,9 @@
 
 const HERO = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_chestnut', 'shirt_blue', 'pants_black', 'shoes_brown'];
 // Townsfolk (distinct via hair/shirt within the limited LPC palette — FLAG: more variants wanted).
-const MINER = ['body_tan', 'head_tan', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_brown', 'shoes_brown'];   // item 4
-const HUNT = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'shirt_forest', 'pants_black', 'shoes_brown'];   // item 4
-const STONEWRIGHT = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_auburn', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'];   // item 4
+const MINER = ['body_tan', 'head_tan', 'brows_chestnut', 'cut_buzzcut_gray', 'shirt_leather', 'ward_overalls_brown', 'ward_boots_black'];   // item 4
+const HUNT = ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_messy1_chestnut', 'shirt_forest', 'pants_black', 'shoes_brown'];   // item 4
+const STONEWRIGHT = ['body_fem_tan', 'head_fem_tan', 'brows_chestnut', 'cut_pixie_ginger', 'ward_btn_white_fem', 'ward_suspenders_fem', 'pants_brown', 'ward_boots_black_fem'];   // item 4
 const STRANGER = ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_leather', 'pants_brown', 'shoes_brown_fem'];   // item 4
 const BOUNTY = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'shirt_leather', 'pants_black', 'shoes_brown'];   // item 4
 

@@ -330,9 +330,9 @@ export const WORLD = {
     // GH1's FAMILY on the green (the fork happens WITH them, not in narration): Wren hosts the fork node; Pip is
     // her small one (protected). They are Maren's household: once GH1 is settled they go home to her door (GH2).
     // OLD EDDA, the herb-wife (GH2's healer; Mara's 'mind Old Edda' in the childhood) — by her herb patch.
-    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_long_white', 'ward_btn_linen_fem', 'ward_cardigan_heather_fem', 'pants_brown', 'shoes_brown_fem', 'ward_halfmoon'],
+    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_old_ivory', 'brows_chestnut', 'cut_long_white', 'ward_btn_linen_fem', 'ward_cardigan_heather_fem', 'pants_brown', 'shoes_brown_fem', 'ward_halfmoon'],
       greeting: ["*sorting bundles of dried herbs* Feverfew, yarrow, fenwort when I can get it. Mind the marsh, if you go west.", "Don't stand in my light, there's a good soul."] },
-    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_pixie_chestnut', 'ward_vneck_wine_fem', 'ward_cuffed_tan_fem', 'ward_boots_leather_fem'],
+    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem_tan', 'head_fem_tan', 'brows_chestnut', 'cut_pixie_chestnut', 'ward_vneck_wine_fem', 'ward_cuffed_tan_fem', 'ward_boots_leather_fem'],
       greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."],
       greetByDeed: [   // ECHOES-SPEC: after GH1 the family remembers what you did with the fuel
         { deed: 'hearth_shared', adult: true, lines: ["*warm, and it shows* That fuel was meant for Mara, and you gave it to us. Pip slept the whole night through. ...I'll not forget it. None of us will."] },
@@ -389,7 +389,7 @@ export const WORLD = {
       schedule: sched([['dawn', 18, 12, 'tend'], ['day', 18, 12, 'tend'], ['dusk', 19, 13, 'idle'], ['night', 19, 14, 'sleep']]) },
     // SELA, of the Oracles (adult) — sent the orphaned child west after the burning; present in the rebuilt town
     // for M7's charge. She hosts M7 (the adult-return beat also auto-opens on arrival; she's the in-world giver).
-    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_long_dark_brown', 'ward_polo_navy_fem', 'pants_brown', 'ward_boots_black_fem'], quest: 'M7', hideAfter: 'M16',   // she goes north to the Spire to meet you (M17)
+    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem_bronze', 'head_fem_bronze', 'brows_chestnut', 'cut_long_dark_brown', 'ward_polo_navy_fem', 'pants_brown', 'ward_boots_black_fem'], quest: 'M7', hideAfter: 'M16',   // she goes north to the Spire to meet you (M17)
       greeting: ['The west road gave you back to us. The Flame is tended again — by safer hands than a grieving child\'s. Walk easy in Greenhollow.'],
       done: ['Tend to the living, child. The dead keep their own counsel — and so, for now, do the Oracles.'],
       // PURITY: an oracle reads the Flame's mark on a soul — she watches the pure with hope, the corrupt with wary calm.
@@ -400,7 +400,7 @@ export const WORLD = {
       parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_afro_gray', 'beard_gray', 'ward_btn_linen', 'ward_cardigan_oak', 'pants_brown', 'shoes_brown', 'ward_glasses'],
       greeting: ['*whistling, shoulder to a round stone* Nearly there. Always nearly there.'] },
     { tx: 36, ty: 12, facing: 'down', name: 'Baker', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM7',   // CAM7 Blow on the Pie
-      parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_bob_ginger', 'ward_btn_white_fem', 'ward_suspenders_fem', 'pants_brown', 'shoes_brown_fem'],
+      parts: ['body_fem_brown', 'head_fem_brown', 'brows_chestnut', 'cut_bob_ginger', 'ward_btn_white_fem', 'ward_suspenders_fem', 'pants_brown', 'shoes_brown_fem'],
       greeting: ['*flour to the elbows* Fresh out the oven! Mind, they\'re hot.'] },
     // SEYMOUR BUTZ (PH6 Buridan's Mule) — a flustered carter on the east green, his mule stuck between two piles of hay
     { tx: 40, ty: 21, facing: 'left', name: 'Seymour Butz', speed: 0, expression: 'sad', adultOnly: true, quest: 'PH6',
