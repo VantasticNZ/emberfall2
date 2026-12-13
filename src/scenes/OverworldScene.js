@@ -3337,9 +3337,15 @@ export class OverworldScene extends Phaser.Scene {
       const t = this.add.text(this._dlgTextX, Math.max(344, 296 + this.dlgBody.height + 6) + i * 20, `${sel ? '▶ ' : '  '}${view.length > 1 ? `${i + 1}. ` : ''}${v.tag}${this._template(v.opt.label)}`, { fontFamily: 'monospace', fontSize: '13px', color: locked ? '#6b6275' : sel ? '#ffe66d' : v.tag ? '#8fd6ff' : '#cfe8d6' }).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12);
       this.dlgBox.add(t); this._optTexts.push(t);
     });
-    this.dlgHint.setText(view.length > 1 ? '↑↓ pick · E confirm · B close' : 'E continue ▸ · B close');
+    this.dlgHint.setText(view.length > 1 ? '↑↓ or 1-' + view.length + ' pick · E confirm · B close' : 'E continue ▸ · B close');
   }
   _dlgNav(d) { if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return; const view = this._optView || []; if (view.length < 2) return; let i = Phaser.Math.Clamp(this._selOpt + d, 0, view.length - 1); if (view[i] && view[i].st !== 'locked') this._selOpt = i; this._renderOptions(); }
+  _dlgPickNumber(i) {
+    if (!this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen) return;
+    if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return;   // finish reading the page first
+    const view = this._optView || []; if (view.length < 2 || !view[i] || view[i].st === 'locked') return;
+    this._selOpt = i; this._renderOptions(); this._dlgConfirm();
+  }
   _dlgConfirm() {
     if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) { this._dlgPageI++; this._sfx('sfx_select', 0.3); this._showDlgPage(); return; }   // next page first
     const view = this._optView || [], v = view[this._selOpt]; if (v && v.st === 'locked') return;
@@ -3687,6 +3693,8 @@ export class OverworldScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
     this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
+    // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
+    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
     this.input.keyboard.on('keydown-UP', () => { if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
     this.input.keyboard.on('keydown-DOWN', () => { if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
     this.input.keyboard.on('keydown-LEFT', () => { if (this._menuOpen) this._menuNav(-1); });
