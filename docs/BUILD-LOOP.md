@@ -76,7 +76,7 @@
     who quotes your coin choice ten years on).
 17. **Living town** (filler): NPC daily routines (work, tavern at night, market mornings), weather (rain, Marsh fog),
     ambient animals.
-18. **Professional finish** (filler; CREDITS ROLL DONE 2026-12-13: after the ending + Title > Credits, from src/data/credits.js, verify CREDITS-ROLL, runtime T36; text speed n/a, dialogue shows whole lines): animated title with music, settings (volume, rebinding, text speed), save slots +
+18. **Professional finish** (filler; CREDITS ROLL DONE 2026-12-13: after the ending + Title > Credits, from src/data/credits.js, verify CREDITS-ROLL, runtime T36; SAVED CUE DONE: an ember + 'Saved' bottom-right on every save, throttled, runtime T37 (which also found the HUD drawn over the ending cards: fixed, H13); text speed n/a, dialogue shows whole lines): animated title with music, settings (volume, rebinding, text speed), save slots +
     visible autosave, credits roll, pause menu with map/quests/stats.
 
 ## QUALITY AREAS (rotate the audits through these)

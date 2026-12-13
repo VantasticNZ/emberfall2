@@ -1603,6 +1603,29 @@ const TESTS = [
     R.check('[credits] it rises at a reading pace, and a held E reads faster', slow > 15 && slow < 50 && fast > slow * 3, JSON.stringify({ slow, fast }));
     R.check('[credits] Esc skips the roll and the world returns (no menu, ending saved)', !end.credits && !end.menu && end.ending === 'W', JSON.stringify(end));
   },
+  // THE SAVED CUE (QUEUE 18): a real F5 shows an ember + 'Saved' bottom-right that fades away; an autosave straight after
+  // does not flicker it again (one showing per 8 s); never over the ending.
+  async function t37_saved_cue(page, R) {
+    await toGH(page);
+    await page.keyboard.press('F5'); await page.waitForTimeout(450);
+    const a = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), c = s._saved;
+      return c ? { alpha: +c.alpha.toFixed(2), onUi: s._uiList.includes(c), right: c.x > s.scale.width - 40, low: c.y > s.scale.height - 60 } : null; });
+    await page.waitForTimeout(2200);
+    const b = await evalGame(page, () => +window.__EMBER.scene.getScene('Overworld')._saved.alpha.toFixed(2));
+    await evalGame(page, () => window.__EMBER.scene.getScene('Overworld').saveGame()); await page.waitForTimeout(400);
+    const c = await evalGame(page, () => +window.__EMBER.scene.getScene('Overworld')._saved.alpha.toFixed(2));
+    const d = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s._savedAt = -1e9; s.karma.recordDeed('ending_warden'); s._playEnding();
+      await new Promise((r) => setTimeout(r, 300)); s.saveGame(); await new Promise((r) => setTimeout(r, 400)); const al = +s._saved.alpha.toFixed(2);
+      const seq = s._endSeq, cover = seq && seq.cover, card = seq ? [seq.cover, seq.txt, seq.hint] : [];
+      const over = cover ? s._uiList.filter((o) => o && o.scene && o.visible && o.alpha > 0 && !card.includes(o) && o.depth >= cover.depth).map((o) => o.type + ':' + o.depth) : ['no cards'];
+      window.__cardsOnTop = { onScreen: !!cover && s._uiList.includes(cover), over };
+      s._endSeq && s._endSeq.skip(); return al; });
+    const top = await evalGame(page, () => window.__cardsOnTop);
+    R.check('[saved] a real F5 shows the ember + Saved at the bottom-right, on the screen camera', !!a && a.alpha > 0.8 && a.onUi && a.right && a.low, JSON.stringify(a));
+    R.check('[saved] it fades away, and an autosave straight after does not flicker it back', b === 0 && c === 0, JSON.stringify({ b, c }));
+    R.check('[saved] it never shows over the ending', d === 0, JSON.stringify({ d }));
+    R.check('[cards] the ending cards draw on the screen camera ABOVE the whole HUD (no hearts / tracker / help bar over them)', top.onScreen && top.over.length === 0, JSON.stringify(top));
+  },
 
 ];
 
