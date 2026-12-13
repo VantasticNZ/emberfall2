@@ -58,7 +58,21 @@ the barber turns a child away with a joke). A helmet hides hair (later slice).
 - Runtime: a tan child grows into a tan adult (pixel-sampled skin); at the barber, real arrow + E changes the worn hair
   part and gold; reload keeps it; a child is turned away.
 
+## 8b. Slice 2: the tailor (BUILT 2026-12-13)
+- **Who/where:** Bobbin the Tailor, beside Snips' chair (the stylists' corner by Pem's store), with a basket of cloth.
+  A child is turned away with a joke ("you'd grow out of it by Tuesday").
+- **Choose:** shirt colour (up/down, 12: the hero's own blue + 11 LPC cloth colours) and trouser colour (left/right, 8:
+  the hero's own black + 7). Previewed live on the player, exactly like the barber. E pays 10g per garment changed;
+  nothing changed is free; B leaves as you were.
+- **Art (HAVE):** the hero's own ElizaWy shirt (6 shades) and trousers (4 shades + outline) shade-mapped to the
+  Universal-LPC cloth ramps by `scripts/bake_cloth.py`; parts `cloth_shirt_<c>` / `cloth_pants_<c>` (own prefix, H9),
+  lazy-loaded. Leftover outline and edge pixels are colour-neutral (checked: no blue specks on a red shirt).
+- **One system:** the barber and tailor are the same chair UI driven by data (`STYLISTS` in look.js): two rows, a price
+  rule, the lines. A third stylist (a hatter, a tattooist) is data only.
+- **Noticed once:** the next person comments on new clothes (or a new cut).
+- **Reference:** Fable's clothing shops (try before you buy), Stardew's dye pots (colour as the choice).
+
 ## 9. Decisions taken (loop rule; Van may overturn)
 1. Universal LPC hair seated on ElizaWy heads (no new downloads), proven by the spike.
 2. 12 styles x 8 colours to start (96 cuts): enough to feel customisable without a 2,000-entry list.
-3. Slice 2 = the tailor (shirt/trouser colours, then cuts); slice 3 = armour and hats you can see; slice 4 = pets.
+3. Slice 2 = the tailor (shirt/trouser colours; BUILT); cuts of clothing later; slice 3 = armour and hats you can see; slice 4 = pets.

@@ -1450,7 +1450,7 @@ const TESTS = [
       const tex = (slot) => { const L = P._slotLayers && P._slotLayers[slot]; return L && L[0] ? L[0].texture.key : null; };
       const missing = []; for (const c of [P, ...(s.npcLife?.movers || []).map((m) => m.npc)]) { if (!c || !c.list) continue;
         for (const spr of c.list) if (spr.texture && spr.texture.key === '__MISSING') missing.push(((c.getData && c.getData('def')) || {}).name || 'player'); }
-      return { child: s.isChild, body: tex('body'), head: tex('head'), hair: P.equippedIn('hair'), hairTex: tex('hair'), gold: s.inv.gold, barber: !!s._barber,
+      return { child: s.isChild, body: tex('body'), head: tex('head'), hair: P.equippedIn('hair'), hairTex: tex('hair'), gold: s.inv.gold, barber: !!s._stylist,
         look: (s.save.state.systems || {}).look || null, text: (s._dlg && s.dlgBody && s.dlgBody.text) || '', missing }; });
     const toNpc = (name) => evalGame(page, async ({ name }) => { const s = window.__EMBER.scene.getScene('Overworld');
       if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics();
@@ -1484,6 +1484,45 @@ const TESTS = [
     const a1 = await talkAda(), a2 = await talkAda();
     R.check('[barber] the next person notices the new cut, once', /brave/.test(a1.text) && !/brave/.test(a2.text), JSON.stringify({ a1: a1.text, a2: a2.text }));
     R.check('[barber] no character anywhere renders a missing texture', p2.missing.length === 0 && a2.missing.length === 0, JSON.stringify(p2.missing.concat(a2.missing)));
+  },
+  // WARDROBE-SPEC slice 2: Bobbin turns a child away; as an adult, real arrows preview a red shirt + grey trousers ON the player,
+  // E charges 10g a garment, the next person notices the clothes, and the barber and the tailor never undo each other's work.
+  async function t33_tailor(page, R) {
+    await toGH(page);
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), P = s.player;
+      const tex = (slot) => { const L = P._slotLayers && P._slotLayers[slot]; return L && L[0] ? L[0].texture.key : null; };
+      return { child: s.isChild, shirt: P.equippedIn('torso'), shirtTex: tex('torso'), legs: P.equippedIn('legs'), legsTex: tex('legs'), hair: P.equippedIn('hair'),
+        gold: s.inv.gold, open: !!s._stylist, look: (s.save.state.systems || {}).look || null, text: (s._dlg && s.dlgBody && s.dlgBody.text) || '' }; });
+    const toNpc = (name) => evalGame(page, async ({ name }) => { const s = window.__EMBER.scene.getScene('Overworld');
+      if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics();
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+      const np = (s.npcLife?.movers || []).map((m) => m.npc).find((n) => n && (n.getData('def') || {}).name === name);
+      s.player.x = np.x; s.player.y = np.y + 30; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
+      await new Promise((r) => setTimeout(r, 300)); }, { name });
+    const talk = async (name) => { let r; for (let i = 0; i < 3; i++) { await toNpc(name); await press(page, 'E', 12); r = await st(); if (r.text || r.open) break; } return r; };
+    const c0 = await talk('Bobbin the Tailor');
+    R.check('[tailor] a child is turned away by Bobbin with a joke (no chair)', c0.child && !c0.open && /Tuesday/.test(c0.text), JSON.stringify(c0));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue();
+      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); s.inv.addGold(60 - s.inv.gold); });
+    await frames(page, 20);
+    const g0 = await st();
+    await talk('Bobbin the Tailor');
+    for (let i = 0; i < 6; i++) await press(page, 'DOWN', 3);
+    for (let i = 0; i < 2; i++) await press(page, 'RIGHT', 3);
+    await frames(page, 30);
+    const p0 = await st();
+    R.check('[tailor] real arrows preview a red shirt + grey trousers ON the player before paying', p0.open && p0.shirt === 'cloth_shirt_red' && /^cloth_shirt_red__/.test(p0.shirtTex)
+      && p0.legs === 'cloth_pants_gray' && /^cloth_pants_gray__/.test(p0.legsTex) && p0.gold === 60 && p0.hair === g0.hair, JSON.stringify({ g0, p0 }));
+    await press(page, 'E', 10);
+    const p1 = await st();
+    R.check('[tailor] E charges 10g a garment (20g) and saves both, the haircut untouched', !p1.open && p1.gold === 40 && p1.look.shirt === 'red' && p1.look.trousers === 'gray'
+      && p1.hair === g0.hair && p1.look.style === g0.look.style, JSON.stringify(p1));
+    const a1 = await talk('Ada');
+    R.check('[tailor] the next person notices the new clothes', /New clothes/.test(a1.text), JSON.stringify(a1.text));
+    await talk('Snips the Barber'); await press(page, 'DOWN', 3); await frames(page, 30); await press(page, 'E', 10);
+    const b1 = await st();
+    R.check('[tailor] a later haircut keeps the new clothes (the stylists never undo each other)', !b1.open && b1.shirt === 'cloth_shirt_red' && b1.legs === 'cloth_pants_gray'
+      && b1.look.shirt === 'red' && b1.hair !== g0.hair, JSON.stringify(b1));
   },
 
 ];
