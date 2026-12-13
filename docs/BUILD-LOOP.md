@@ -107,6 +107,9 @@
 - [Look] Dungeon water bands flat; Thornwell frost weak (DEFERRED rows) — QUEUE 8.
 
 ## QUESTIONS FOR VAN (batched — the loop keeps building around them)
+**ANSWERED 2026-12-14 (Van):** (a) the day/night clock RUNS during play -> build it (spec first: pace, sleep, shop hours,
+night-only quests, NPC routines); (b) Q1 YES: the store is Pem's family's, the keeper named as Pem's parent; (c) Q2 YES:
+the forge counter is Hodge's apprentice, named, and says so; (d) the hold-W opening is fine as it is.
 1. **Pem's store** — WORLD-BIBLE says Pem is a child friend and the shopkeeper is someone else; the sign/shop/deed
    all say "Pem's General Store". Proposed: the store is Pem's family's (the keeper is Pem's mum or dad, named on
    the counter). OK?

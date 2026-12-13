@@ -15,7 +15,7 @@ sprint), and on catch KNOCK OUT / drag to a LOCK-UP (cell + a held-time or bail)
 heat scaling. **When:** the reactivity/crime-system pass (post-slice) — needs a chase AI + a jail location +
 a heat model. For now a flee just lapses to a proximity re-confront (fine never lost). **Milestone: POLISH/M2.**
 
-## DAY/NIGHT CYCLE — wire the TimeOfDay clock to ADVANCE in the live Overworld (POLISH/system decision)
+## DAY/NIGHT CYCLE — wire the TimeOfDay clock to ADVANCE in the live Overworld (POLISH/system decision)  — **DECIDED 2026-12-14 (Van): YES, the clock runs during play.** Next build: DAY-NIGHT-SPEC first.
 The `TimeOfDay` system is built (HUD shows the phase; NpcLife is designed to retarget on phase changes;
 the legacy RegionScene advances it). But **OverworldScene never advances `tod`** during play — the clock is
 frozen at 'day' (frac 0.35), so no phase changes ever fire in the live slice. Consequences logged here so it
