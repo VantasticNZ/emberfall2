@@ -1,0 +1,32 @@
+# CHOICES THAT ECHO — slice 1 (QUEUE 16)
+
+**Reference:** Fable (the village remembers the child), Mass Effect / The Witcher (a small choice comes back as a line
+years later), Stardew (villagers talk about what you did). The engine is already built: an NPC's `greetByDeed` list
+(first matching deed wins, before standing and karma lines). This slice is DATA plus two small, general fixes.
+
+## The audit (2026-12-14)
+- Big choices whose deed NOTHING outside their own quest ever mentions: the coin (`coin_returned`, `coin_kept`), the
+  orchard thief (`orchard_covered` / `orchard_punished` / `orchard_recruited`), the cold hearth (`hearth_shared`,
+  `hearth_hoarded`).
+- BUG: a line written as a years-later memory ("you caught my Henrietta, years back, a child then") played to the
+  CHILD right after the deed, because nothing kept it for adulthood.
+- BUG: after GH1, Wren and Pip still greeted you shivering ("the fire'll come back"), whatever you did.
+
+## What slice 1 does
+1. **Memory lines wait for the grown-up.** A `greetByDeed` entry may say `adult: true`; it never plays to a child.
+   Every line written as a memory is marked so, and verify ECHO-WAITS-FOR-ADULT fails a memory line that isn't.
+2. **A memory may need two things.** An entry may say `and: '<deed>'` (both must be true) — Pip quoting the coin story
+   only once his family's fire is lit.
+3. **New echoes (all adult):**
+   - **Phil:** returned the purse -> he tells the story at every market; kept it -> he never proved it, never forgot.
+   - **Tam:** you spent the found coin on his honey-twist -> he still remembers the taste.
+   - **Wren:** shared the fuel -> warm, grateful; kept or took it -> "we got through, no thanks to you".
+   - **Pip** ("the kid who quotes your coin choice"): once his fire is lit, he repeats the village's story of your coin,
+     whichever way you chose; if you left them cold, he hides behind his mum.
+   - **Bracken:** covered for the orchard kid -> he found four coins on the gate post and knows it was you; hauled the kid
+     in -> the kid's been at his hens since; recruited them -> apples keep walking off, "only since you've been back".
+4. Lines are short, in each speaker's voice, and only say what really happened (each deed's own quest text was read).
+
+## Not in slice 1 (DEFERRED)
+- Prices that move with a deed beyond standing (standing already does it), and echoes for the theft and rent deeds
+  (owners who remember a theft come with QUEUE 3, witnesses). Other regions' choices: as each region is rebuilt.
