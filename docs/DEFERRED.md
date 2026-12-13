@@ -452,3 +452,11 @@ about the gate graffiti). WHEN: the cross-region content pass.
 - Choices that echo, beyond slice 1 (ECHOES-SPEC): owners who remember a theft (`stole`, `theft_seen`, `home_looted`) and
   tenants who remember the rent (`rent_kind`, `rent_gouged`); other regions' choices. When: theft echoes with QUEUE 3
   (witnesses); rent with the homes pass; each region's as it is rebuilt (WORLD-SCALE).
+- Grazing animals (WEATHER-SPEC): the LPC farm animals (sheep, cows, pigs, llama; daneeklu, CC-BY, vetted in
+  asset-library/_import-vet/intake/lpc-farm-animals) need a PASTURE: Greenhollow is full and the Belt is forest. When: a
+  pasture area in WORLD-SCALE phase 2, or a Greenhollow layout pass Van approves.
+- Settings are not saved between sessions: every toggle and volume in Settings (aim invert, threat indicators, objective
+  arrow, weather effects, the volumes, rebinds) resets on reload (controls.js "persists later"). When: QUEUE 18 settings
+  pass (save them with the storage adapter).
+- Weather beyond slice 1: NPCs reacting to rain (lines, going indoors), snow in the Peaks, storms. When: with NPC
+  routines (after Van's day/night decision) and the Peaks rebuild.

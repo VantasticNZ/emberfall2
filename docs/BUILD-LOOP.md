@@ -74,7 +74,7 @@
     secrets; charms that change play; a progress page (shards, secrets per region, completion %).
 16. **Choices that echo** (slice 1 DONE 2026-12-14, docs/ECHOES-SPEC.md: Phil, Tam, Wren, Pip (quotes your coin choice once his fire is lit), Bracken remember the coin, hearth and orchard choices; memory lines wait for adulthood (verify ECHO-WAITS-FOR-ADULT, I39); runtime T42; next: theft/rent echoes with QUEUE 3, other regions as rebuilt) (filler between big items): more visible callbacks to deeds (villager lines, prices, the kid
     who quotes your coin choice ten years on).
-17. **Living town** (filler): NPC daily routines (work, tavern at night, market mornings), weather (rain, Marsh fog),
+17. **Living town** (WEATHER slice DONE 2026-12-14, docs/WEATHER-SPEC.md: rain days (1 in 4, never day 1, stable per day) with streaks, tint, a generated rain bed and 'Rain' on the HUD; the Marsh always misty; never indoors; Settings toggle; runtime T43. Animals wait on a pasture (DEFERRED); routines wait on Van's day/night call) (filler): NPC daily routines (work, tavern at night, market mornings), weather (rain, Marsh fog),
     ambient animals.
 18. **Professional finish** (filler; CREDITS ROLL DONE 2026-12-13: after the ending + Title > Credits, from src/data/credits.js, verify CREDITS-ROLL, runtime T36; SAVED CUE DONE: an ember + 'Saved' bottom-right on every save, throttled, runtime T37 (which also found the HUD drawn over the ending cards: fixed, H13); text speed n/a, dialogue shows whole lines): animated title with music, settings (volume, rebinding, text speed), save slots +
     visible autosave, credits roll, pause menu with map/quests/stats.

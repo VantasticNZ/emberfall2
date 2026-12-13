@@ -1749,6 +1749,36 @@ const TESTS = [
     const pip2 = await talk('Pip'), wren2 = await talk('Wren');
     R.check('[echo] a family left cold stays cold: Wren "no thanks to you", Pip hides (no coin story)', /No thanks to you/.test(wren2) && /behind his mum/.test(pip2), JSON.stringify({ pip2, wren2 }));
   },
+  // WEATHER (WEATHER-SPEC): day 1 is fine; a rain day rains outdoors (streaks, tint, rain bed, 'Rain' on the HUD) and not
+  // indoors; Settings > Weather Effects OFF (real keys: DOWN to the row, ENTER) hides the streaks but keeps the word.
+  async function t43_weather(page, R) {
+    await toGH(page);
+    const look = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), w = s._weather;
+      return { kind: s._weatherKind, amb: s._ambKey, hud: s._sTime.text, inside: !!s._inInterior, streaks: w ? w.gfx.commandBuffer.length : -1, tint: w ? +w.tint.alpha.toFixed(2) : -1 }; });
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld');
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+      s.tod.setFrac(0.4, 0); await new Promise((r) => setTimeout(r, 800)); });
+    const fine = await look();
+    await evalGame(page, async () => { window.__EMBER.scene.getScene('Overworld').tod.setFrac(0.4, 2); await new Promise((r) => setTimeout(r, 2500)); });
+    const wet = await look();
+    R.check('[weather] day 1 is fine; day 3 rains outdoors: streaks, a grey tint, the rain bed, "Rain" on the HUD',
+      fine.kind === 'clear' && !/Rain/.test(fine.hud) && wet.kind === 'rain' && wet.amb === 'amb_rain' && /Rain · Day 3/.test(wet.hud) && wet.streaks > 50 && wet.tint > 0.1, JSON.stringify({ fine, wet }));
+    await press(page, 'ESC', 10); for (let i = 0; i < 4; i++) await press(page, 'RIGHT', 4); await press(page, 'ENTER', 20);
+    const idx = await evalGame(page, () => { const o = window.__EMBER.scene.getScene('Options'); return { row: o.rows.findIndex((r) => r.k === 'weatherFx'), sel: o.sel }; });
+    for (let i = 0; i < 60 && (await evalGame(page, () => window.__EMBER.scene.getScene('Options').sel)) < idx.row; i++) await press(page, 'DOWN', 2);
+    await press(page, 'ENTER', 6);
+    const opt = await evalGame(page, () => ({ sel: window.__EMBER.scene.getScene('Options').sel }));
+    await evalGame(page, () => { const g = window.__EMBER; if (g.scene.isActive('Options')) g.scene.getScene('Options')._close(); const s = g.scene.getScene('Overworld'); if (s._menuOpen) s._closeMenu(); });
+    await frames(page, 30);
+    const off = await look();
+    R.check('[weather] Settings > Weather Effects OFF (real keys) hides the streaks; the tint, sound and HUD word stay',
+      idx.row > 0 && opt.sel === idx.row && off.streaks === 0 && off.tint > 0.1 && off.amb === 'amb_rain' && /Rain/.test(off.hud), JSON.stringify({ idx, opt, off }));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const { bindings } = await import('/src/constants/controls.js'); bindings.options.weatherFx = true;
+      const door = (s._buildingDoors || []).find((d) => d && d.to && !d.to.startsWith('__')) ; if (door) { s._exitBlock = null; s._enterArea(door.to); } await new Promise((r) => setTimeout(r, 2500)); });
+    const inside = await look();
+    R.check('[weather] indoors there is no rain and no rain bed', inside.inside && inside.kind === 'clear' && inside.amb !== 'amb_rain' && inside.tint === 0, JSON.stringify(inside));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); } s.tod.setFrac(0.35, 0); });
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

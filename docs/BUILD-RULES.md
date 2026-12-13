@@ -185,3 +185,8 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   memory-worded echo on a non-adult NPC without it, and any echo naming a deed that doesn't exist. Same audit: Wren and
   Pip greeted you shivering after you lit their fire; a scene's people must change when its quest ends. Found
   2026-12-14 (QUEUE 16 audit). Enforced by: the verify gate; runtime T42 (real E, child and grown).
+- **I40 — A screen-space layer is created only once the screen camera exists.** The weather layer was first built during
+  the opening region load, before the UI camera's setup reset the screen list, so both cameras ignored it: the HUD said
+  "Rain" and nothing fell. Anything put on the screen camera (`_toScreen`) waits for `this.uiCamera`. Also: a fading
+  effect fades OUT too (the first build cut the rain off at a doorway instead of easing it away). Found 2026-12-14
+  (weather slice, eyes-on). Enforced by: the `_applyWeather` guard; runtime T43 (streaks drawn on a rain day).
