@@ -67,7 +67,7 @@
     (Marsh moves west). Van plays it before phase 2.
 12. **Opening hook** (Van said do it, 2026-12-13; spec `docs/OPENING-HOOK-SPEC.md`; the COLD OPEN is BUILT, runtime T25; the 5 MYSTERY THREADS are BUILT with payoffs, verify MYSTERY-THREADS + T23 watcher; DONE): a 20-second flash-forward before "Ten winters earlier..."; one mystery
     thread per childhood quest (the stranger at the treeline, the Flame flickering wrong, Hagga's warning) building to M6.
-13. **Music**: vet CC0 tracks; a town theme, a route theme, a tension layer near monsters, stings for a secret / a solve.
+13. **Music** (DONE 2026-12-13, `docs/MUSIC-SPEC.md`: region beds existed; added generated stings for secret/solve/quest, the danger layer, title theme + cold-open wind; runtime T24/T25): vet CC0 tracks; a town theme, a route theme, a tension layer near monsters, stings for a secret / a solve.
 14. **Combat variety + boss phases**: 2-3 enemy behaviours per region (charger, ranged, guarded weak point); each boss
     changes pattern at half health and asks for its region's tool; drops that matter (crafting bits, rare charms).
 15. **Rewards to chase**: a hidden collectible set across the map (ember shards -> heart upgrades), placed as route
