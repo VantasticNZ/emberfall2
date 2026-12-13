@@ -7,7 +7,7 @@
 // =============================================================================
 
 import { defaultStorage } from './storage.js';
-import { DAY_LENGTH, START_TIME, RATE, phaseAt } from '../data/time.js';
+import { DAY_LENGTH, START_TIME, RATE, phaseAt, rateAt } from '../data/time.js';
 
 export class TimeOfDay {
   constructor(opts = {}) {
@@ -37,6 +37,8 @@ export class TimeOfDay {
   // ---- advancing ------------------------------------------------------------
   advance(minutes) { this.t += minutes; this._fire(); return this; }
   advanceRealSeconds(sec) { return this.advance(sec * RATE); }
+  /** PLAY: real seconds at the weighted pace (DAY-NIGHT-SPEC: ~14 min of daylight, ~4 of night). */
+  tick(sec) { return this.advance(sec * rateAt(this.frac())); }
   /** Jump to a fraction-of-day (handy for tests / scripted beats). */
   setFrac(frac, day = this.dayCount()) { this.t = day * DAY_LENGTH + frac * DAY_LENGTH; this._fire(); return this; }
 

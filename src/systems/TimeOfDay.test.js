@@ -91,8 +91,10 @@ function play(engine, karma, qid, choiceId) {
   assert.equal(isOpen('hodge_forge', time), true);
   time.setFrac(0.85); // night
   assert.equal(isOpen('hodge_forge', time), false);
-  assert.equal(isOpen('mirefen_trader', time), true); // no hours -> always open
-  pass('day-only shopkeeper: Hodge\'s forge is open by day, shut at night (shops without hours stay open)');
+  assert.equal(isOpen('mirefen_trader', time), false); // every shop keeps hours now (DAY-NIGHT-SPEC)
+  assert.equal(isOpen('rolo_fence', time), true);       // ...except the fence, who keeps odd hours
+  time.setFrac(0.75); assert.equal(isOpen('pem_store', time), true); // dusk: still open
+  pass('shop hours: open dawn to dusk, shut at night; the fence never closes');
 }
 
 // THE HUD'S WORDS come from the clock: a fresh game (START_TIME, 'mid-morning') reads Morning, not Midday
@@ -102,6 +104,21 @@ function play(engine, karma, qid, choiceId) {
   assert.equal(timeLabel(0.5), 'Midday'); assert.equal(timeLabel(0.65), 'Afternoon'); assert.equal(timeLabel(0.75), 'Evening');
   assert.equal(timeLabel(0.1), 'Night'); assert.equal(timeLabel(0.9), 'Night');
   pass('HUD time words: Morning at the start hour, then Midday, Afternoon, Evening, Night');
+}
+
+{ // THE PLAYED PACE + THE LIGHT (DAY-NIGHT-SPEC, Van 2026-12-14)
+  const { rateAt, lightAt, PHASE_BOUNDS: PB, DAY_LENGTH: DL } = await import('../data/time.js');
+  const day = new TimeOfDay({ storage: memoryStorage(), t: 0.221 * DL }); let sec = 0;
+  while (day.phase() !== 'night') { day.tick(1); sec++; }
+  assert.ok(sec > 13 * 60 && sec < 15 * 60, `daylight lasts ~14 real minutes (got ${(sec / 60).toFixed(1)})`);
+  let ns = 0; while (day.phase() === 'night') { day.tick(1); ns++; }
+  assert.ok(ns > 3 * 60 && ns < 5 * 60, `night lasts ~4 real minutes (got ${(ns / 60).toFixed(1)})`);
+  assert.equal(lightAt(0.5), 0xffffff, 'midday is untinted');
+  assert.equal(lightAt(0.1), 0x5866a8, 'deep night is the blue wash');
+  const dusk = lightAt(0.76); assert.ok(((dusk >> 16) & 255) > (dusk & 255), 'dusk is warm (more red than blue)');
+  const a1 = lightAt(0.73), a2 = lightAt(0.7305); assert.ok(Math.abs(((a1 >> 8) & 255) - ((a2 >> 8) & 255)) <= 3, 'the light eases, never jumps');
+  assert.equal(rateAt(0.5), 1.0); assert.equal(rateAt(0.9), 2.5);
+  pass('played pace: ~14 min of daylight, ~4 of night; the light eases from clear day through amber dusk to a blue night');
 }
 
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

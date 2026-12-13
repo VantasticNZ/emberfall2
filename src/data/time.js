@@ -6,7 +6,28 @@
 
 export const DAY_LENGTH = 1440;          // in-game minutes per full day (24h)
 export const START_TIME = 0.35 * DAY_LENGTH; // begin mid-morning
-export const RATE = 60;                   // in-game minutes per REAL second (1 day ~ 24 real sec; tunable)
+export const RATE = 60;                   // legacy fast rate (tests/scripted beats); PLAY uses the weighted rate below
+
+// THE PLAYED PACE (docs/DAY-NIGHT-SPEC.md, Van 2026-12-14 "time runs during play"): daylight (dawn 5:15am to night
+// 7:12pm, 835 game min) takes ~14 real minutes; night (605 game min) ~4, so you are never stuck waiting in the dark.
+export const RATE_DAY = 1.0;              // game minutes per real second while it is light (dawn, day, dusk)
+export const RATE_NIGHT = 2.5;            // ... at night
+export function rateAt(frac) { return phaseAt(frac) === 'night' ? RATE_NIGHT : RATE_DAY; }
+
+// THE LIGHT (world tint by the hour, a multiply colour; white = untouched). Keyframes ease into each other, never a jump.
+export const LIGHT_KEYS = Object.freeze([
+  [0.00, 0x5866a8], [0.20, 0x5866a8],   // night: a deep blue wash (~50% at its darkest)
+  [0.25, 0xf0c4c4],                     // dawn: a faint rose
+  [0.32, 0xffffff], [0.70, 0xffffff],   // full day: clear
+  [0.76, 0xffb878],                     // dusk: warm amber
+  [0.82, 0x5866a8], [1.00, 0x5866a8],
+]);
+export function lightAt(frac) {
+  const K = LIGHT_KEYS; let i = 0; while (i < K.length - 2 && frac >= K[i + 1][0]) i++;
+  const [f0, c0] = K[i], [f1, c1] = K[i + 1], k = f1 > f0 ? Math.min(1, Math.max(0, (frac - f0) / (f1 - f0))) : 0;
+  const ch = (c, s) => (c >> s) & 255, mix = (s) => Math.round(ch(c0, s) + (ch(c1, s) - ch(c0, s)) * k);
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
 
 // Phase boundaries as fractions of the day (0 = midnight). A phase runs from its
 // `start` to the next entry's start; night brackets both ends.

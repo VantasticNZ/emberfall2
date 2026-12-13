@@ -52,7 +52,7 @@ import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
 import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, REGION_LIVE_MAX, CORNER_SLIDE_PX } from '../constants/standards.js';
-import { DAY_LENGTH, RATE, timeLabel } from '../data/time.js';
+import { DAY_LENGTH, RATE, timeLabel, lightAt } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
@@ -62,7 +62,7 @@ import { ENDING_SCENES } from '../data/quests/spire.js';
 import { TILE, CHUNK_PX, WORLD_CHUNKS, WORLD_PX, chunkContent, groundTintAt, GREENHOLLOW, ASHEN_MARSH as MARSH_REGION, REGIONS, regionAt, inGreenhollow, inMarsh } from '../data/worldmap.js';
 import { item as itemDef } from '../data/items/index.js';
 import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../data/buildingDeeds.js';
-import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob, learnBook } from '../systems/Economy.js';
+import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob, learnBook, isOpen as shopIsOpen } from '../systems/Economy.js';
 import { JOBS } from '../data/economy.js';
 import { WorkGame } from '../systems/WorkGame.js';
 import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal, recoveryRule } from '../systems/Gear.js';
@@ -1829,7 +1829,7 @@ export class OverworldScene extends Phaser.Scene {
     Movement.stop(this.player); const cam = this.cameras.main;
     cam.fadeEffect.start(true, 500, 0, 0, 0, true);
     cam.once('camerafadeoutcomplete', () => {
-      this.tod.setFrac(0.35, this.tod.dayCount() + 1);   // the normal waking hour (the overworld clock is otherwise still: DEFERRED day/night)
+      this.tod.setFrac(0.35, this.tod.dayCount() + 1);   // the normal waking hour (the clock also runs in play: DAY-NIGHT-SPEC)
       this.inv.hp = this.inv.stats().maxHp; if (this.saveGame) this.saveGame();
       this.time.delayedCall(400, () => { cam.fadeIn(600, 0, 0, 0); this._banner(`Day ${this.tod.dayCount() + 1}. You slept the night through, and wake rested.`, 1800); });
     });
@@ -2936,6 +2936,9 @@ export class OverworldScene extends Phaser.Scene {
   // ---- SHOP BUYING v1 — a keeper's buy menu (E at the counter) -----------------------------------
   _openShop(shopId, keeperName) {
     const sh = shopDef(shopId); if (!sh) return;
+    if (this.tod && !this.isChild && !shopIsOpen(shopId, this.tod)) {   // DAY-NIGHT-SPEC: shops close at night
+      this._sfx('sfx_deny', 0.7); this._banner(`${keeperName || 'The keeper'}: "We're closed for the night. Come back in the morning."`, 2400); return;
+    }
     if (standingMult(shopId, (k) => this._standing(k)) === null) {   // HATED here (REPUTATION-SPEC): no service until you mend it
       this._sfx('sfx_deny', 0.7); this._banner(`${keeperName || 'The keeper'}: "I'll not serve you. Not after what you've done here."`, 2600); return;
     }
@@ -3821,6 +3824,7 @@ export class OverworldScene extends Phaser.Scene {
       const o = at ? this._siteXY(qid, { ...via[at], area: at }) : this._siteXY(qid, nd.site);
       return o && { ...o, name: nd.site.prompt || 'the spot', site: true };
     }
+    if (!nd.speaker) return null;   // a narration/boss node names no one (the tracker said "Talk to ." after leaving the Warden fight)
     const spr = (this.npcLife?.movers || []).map((m) => m.npc).find((c) => c.name === nd.speaker && c.active);
     return spr ? { x: spr.x, y: spr.y, name: nd.speaker } : { x: NaN, y: NaN, name: nd.speaker };
   }
@@ -4233,6 +4237,7 @@ export class OverworldScene extends Phaser.Scene {
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
+    this._tickClock(dt);
     const dlgOpen = !!this._work || !!this._stylist || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._credits || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
@@ -4669,6 +4674,29 @@ export class OverworldScene extends Phaser.Scene {
   }
   _layoutAtmosphere() {
     if (this._vignette) this._vignette.setDisplaySize(this.scale.width, this.scale.height);
+  }
+  // THE RUNNING CLOCK (docs/DAY-NIGHT-SPEC.md): real time moves the day while you PLAY as a grown-up. It stops in menus,
+  // talk, shops, work panels, cutscenes, the ending, area transitions; a paused scene or hidden tab never updates at all.
+  // The childhood is scripted and keeps story time.
+  _clockRuns() {
+    return !!this.tod && !this.isChild && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && !this._work && !this._stylist
+      && !this._endSeq && !this._credits && !this._bootPending && !this._solveShow && !this._areaT && !this._burning && !this._timeSkipping;
+  }
+  _tickClock(dt) {
+    if (this._clockRuns()) this.tod.tick(dt);
+    this._applyDaylight();
+  }
+  // THE LIGHT: a multiply wash on the screen camera, under weather and the HUD (they never darken). Interiors stay lit.
+  _applyDaylight() {
+    if (!this.uiCamera) return;
+    if (!this._daylight) {
+      this._daylight = this.add.rectangle(0, 0, 10, 10, 0xffffff, 1).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY - 55).setBlendMode(Phaser.BlendModes.MULTIPLY);
+      this._toScreen([this._daylight]);
+    }
+    const lit = this._inInterior || this._endSeq || this._credits || this.isChild;
+    const col = lit ? 0xffffff : lightAt(this.tod.frac());
+    if (col !== this._daylightCol) { this._daylightCol = col; this._daylight.setFillStyle(col, 1); }
+    this._daylight.setVisible(col !== 0xffffff).setSize(this.scale.width, this.scale.height);
   }
   _updateAtmosphere(now) {
     if (!this._motes) return;

@@ -21,10 +21,11 @@ export const REGION_PRICES = {
 // SHOPS: a stock list per region. Each entry may carry `requires` (level / deeds
 // / karma) — gated stock (e.g. dark gear only if Corrupt, blessed only if Pure,
 // property only at level). Mirrors the QuestEngine requires-pattern.
+export const OPEN_HOURS = Object.freeze({ phases: ['dawn', 'day', 'dusk'] });   // shopkeepers' hours: closed only at night
 export const SHOPS = [
-  // hours: a day-only shopkeeper (Hodge works the forge by day) — DAY/NIGHT
+  // hours (DAY-NIGHT-SPEC): shops open dawn to dusk and close at night; Honest Rolo the fence keeps odd hours (always open)
   // example. Checked with TimeOfDay.meetsTime(shop.hours); see Economy.isOpen().
-  { id: 'hodge_forge', name: "Hodge's Forge", region: 'Greenhollow', hours: { phase: 'day' }, stock: [
+  { id: 'hodge_forge', name: "Hodge's Forge", region: 'Greenhollow', hours: OPEN_HOURS, stock: [
     { item: 'whetstone' }, { item: 'wooden_sword' }, { item: 'steel_sword' }, { item: 'leather_jerkin' },
     { item: 'lantern_oil' }, { item: 'minor_potion' }, { item: 'iron_ore' },
     // (GEAR-SPEC §4, 2026-12-13: book_repair and the greenhollow_house ITEM came off the shelf: nothing reads a repair skill
@@ -32,11 +33,11 @@ export const SHOPS = [
   ] },
   // Bram's forge (the CHILD era — Bram is childOnly). Sells the blunt PRACTICE SWORD (childSafe) + a whetstone:
   // a child's first armoury corner. Opened via the list+sell UI (openshop:bram_forge) from Bram's dialogue.
-  { id: 'bram_forge', name: "Bram's Forge", region: 'Greenhollow', stock: [
+  { id: 'bram_forge', name: "Bram's Forge", region: 'Greenhollow', hours: OPEN_HOURS, stock: [
     { item: 'wooden_sword' }, { item: 'whetstone' },
   ] },
   // Pem's general store — the GH starter wares (food + sundries). Buying-only (v1).
-  { id: 'pem_store', name: "Pem's Store", region: 'Greenhollow', stock: [
+  { id: 'pem_store', name: "Pem's Store", region: 'Greenhollow', hours: OPEN_HOURS, stock: [
     { item: 'bread' }, { item: 'cheese' }, { item: 'apple' },
     { item: 'torch' }, { item: 'rope' }, { item: 'minor_potion' },
   ] },
@@ -51,22 +52,22 @@ export const SHOPS = [
     { item: 'lantern_oil' }, { item: 'rope' },
     { item: 'corrupt_blade', requires: { karma: { morality: { max: -20 }, purity: { max: -20 } } } },   // early, for the dark enough
   ] },
-  { id: 'mirefen_trader', name: 'Mirefen Trader', region: 'Ashen Marsh', stock: [
+  { id: 'mirefen_trader', name: 'Mirefen Trader', region: 'Ashen Marsh', hours: OPEN_HOURS, stock: [
     { item: 'lantern_oil' }, { item: 'minor_potion' }, { item: 'stew' },
     { item: 'bog_iron' }, { item: 'fish' },
     { item: 'blessed_charm', requires: { karma: { purity: { min: 20 } } } }, // Pure only
   ] },
-  { id: 'peaks_merchant', name: 'Peaks Merchant', region: 'Sundered Peaks', stock: [
+  { id: 'peaks_merchant', name: 'Peaks Merchant', region: 'Sundered Peaks', hours: OPEN_HOURS, stock: [
     { item: 'peak_mail' }, { item: 'major_potion' }, { item: 'crag_maul' },
     { item: 'skyiron_charm' },   // (book_swordskill off the shelf until a skill-point tree exists: GEAR-SPEC §4)
   ] },
-  { id: 'saltbreak_market', name: 'Saltbreak Market', region: 'Tidewreck Coast', stock: [
+  { id: 'saltbreak_market', name: 'Saltbreak Market', region: 'Tidewreck Coast', hours: OPEN_HOURS, stock: [
     { item: 'tideglass_blade' }, { item: 'frost_cloak' }, { item: 'major_potion' },
     { item: 'bread' }, { item: 'meat_pie' }, { item: 'pearl_circlet' }, { item: 'book_haggling' },
     // (saltbreak_shop off the shelf: property is the deed system's; Saltbreak's deed comes with its build-out, GEAR-SPEC §4)
     { item: 'corrupt_blade', requires: { karma: { morality: { max: -20 }, purity: { max: -20 } } } }, // Corrupt only
   ] },
-  { id: 'emberwood_pedlar', name: 'Emberwood Pedlar', region: 'Emberwood', stock: [
+  { id: 'emberwood_pedlar', name: 'Emberwood Pedlar', region: 'Emberwood', hours: OPEN_HOURS, stock: [
     { item: 'cinderhide_cloak' }, { item: 'major_potion' }, { item: 'lantern_oil' },
   ] },
 ];
