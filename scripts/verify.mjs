@@ -353,6 +353,18 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`JOKES-PRESENT: all ${JOKES.length} running gags are still in the game`);
 }
 
+// CREDITS-ROLL (the CC-BY / OGA-BY / GPL licences REQUIRE attribution in the shipped game) — every creator docs/CREDITS.md
+// lists as SHIPPED (the sections before LEGACY/STAGED) is named in the in-game roll (src/data/credits.js).
+{
+  const { CREDITS } = await import('../src/data/credits.js');
+  const roll = CREDITS.flatMap((c) => [c.heading, ...c.lines]).join(' | ').normalize('NFC');
+  const doc = readFileSync(join(ROOT, 'docs/CREDITS.md'), 'utf8').split(/^## (LEGACY|STAGED)/m)[0];
+  const names = [...doc.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1].split(/\s+[—(]|\s+—/)[0].replace(/["“”]/g, '').trim());
+  const missing = names.filter((n) => !roll.includes(n.split(/\s+/).slice(0, 2).join(' ').normalize('NFC')));
+  if (missing.length || names.length < 10) fail(`CREDITS-ROLL: ${missing.length} shipped creator(s) from docs/CREDITS.md missing from the in-game credits (src/data/credits.js): ${missing.join(', ')}`);
+  else ok(`CREDITS-ROLL: all ${names.length} shipped creators in docs/CREDITS.md are named in the in-game credits roll`);
+}
+
 // 8) CHANNELLED-NOT-OPEN — a `route:true` region must not contain a large open
 //    walkable block (it'd read as open field, not a channelled route; §2.4 / Ph5b).
 {

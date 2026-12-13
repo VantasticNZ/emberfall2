@@ -1579,6 +1579,30 @@ const TESTS = [
     R.check('[weapons] the Bloodbound Blade and the Tideglass Blade swing in their own colours (their own sheets drawn mid-swing)',
       b.part === 'swing_corrupt_blade' && b.tex.some((t) => /^swing_corrupt_blade_front__attack/.test(t)) && c.part === 'swing_tideglass_blade' && c.tex.some((t) => /^swing_tideglass_blade_front__attack/.test(t)), JSON.stringify({ b, c }));
   },
+  // THE CREDITS (the CC-BY / OGA-BY / GPL art requires them): after the ending cards the roll rises on the screen
+  // camera; a held E reads faster; Esc skips it and the world returns. Esc during the cards no longer opens the menu.
+  async function t36_credits(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.recordDeed('ending_warden'); s._playEnding(); });
+    await frames(page, 20);
+    await press(page, 'ESC', 300);
+    const m0 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { menu: !!s._menuOpen, cards: !!s._endSeq }; });
+    for (let i = 0; i < 40; i++) { if (await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._credits)) break; await press(page, 'E', 250); }
+    await page.waitForTimeout(1200);
+    const c = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), r = s._credits;
+      if (!r) return null; const names = r.strip.list.map((t) => t.text);
+      return { onUi: (s._uiList || []).includes(r.root), at: [r.root.x, r.root.y], fills: r.cover.width >= s.scale.width && r.cover.height >= s.scale.height, alpha: r.root.alpha, eliza: names.some((t) => /ElizaWy/.test(t)), kenney: names.some((t) => /Kenney/.test(t)), cardsGone: !s._endSeq }; });
+    const rate = async (held) => { if (held) await page.keyboard.down('e');
+      const y0 = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._credits.strip.y); await page.waitForTimeout(1000);
+      const y1 = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._credits.strip.y); if (held) await page.keyboard.up('e'); return Math.round(y0 - y1); };
+    const slow = c ? await rate(false) : 0, fast = c ? await rate(true) : 0;
+    await press(page, 'ESC', 300); await page.waitForTimeout(1500);
+    const end = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { credits: !!s._credits, menu: !!s._menuOpen, ending: s.save.state.ending }; });
+    R.check('[credits] Esc during the ending cards does not open the menu over them', !m0.menu && m0.cards, JSON.stringify(m0));
+    R.check('[credits] after the cards the roll covers the whole screen (screen camera, not shifted), naming the artists (ElizaWy, Kenney)', !!c && c.onUi && c.at[0] === 0 && c.at[1] === 0 && c.fills && c.alpha > 0.5 && c.eliza && c.kenney && c.cardsGone, JSON.stringify(c));
+    R.check('[credits] it rises at a reading pace, and a held E reads faster', slow > 15 && slow < 50 && fast > slow * 3, JSON.stringify({ slow, fast }));
+    R.check('[credits] Esc skips the roll and the world returns (no menu, ending saved)', !end.credits && !end.menu && end.ending === 'W', JSON.stringify(end));
+  },
 
 ];
 
