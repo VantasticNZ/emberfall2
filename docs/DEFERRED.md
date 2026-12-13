@@ -446,4 +446,6 @@ about the gate graffiti). WHEN: the cross-region content pass.
   or sooner if Van wants roaming encounters. The quest data is loaded and waits for the deed.
 - Cameo gaps: Constable Wiremu (CAM7), Ben Dover and Dixie (GAG1) speak in their scenes but stand nowhere in the world
   (quest-only voices). Place them as townsfolk when Greenhollow's cast is next touched.
-| **More charms that change play** (a coin magnet, a lantern charm, a thief's charm with a karma cost) and a second charm slot (CHARMS-SPEC) | Charms slice 1 made the three existing charms real; new ones need new ground to hide them on | WORLD-SCALE phase 2 (new areas), then once there are 6+ charms |
+- More charms that change play (a coin magnet, a lantern charm, a thief's charm with a karma cost) and a second charm
+  slot (CHARMS-SPEC). Slice 1 made the three existing charms real; new ones need new ground to hide them on. When:
+  WORLD-SCALE phase 2 (new areas), and a second slot once there are 6+ charms.
