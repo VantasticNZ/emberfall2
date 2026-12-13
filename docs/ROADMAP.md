@@ -19,8 +19,8 @@ Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items 
 
 | # | Milestone | Done when | Queue / doc | State |
 |---|---|---|---|---|
-| 1 | **Routes that feel like a journey** (world phase 1) | the West Belt is a real route (DONE), area changes do not freeze (DONE, steps 1-2), the Belt has adult monsters and a safe rest spot | BUILD-LOOP 11, WORLD-SCALE-SPEC | in progress |
-| 2 | **A first hour that grips** | a flash-forward opening, mystery threads in the first 10 min, region music + monster tension layer, the first-hour audit through the first fight with no confusing step | 12, 13, 10 | next |
+| 1 | **Routes that feel like a journey** (world phase 1) | the West Belt is a real route (DONE), area changes do not freeze (DONE, steps 1-2), edges slide not snag (DONE), the Belt has adult monsters and a safe rest spot (DONE) | BUILD-LOOP 11, WORLD-SCALE-SPEC | built; Van to play |
+| 2 | **A first hour that grips** | a flash-forward opening, mystery threads in the first 10 min, region music + monster tension layer, the first-hour audit through the first fight with no confusing step | 12, 13, 10 | NOW |
 | 3 | **The spokes** (world phase 2) | Foothill Pass, East Road, South Downs built to the route anatomy; the Peaks/Spire/Coast/Emberwood moved out per the layout; a WORLD-FOOTPRINT gate | 11, WORLD-LAYOUT-MASTER section 6 | planned |
 | 4 | **Fights worth having, rewards worth chasing** | 2-3 enemy behaviours per region, bosses with phases and a fair difficulty pass, ember shards (heart upgrades), charms, a progress page | 14, 15, 9 | planned |
 | 5 | **The pockets + a bigger Marsh** (world phase 3) | Greenhollow Wood, Eastmeadow, Brookside, Old Barrows (cemetery) built; the Marsh grown to 80 x 96 | WORLD-LAYOUT-MASTER | planned |
