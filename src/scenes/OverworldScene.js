@@ -2049,7 +2049,7 @@ export class OverworldScene extends Phaser.Scene {
     for (const en of c.enemies) {
       const [cx, cy] = cidOf(en.tx * TILE, en.ty * TILE);
       if (this.save.isKilled(cx, cy, en.placeId)) continue;          // stays dead (delta)
-      const e = this.combat.spawn(en.id, { tx: en.tx, ty: en.ty });
+      const e = this.combat.spawn(en.id, { tx: en.tx, ty: en.ty, name: en.name });   // en.name: a local name for the archetype (a route's adder vs the Marsh's serpent)
       if (e) e._placeId = en.placeId;
     }
     if (c.safe) this.combat.setSafeZone(c.safe.x, c.safe.y, c.safe.r);

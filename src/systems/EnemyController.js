@@ -35,15 +35,16 @@ export class EnemyController {
     this.telegraphG = scene.add.graphics().setDepth(DEPTH.FLOOR + 5);   // ground tells
     this.fxG = scene.add.graphics().setDepth(DEPTH.OVERLAY);            // shimmers/rings/bars
     this.projectiles = [];
-    this._safe = null;                 // a peaceful hub: { x, y, r } — no aggro inside
+    this._safes = [];                  // peaceful hubs [{ x, y, r }] — no aggro inside; one per loaded region (Mirefen + a route's rest
+                                       // clearing can both be live), cleared with the enemies on a region unload
     this.indicators = false;           // threat indicators (chevrons) — off by default
     this.intuition = false;            // ENEMY INTUITION skill — always-on + enhanced
     if (scene.uiCamera) { scene.uiCamera.ignore(this.telegraphG); scene.uiCamera.ignore(this.fxG); }
   }
 
   /** Mark a peaceful hub (a town inside a combat region): enemies don't aggro there. */
-  setSafeZone(x, y, r) { this._safe = { x, y, r }; }
-  _inSafe(x, y) { return this._safe && Math.hypot(x - this._safe.x, y - this._safe.y) < this._safe.r; }
+  setSafeZone(x, y, r) { this._safes.push({ x, y, r }); }   // ADDS a zone (was: replaced the only one, so the last region built won)
+  _inSafe(x, y) { return this._safes.some((z) => Math.hypot(x - z.x, y - z.y) < z.r); }
 
   /** Spawn an archetype (or boss) at a tile. Returns the enemy record. */
   spawn(id, { tx, ty, hp, boss = false, name, aggro = 230 } = {}) {
@@ -106,7 +107,7 @@ export class EnemyController {
       this._tint(e, e.flashFrames-- > 0 ? 0xffffff : 0x66ccff); return;
     }
     // SAFE ZONE: a settlement inside a combat region — enemies don't aggro/enter it
-    if (this._safe && (this._inSafe(player.x, player.y) || this._inSafe(spr.x, spr.y))) {
+    if (this._safes.length && (this._inSafe(player.x, player.y) || this._inSafe(spr.x, spr.y))) {
       mon.state = mon.fsm.start; mon.elapsed = 0; e.lastState = null; e.awake = false;
       if (this._inSafe(spr.x, spr.y)) { const a = Math.atan2(e.homeY - spr.y, e.homeX - spr.x); spr.body.setVelocity(Math.cos(a) * 50, Math.sin(a) * 50); spr.facing = this._vecFace(Math.cos(a), Math.sin(a)); }
       else spr.body.setVelocity(0, 0);
@@ -393,5 +394,5 @@ export class EnemyController {
     if (spr.list) spr.list.forEach((l) => l.setTintFill && l.setTintFill(0xffffff));
     this.scene.tweens.add({ targets: spr.list || spr, alpha: 0, duration: 300, delay: 60, onComplete: () => spr.destroy() });
   }
-  destroyAll() { this.enemies.forEach((e) => e.spr.destroy()); this.enemies = []; this.projectiles.forEach((p) => p.dot.destroy()); this.projectiles = []; this.telegraphG.destroy(); this.fxG.destroy(); }
+  destroyAll() { this._safes = []; this.enemies.forEach((e) => e.spr.destroy()); this.enemies = []; this.projectiles.forEach((p) => p.dot.destroy()); this.projectiles = []; this.telegraphG.destroy(); this.fxG.destroy(); }
 }

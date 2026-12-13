@@ -355,7 +355,7 @@ export const WEST_BELT = {
   key: 'Belt',
   origin: BELT_ORIGIN,
   bounds: { x: BELT_ORIGIN.x, y: BELT_ORIGIN.y, w: BW * TILE, h: BH * TILE },
-  safeZone: true,                                        // travel corridor — combat stays in Marsh
+  safeZone: false,                                       // adults meet a few monsters out here (WORLD-SCALE-SPEC §4); childhood spawns none
   route: true,                                           // a CHANNELLED route (not a settlement) — verify.mjs channelled-not-open gate applies
   widthTiles: BW, heightTiles: BH,
   originTile: BELT_OT,
@@ -381,6 +381,19 @@ export const WEST_BELT = {
   // WORLD-SCALE-SPEC §4: what this route claims to have. verify ROUTE-ANATOMY checks each claim against the data.
   anatomy: { lanes: ['ridge', 'low road'], puzzles: ['belt_tollgate'], secrets: ['belt_cache', 'belt_fish_cache'],
     falseTrail: 'belt_mill_tin', teases: ['belt_pond_island', 'belt_reed_islet'], rest: 'prop_firepit_cold', shortcut: 'ledge', landmark: 'the Hanging Oak' },
+  // ENCOUNTERS (WORLD-SCALE-SPEC §4: 2-4 visible, a safe rest spot). All on the WEST half: the first steps out of
+  // Greenhollow are calm, the bog side bites. Each lane gets its own threat: the long low road an adder and a bat
+  // swarm by the reeds, the quick ridge (behind the toll puzzle) a watcher at its bog end. The rest clearing is safe.
+  combat: {
+    enabled: true,
+    enemies: [
+      { id: 'charger', name: 'Grass Adder', tx: BELT_OT.x + 22, ty: BELT_OT.y + 24, placeId: 'belt_adder' },
+      { id: 'swarm', name: 'Hollow Bats', tx: BELT_OT.x + 10, ty: BELT_OT.y + 21, placeId: 'belt_bats' },
+      { id: 'ranged', name: 'Bog Watcher', tx: BELT_OT.x + 12, ty: BELT_OT.y + 10, placeId: 'belt_watcher' },
+    ],
+    safe: { x: blx(33), y: bly(20.5), r: 4.5 * TILE },     // the rest clearing (fire, bench, woodpile): no aggro
+    spawn: { x: blx(58.5), y: bly(13.5) },                 // fall here -> wake at the trailhead by Joss
+  },
   // the route's puzzle + its one-way ledge (WORLD-SCALE-SPEC §5)
   puzzles: BELT_PUZZLES,
   ledges: BELT_LEDGES,

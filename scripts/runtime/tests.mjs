@@ -1150,6 +1150,15 @@ const TESTS = [
     await walk('w', 80);
     const s5 = await st();
     R.check('[belt] the one-way ledge: hop down to the halfway fire; walking back up stops at the ledge', s4.y > 15 && s5.y >= 12.9, `down y=${s4.y.toFixed(2)} back-up y=${s5.y.toFixed(2)}`);
+    // ENCOUNTERS (WORLD-SCALE-SPEC §4): an adult meets the route's named monsters on open ground, all on the west half;
+    // the rest clearing is a no-aggro spot, and Mirefen's safe streets stay safe while the Belt is loaded too
+    await tp(3, 18.5, 'left'); await realFrames(60);
+    const enc = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), BO = { x: 7168, y: 9376 };
+      const solid = (x, y) => s.physics.overlapRect(x - 13, y - 10, 26, 20, false, true).some((b) => s.solids.contains(b.gameObject));
+      const en = s.combat.live.filter((e) => e.spr.x > BO.x && e.spr.x < 9216).map((e) => ({ n: e.name, tx: (e.spr.x - BO.x) / 32, open: !solid(e.spr.x, e.spr.y), vis: e.spr.visible }));
+      return { en, rest: s.combat._inSafe(BO.x + 33 * 32, BO.y + 20.5 * 32), mirefen: (s._activeRegions || []).some((r) => r.key === 'Marsh') ? s.combat._safes.length >= 2 : null }; });
+    R.check('[belt] an adult meets the route\'s three named monsters, visible, on open ground, all west of the halfway (calm near town)', enc.en.length === 3 && enc.en.every((e) => e.open && e.vis && e.tx < 32) && ['Grass Adder', 'Hollow Bats', 'Bog Watcher'].every((n) => enc.en.some((e) => e.n === n)), JSON.stringify(enc.en));
+    R.check('[belt] the rest clearing is a safe spot, and Mirefen keeps its own safe zone while the Belt is loaded', enc.rest && enc.mirefen !== false, JSON.stringify({ rest: enc.rest, mirefen: enc.mirefen }));
   },
 
 ];
