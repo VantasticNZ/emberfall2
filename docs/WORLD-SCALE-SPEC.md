@@ -3,7 +3,7 @@
 Status: APPROVED in direction by Van 2026-12-13 ("yes to bigger map"); the three open choices decided on the recommended options (section 13). Phase 1 in progress.
 Van, 2026-12-13: "yes to bigger map ... paths between should look like ... a couple routes, some puzzles a bit like
 Zelda or Pokemon games, some secrets and puzzles and blocks, false trails, tempting things you can see but can't
-always access just yet." Builds on `RPG-FEEL-STANDARD.md` (the 6 pillars) and `src/data/gating.js` (the tool spine).
+always access just yet." The full map (every area + walkway) is `WORLD-LAYOUT-MASTER.md`. Builds on `RPG-FEEL-STANDARD.md` (the 6 pillars) and `src/data/gating.js` (the tool spine).
 
 ## 1. The problem today (measured)
 - Player run speed is 255 px/s, about 8 tiles a second (adult; walk 150 px/s).

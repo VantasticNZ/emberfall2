@@ -62,7 +62,7 @@
 
 10. **Audit log** — 2026-12-13 first-hour pass: a fresh game drew Greenhollow for a beat before the cut into the cottage (fixed: the world camera holds black until the cottage fade-in). Mid-boss-fight tracker named the fight spot, not the boss (fixed, cf13792a). Opening played in order with real keys (wake, Mara, out, Bram, greet two, M1 done, on to M2): Bram on the forge doorstep (fixed 2136e6ee, T22); the greet step never said it needs TWO villagers (tracker now counts 0/2, banner says two). Probe lessons: topic menus close with B/Q (Esc is the game menu); naive steering walks into doors, so start final approaches from an open spot.
 
-11. **World scale phase 1** (Van 2026-12-13, `docs/WORLD-SCALE-SPEC.md`): Puzzle system (logic done, unit-tested) wired
+11. **World scale** (Van 2026-12-13): the WHOLE map is planned in `docs/WORLD-LAYOUT-MASTER.md` (19 areas tiling the footprint with no holes, 26 walkways, 4 build phases). **Phase 1**, `docs/WORLD-SCALE-SPEC.md`: Puzzle system (logic done, unit-tested) wired
     into the scene; incremental region streaming (no freeze crossing regions); the West Belt rebuilt as the route template
     (Marsh moves west). Van plays it before phase 2.
 12. **Opening hook** (Van said do it, 2026-12-13): a 20-second flash-forward before "Ten winters earlier..."; one mystery
