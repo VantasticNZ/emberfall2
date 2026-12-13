@@ -36,15 +36,16 @@ Beat by beat (about 30 s, every beat skippable as a whole after the first viewin
 What it must NOT do: no combat, no name of the god, no answer to the question, no save written, no deeds or karma
 touched. It is a promise, not a scene the systems know about.
 
-## 4. The mystery threads (one per childhood quest, each with a later payoff)
-| Quest | The wrong note (small, deniable) | Payoff (where it is answered) |
+## 4. The mystery threads (one per childhood quest, each with a later payoff) — BUILT 2026-12-13
+The table in `src/data/mysteryThreads.js` is the source of truth; verify MYSTERY-THREADS checks every seed and payoff.
+| Quest | The wrong note (as built) | Payoff (as built) |
 |---|---|---|
-| M1 morning | A robed figure at the edge of the village green, watching; gone when you get close. A villager: "Oracle business, I expect." | M7: Sela "knows your name" — she adds: "I watched you once, on a summer morning. You did not see me." |
-| M2 chores | The hens will not go near the Hearthflame square; Cob: "Won't lay when the Flame hums like that. Never used to hum." | M10 (Hagga's truth: the Flame is alive): Hagga: "Beasts know a living thing when they feel one." |
-| M3 the coin | The coin is old, stamped with a flame inside a ring of chain. Bram or Pem: "Old Oracle mark. Don't see those now." | The Peaks records (the order's stronghold): the same chained-flame seal on the binding records. |
-| M4 the boarded cave | The stones at the cave mouth are warm on a cold morning; for one line of text, something under them seems to breathe. | Ember Hollow (the god's pain, region 4): the warm stone is the god's heat reaching up. |
-| M5 the festival | The Flame flickers wrong (EXISTS); add: a cloaked woman at the edge of the crowd tries to speak to the Oracle and is walked away by two acolytes. | M8: Hagga: "I saw you once, at the festival. I tried to warn them. They walked me out of my own village." |
-| M6 the burning | (the eruption itself is the payoff of M1-M5) | — |
+| M1 morning | A grey-haired woman in plum (Sela's own look) watches from the pine edge east of the cottages, in view from the first step outdoors; within 4.5 tiles she steps back into the trees and fades, gone for good (a chunk flag). No villager line (the sight alone carries it). | M7 `sela`: "I watched you once, on a summer morning, from the edge of the green; you did not see me." |
+| M2 chores | Mara: "And they'll not go near the Flame this week. Won't lay when it hums like that. It never used to hum." | M10 `truth` (Hagga): "The beasts always knew: a hen won't lay beside a living thing in pain." |
+| M3 the coin | The purse's old brass clasp is "stamped with a flame inside a ring of chain". | SP1 `piece` (the Peaks records): every order sealed with the same mark, "the mark on a merchant's purse in Greenhollow". |
+| M4 the boarded cave | Tam's line: the boards are warm to the touch on a cold morning, "as if something under the hill were breathing" (every path; the weeping-flame carving stays on the explore path). | M16 `enter` (Ember Hollow): the stone underfoot is warm, "like the boards of a cave mouth far to the north". |
+| M5 the festival | A new `cloak` page: a cloaked woman calls to the Oracle and two acolytes walk her away into the dark. | M8 `hagga`: "I saw you once, at the festival, the year it burned. I tried to warn them. They walked me out of my own village." |
+| M6 the burning | (the eruption pays off M1-M5) | — |
 
 Rules: each thread is ONE short beat (a line or a sight), optional to notice (the quest never waits on it), and
 uses existing NPCs and props. Every payoff line is added in the same commit as its thread, so no thread is left
