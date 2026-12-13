@@ -26,6 +26,7 @@ export const GATES = [
 // see-but-can't-reach teases → the later key that pays each one off (§2.5 tease→payoff).
 export const TEASES = [
   { id: 'belt_pond_island', where: 'West Belt',   key: TOOLS.tool_hookshot },   // the Ph5 pond-island cache (water gap)
+  { id: 'belt_reed_islet',  where: 'West Belt',   key: TOOLS.tool_grapple },    // the reed-pool islet chest, its mooring rock the grapple point (world-scale phase 1)
   { id: 'boarded_cave_m4',  where: 'Greenhollow', key: TOOLS.tool_lantern },    // the boarded meadow cave (M4) — dark interior
 ];
 

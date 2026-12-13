@@ -1104,6 +1104,44 @@ const TESTS = [
     R.check('[leash] an adult is not leashed: running west carries them out of Greenhollow', a.x < 0, `adult x=${Math.round(a.x)} (GH-local)`);
   },
 
+
+  // T24 — THE WEST BELT ROUTE (world-scale phase 1, docs/WORLD-SCALE-SPEC.md). An adult on the rebuilt Belt, REAL keys:
+  // (1) the toll gate blocks the ridge before the puzzle is solved; (2) E-pushing the boulder west twice then north
+  // twice onto the weight-plate latches the gate open, and the ridge walks through west; (3) the one-way ledge: hop down
+  // to the halfway fire, and walking back up stops at the ledge.
+  async function t24_west_belt_route(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
+    const BO = { x: 7168, y: 9376 };
+    const tp = (tx, ty, face) => evalGame(page, ({ tx, ty, face, BO }) => { const s = window.__EMBER.scene.getScene('Overworld'); const x = BO.x + tx * 32 + 16, y = BO.y + ty * 32 + 16; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = face; }, { tx, ty, face, BO });
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const ps = s._puzzleSets && s._puzzleSets.Belt;
+      return { reg: s.region && s.region.key, x: (s.player.x - 7168) / 32, y: (s.player.y - 9376) / 32, blk: ps && ps.P.pos.belt_toll_block, open: !!(ps && ps.P.isOpen('belt_toll_gate')), solved: !!(ps && ps.P.solved.belt_tollgate) }; });
+    const walk = async (key, n, run = false) => { if (run) await page.keyboard.down('Shift'); await page.keyboard.down(key); await realFrames(n); await page.keyboard.up(key); if (run) await page.keyboard.up('Shift'); await realFrames(4); };
+    await tp(39, 8, 'left'); await realFrames(60);   // the teleport re-streams regions (slow headless); settle
+    const s0 = await st();
+    R.check('[belt] the rebuilt West Belt loads with its toll-gate puzzle (unsolved)', s0.reg === 'Belt' && !!s0.blk && !s0.open, JSON.stringify(s0));
+    await tp(37.5, 8, 'left'); await realFrames(10); await walk('a', 40, true);
+    const s1 = await st();
+    R.check('[belt] before the solve, the toll gate blocks the ridge (running west stops at it)', s1.x > 36.4, `x=${s1.x.toFixed(2)}`);
+    await tp(41, 8, 'left'); await realFrames(30);
+    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('a', 6); }
+    await tp(38, 9.2, 'up'); await realFrames(30);
+    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('w', 6); }
+    await realFrames(150);   // the solve-show pans to the gate and back
+    const s2 = await st();
+    R.check('[belt] REAL E pushes put the boulder on the plate; the gate latches open and the puzzle is solved', s2.blk && s2.blk.tx === 38 && s2.blk.ty === 6 && s2.open && s2.solved, JSON.stringify(s2));
+    await tp(37.5, 8, 'left'); await realFrames(10); await walk('a', 40, true);
+    const s3 = await st();
+    R.check('[belt] after the solve, the ridge runs on west through the gate', s3.x < 33, `x=${s3.x.toFixed(2)}`);
+    await tp(31.5, 11, 'down'); await realFrames(30); await walk('s', 60);
+    const s4 = await st();
+    await walk('w', 80);
+    const s5 = await st();
+    R.check('[belt] the one-way ledge: hop down to the halfway fire; walking back up stops at the ledge', s4.y > 15 && s5.y >= 12.9, `down y=${s4.y.toFixed(2)} back-up y=${s5.y.toFixed(2)}`);
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------

@@ -99,6 +99,8 @@
 
 | 2026-12-13 | Van: "are we still increasing map size and distance between towns and making the game and map feel more polished?" | DECISION-NEEDED: not in progress and not a roadmap item until now. Scaling the world changes the locked world map (every region, route, quest site and the tests that depend on them), so per HARD RULE 12 it needs a full-expectation spec for Van first. Logged in DEFERRED as the next spec to write | Polish continues through the first-hour audit loop |
 
+| 2026-12-13 | Van: "yes to bigger map ... a couple routes, some puzzles a bit like Zelda or Pokemon, secrets, blocks, false trails, tempting things you can see but can't access yet" | IN-PROGRESS: phase 1 (this commit) rebuilt the West Belt from 10 to 64 tiles as the template: ridge + low road, the toll-gate push-block puzzle (new write-once Puzzle system), a one-way ledge shortcut to the halfway fire, 3 secrets (hollow log, fishing bank behind a hedge gap, mill tin), a false trail (the washed-out mill bridge), 2 teases (pond island, reed islet), the Hanging Oak landmark. Marsh moved west to make room | Systemic: WORLD-SCALE-SPEC + verify ROUTE-ANATOMY + runtime T24 + BUILD-RULES I33. Encounters + streaming still to do (DEFERRED) |
+
 ---
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open

@@ -29,6 +29,7 @@ import { TimeOfDay } from '../systems/TimeOfDay.js';
 import { Inventory } from '../systems/Inventory.js';
 import { NpcLife } from '../systems/NpcLife.js';
 import { Interaction } from '../systems/Interaction.js';
+import { PuzzleSet } from '../systems/Puzzle.js';
 import { placeName } from '../data/placeNames.js';   // player-facing place names for the area banner
 import { ITEM_ICONS } from './BootScene.js';   // item ids with an eliza-objects icon (buy/sell + inventory pictures)
 const ITEM_ICON_SET = new Set(ITEM_ICONS);
@@ -663,6 +664,7 @@ export class OverworldScene extends Phaser.Scene {
     for (const n of R.npcs) this._buildRegionNpc(n);
     for (const c of (R.chests || [])) this._buildRegionChest(c, R);
     for (const o of (R.interactables || [])) this._buildInteractable(o);   // cut / push / search (INTERACTABLES-DESIGN)
+    if (R.puzzles || R.ledges) this._buildRegionPuzzles(R);   // route puzzles + one-way ledges (WORLD-SCALE-SPEC §5)
     // COMBAT — a non-safe region (Marsh/Peaks) spawns its enemies + hub; a safe region
     // (Greenhollow/Belt/Foothill) spawns none. With several loaded, only the combat
     // region's enemies exist (in their own bounds).
@@ -987,6 +989,100 @@ export class OverworldScene extends Phaser.Scene {
     const nest = this._m2Sites.eggs; this._eggs = [];
     for (let i = 0; i < 3; i++) { const e = this.add.image(nest.x + (i - 1) * 9, nest.y + (i % 2) * 5 - 2, 'egg').setScale(0.62).setDepth(DEPTH.FLOOR + 4); DepthSort.trackProp(e, { offX: 0, offY: 4, w: 9, h: 7 }); this._regionObjs.push(e); this._eggs.push(e); }
   }
+  // ROUTE PUZZLES + ONE-WAY LEDGES (WORLD-SCALE-SPEC §5). The logic is the write-once Puzzle system; this adapter draws
+  // the pieces (our own pixel art for the plate / gate / ledge lip; the boulder is the vetted rock art), gives blocks and
+  // closed gates real colliders, pushes a block with the game's push verb (E while facing it, one tile per press), and
+  // on a solve chimes, pans the camera to what opened (Zelda's solve-and-show) and saves it. One-way ledge: a static body
+  // whose TOP face does not collide, so you hop down through it but its bottom face stops you climbing back up.
+  _puzzleTextures() {
+    if (this.textures.exists('pz_plate_up')) return;
+    const draw = (key, w, h, rows, C, k = 2) => { const g = this.make.graphics({ x: 0, y: 0, add: false });
+      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch] != null) g.fillStyle(C[ch], 1).fillRect(x * k, y * k, k, k); })); g.generateTexture(key, w, h); g.destroy(); };
+    const plate = (lift) => ['..............', '.oooooooooooo.', '.o' + (lift ? 'LLLLLLLLLL' : 'DDDDDDDDDD') + 'o.', '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.',
+      '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.', '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.', '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.',
+      '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.', '.o' + (lift ? 'LMMMMMMMML' : 'DddddddddD') + 'o.', '.o' + (lift ? 'SSSSSSSSSS' : 'DDDDDDDDDD') + 'o.', '.oooooooooooo.', '..............'];
+    const PC = { o: 0x2a1d12, L: 0xc89a52, M: 0x9c7038, S: 0x6a4a24, D: 0x5a3e1e, d: 0x704e28 };   // rusted bronze: never mistaken for a grey waystone
+    draw('pz_plate_up', 28, 24, plate(true), PC); draw('pz_plate_down', 28, 24, plate(false), PC);
+    // the toll gate: three tiles of sharpened stakes bound by two iron bands (32 x 96)
+    const G = []; for (let y = 0; y < 48; y++) { let r = ''; for (let x = 0; x < 16; x++) { const stake = x % 5 !== 4, tip = y < 3 && (y < Math.abs((x % 5) - 1.5)); const band = y === 12 || y === 13 || y === 36 || y === 37;
+      r += !stake || tip ? '.' : band ? 'B' : (x % 5 === 0 ? 'l' : x % 5 === 3 ? 'd' : 'W'); } G.push(r); }
+    draw('pz_gate', 32, 96, G, { W: 0x7a5434, l: 0x9a6c44, d: 0x553a22, B: 0x4a4a52 });
+    // the ledge lip: a grassy brow over a short earth drop (32 x 14)
+    draw('pz_ledge', 32, 22, ['gggggggggggggggg', 'GgGGgGGGgGGgGGgG', 'GGGGGGGGGGGGGGGG', 'eEeeeEeeEeeeEeEe', 'eeeeEeeeeeeeEeee', 'EeeeeEeeeeEeeeeE', 'eeEeeeeeEeeeeeEe', 'EEEEEEEEEEEEEEEE', 'kkkkkkkkkkkkkkkk', 'kKkkKkkkKkkKkkkK', 'KKKKKKKKKKKKKKKK'],
+      { g: 0x77c25a, G: 0x4f9a3a, e: 0x7a5a3a, E: 0x64472c, k: 0x3e2c1c, K: 0x1e160e });
+  }
+  _buildRegionPuzzles(R) {
+    this._puzzleTextures();
+    const T = TILE, w = (tx) => R.origin.x + tx * T + T / 2, h = (ty) => R.origin.y + ty * T + T / 2;
+    for (const L of (R.ledges || [])) for (let i = 0; i < (L.w || 1); i++) {
+      const x = w(L.tx + i), y = R.origin.y + L.ty * T + 10;
+      const lip = this.add.image(x, y, 'pz_ledge').setDepth(DEPTH.FLOOR + 3); this._regionObjs.push(lip);
+      const rect = this.add.rectangle(x, y + 4, T, 22, 0x000000, 0).setVisible(false); this.physics.add.existing(rect, true);   // 22px thick: a thin body can be stepped through on a long frame
+      const b = rect.body; b.checkCollision.up = false; b.checkCollision.left = false; b.checkCollision.right = false;   // hop DOWN only
+      this.solids.add(rect); this._regionObjs.push(rect);
+    }
+    if (!R.puzzles) return;
+    const [cx, cy] = cidOf(R.origin.x, R.origin.y), saveKey = 'puzzles:' + R.key;
+    const P = new PuzzleSet(R.puzzles, this.save.getChunkFlag(cx, cy, saveKey) || {});
+    const set = { P, R, cx, cy, saveKey, blocks: {}, plates: {}, gates: {} };
+    (this._puzzleSets ||= {})[R.key] = set;
+    for (const pc of P.pieces()) {
+      if (pc.type === 'plate') { const img = this.add.image(w(pc.tx), h(pc.ty), 'pz_plate_up').setDepth(DEPTH.FLOOR + 2.5); this._regionObjs.push(img); set.plates[pc.id] = img; }
+      if (pc.type === 'gate') {
+        const gh = (pc.h || 1) * T, gx = w(pc.tx), gy = R.origin.y + pc.ty * T + gh / 2;
+        const img = this.add.image(gx, gy, 'pz_gate'); DepthSort.trackProp(img, { offX: 0, offY: gh / 2 - 6, w: 30, h: 10 }); this._regionObjs.push(img);
+        const rect = this.add.rectangle(gx, gy, T, gh, 0x000000, 0).setVisible(false); this.physics.add.existing(rect, true); this.solids.add(rect); this._regionObjs.push(rect);
+        set.gates[pc.id] = { img, rect, open: false };
+        Interaction.register({ x: gx + T * 0.7, y: gy, prompt: 'Examine', when: () => !P.isOpen(pc.id), onInteract: () => this._startGreeting('', ['A heavy toll gate, its chain run to a weight-plate in the yard. Something heavy on that plate would lift it.']) });
+      }
+      if (pc.type === 'block') {
+        const p0 = P.pos[pc.id], spr = this.add.sprite(w(p0.tx), h(p0.ty), 'prop_rock_boulder').setScale(0.6);
+        DepthSort.trackProp(spr, { offX: 0, offY: 8, w: 26, h: 12 }); this._regionObjs.push(spr);
+        const rect = this.add.rectangle(w(p0.tx), h(p0.ty) + 2, 28, 26, 0x000000, 0).setVisible(false); this.physics.add.existing(rect, true); this.solids.add(rect); this._regionObjs.push(rect);
+        set.blocks[pc.id] = { spr, rect };
+        Interaction.register({ target: spr, prompt: 'Push', when: () => !P.solved[pc.puzzle], onInteract: () => {
+          const f = FACE_VEC[this.player.facing] || FACE_VEC.down, dx = Math.sign(f.x), dy = Math.sign(f.y);
+          const solidAt = (tx, ty) => this._solidAt(w(tx), h(ty), rect);
+          if (!(dx || dy) || !P.push(pc.id, dx, dy, solidAt)) { this._sfx('sfx_deny', 0.4); return; }
+          const q = P.pos[pc.id];
+          this.tweens.add({ targets: spr, x: w(q.tx), y: h(q.ty), duration: 170, ease: 'Quad.out' });
+          rect.setPosition(w(q.tx), h(q.ty) + 2); rect.body.updateFromGameObject();
+          this._sfx('sfx_hit', 0.35); this.cameras.main.shake(70, 0.0016);
+        } });
+      }
+    }
+    this._puzzleSync(set, true);
+  }
+  _puzzleSync(set, instant = false) {
+    const { P, R } = set, T = TILE, pl = { tx: Math.floor((this.player.x - R.origin.x) / T), ty: Math.floor((this.player.y - R.origin.y) / T) };
+    for (const [id, img] of Object.entries(set.plates)) img.setTexture(P.pressed(id, pl) ? 'pz_plate_down' : 'pz_plate_up');
+    for (const [id, g] of Object.entries(set.gates)) {
+      const open = P.isOpen(id, pl); if (open === g.open) continue;
+      g.open = open; g.rect.body.enable = !open;
+      if (instant) g.img.setVisible(!open).setAlpha(1);
+      else if (open) this.tweens.add({ targets: g.img, y: g.img.y - 40, alpha: 0, duration: 650, ease: 'Quad.in', onComplete: () => g.img.setVisible(false) });
+      else { g.img.setVisible(true); g.img.setAlpha(1); }
+    }
+    return pl;
+  }
+  _puzzleTick() {
+    for (const set of Object.values(this._puzzleSets)) {
+      const pl = this._puzzleSync(set);
+      const fresh = set.P.tick(pl);
+      if (!fresh.length) continue;
+      this.save.setChunkFlag(set.cx, set.cy, set.saveKey, set.P.toSave()); if (this.saveGame) this.saveGame();
+      this._puzzleSync(set);
+      this._sfx('sfx_confirm', 0.8);
+      const g = set.gates[fresh[0]];
+      if (g) {   // the follow overrides a pan, so pause it: show the gate, hold, come back, then follow again
+        const cam = this.cameras.main; cam.stopFollow(); this._solveShow = true;
+        cam.pan(g.img.x, g.img.y, 450, 'Sine.easeInOut', true, (c, t) => { if (t < 1) return;
+          this.time.delayedCall(700, () => cam.pan(this.player.x, this.player.y, 400, 'Sine.easeInOut', true, (c2, t2) => { if (t2 < 1) return; cam.startFollow(this.player, true, 0.16, 0.16); this._solveShow = false; })); });
+      }
+      this._banner('Somewhere ahead, a gate grinds open.', 2400);
+    }
+  }
+
   // CHILDHOOD LEASH (Van 2026-12-13): the child cannot leave Greenhollow until the time skip. Every childhood quest
   // (M1-M6) lives here, so walking out only skipped the story. Pushing outward at the edge stops you and says why,
   // in the child's world: Mara's rules. The camera clamp (_applyInteriorCamera) keeps the neighbours unseen.
@@ -1802,6 +1898,7 @@ export class OverworldScene extends Phaser.Scene {
 
   _unloadAllRegions() {
     for (const o of (this._regionObjs || [])) { DepthSort.untrack(o); if (o.body) this.solids.remove(o); o.destroy(); }
+    this._puzzleSets = null;   // rebuilt from data + the save on the next build: an UNSOLVED puzzle starts fresh (no soft-lock)
     this._regionObjs = []; this._chestSprites = []; this._hen = null; this._m2Sites = null; this._childSites = null; this._eggs = null;   // M2 hen/eggs/sites + childhood-spine triggers belong to the loaded region
     if (this.combat) this.combat.destroyAll();   // despawn enemies (killed state persists in save deltas)
     this._bossActive = false; this.boss = null;
@@ -3655,7 +3752,7 @@ export class OverworldScene extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
-    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 
@@ -3682,7 +3779,8 @@ export class OverworldScene extends Phaser.Scene {
       if (this._atkBuffered && now <= this._atkBuffered && now >= this._atkReady && !this.player.isBusy()) { this._atkBuffered = 0; this._playerAttack(); }
     }
     if (!this._inInterior && this._leashCam !== this.isChild) { this._leashCam = this.isChild; this._applyInteriorCamera(false); }   // age changed (any path): re-bound the view
-    if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);   // the child stays in Greenhollow (Van 2026-12-13)
+    if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);
+    if (this._puzzleSets && !dlgOpen) this._puzzleTick();   // the child stays in Greenhollow (Van 2026-12-13)
     // FOOTSTEPS (WS3) — a soft step on a cadence while actually walking (quicker when running). Subtle volume.
     const F = OverworldScene.SFX, moving = !dlgOpen && this._hitFreeze <= 0 && this.player.body
       && (Math.abs(this.player.body.velocity.x) + Math.abs(this.player.body.velocity.y)) > 10;

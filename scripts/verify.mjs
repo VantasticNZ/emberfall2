@@ -254,6 +254,27 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`ability coverage: every traversal ability (${ABILITIES.length}) gates ≥1 path/area (GATES tools + TEASES + ${ABILITY_GATES.length} ability-gates) — no decorative abilities`);
 }
 
+// ROUTE-ANATOMY (WORLD-SCALE-SPEC §4) — a rebuilt route declares `anatomy`; every claim must be real in the data:
+// 2 lanes, a puzzle that exists, 2 secret chests that exist, a false-trail chest, 2 teases listed in gating.js TEASES,
+// a rest prop placed, a shortcut that exists (a ledge), a landmark named.
+{
+  const { TEASES } = await import('../src/data/gating.js');
+  const bad = [];
+  for (const R of REGIONS.filter((r) => r.anatomy)) {
+    const A = R.anatomy, chestIds = (R.chests || []).map((c) => c.id), pz = (R.puzzles || []).map((p) => p.id), tz = (TEASES || []).map((t) => t.id);
+    if ((A.lanes || []).length < 2) bad.push(`${R.key}: fewer than 2 lanes`);
+    if (!(A.puzzles || []).length || !A.puzzles.every((id) => pz.includes(id))) bad.push(`${R.key}: puzzle(s) ${JSON.stringify(A.puzzles)} not all in R.puzzles`);
+    if ((A.secrets || []).length < 2 || !A.secrets.every((id) => chestIds.includes(id))) bad.push(`${R.key}: needs 2 secret chests that exist (${JSON.stringify(A.secrets)})`);
+    if (!chestIds.includes(A.falseTrail)) bad.push(`${R.key}: the false trail's reward chest '${A.falseTrail}' is missing`);
+    if ((A.teases || []).length < 2 || !A.teases.every((id) => tz.includes(id))) bad.push(`${R.key}: needs 2 teases listed in gating.js TEASES (${JSON.stringify(A.teases)})`);
+    if (!(R.props || []).some((p) => p.key === A.rest)) bad.push(`${R.key}: rest spot prop '${A.rest}' not placed`);
+    if (A.shortcut === 'ledge' && !(R.ledges || []).length) bad.push(`${R.key}: shortcut 'ledge' but no R.ledges`);
+    if (!A.landmark) bad.push(`${R.key}: no landmark named`);
+  }
+  if (bad.length) fail('ROUTE-ANATOMY violation(s):\n' + bad.map((s) => '      ' + s).join('\n'));
+  else ok(`ROUTE-ANATOMY: ${REGIONS.filter((r) => r.anatomy).length} rebuilt route(s) have every part they claim`);
+}
+
 // 8) CHANNELLED-NOT-OPEN — a `route:true` region must not contain a large open
 //    walkable block (it'd read as open field, not a channelled route; §2.4 / Ph5b).
 {
@@ -264,7 +285,8 @@ const tile = (px) => Math.round(px / TILE);
     const ox = tile(R.bounds.x), oy = tile(R.bounds.y), W = R.widthTiles, H = R.heightTiles;
     const blocked = Array.from({ length: H }, () => new Array(W).fill(false));
     const mark = (cx, cy) => { if (cy >= 0 && cy < H && cx >= 0 && cx < W) blocked[cy][cx] = true; };
-    (R.colliders || []).forEach((c) => mark(tile(c.x - c.w / 2) - ox, tile(c.y - c.h / 2) - oy));
+    // the WHOLE collider rect (it marked only the top-left tile: a merged wall run read as open field, 2026-12-13)
+    (R.colliders || []).forEach((c) => { const x0 = tile(c.x - c.w / 2) - ox, y0 = tile(c.y - c.h / 2) - oy; for (let j = 0; j < Math.max(1, Math.round(c.h / 32)); j++) for (let i = 0; i < Math.max(1, Math.round(c.w / 32)); i++) mark(x0 + i, y0 + j); });
     (R.pools || []).forEach((p) => { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) mark(p.tx + x, p.ty + y); });
     (R.props || []).filter((p) => p.solid).forEach((p) => mark(tile(p.x) - ox, tile(p.y) - oy));
     let best = 0; const dp = Array.from({ length: H }, () => new Array(W).fill(0));

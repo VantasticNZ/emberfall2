@@ -88,7 +88,10 @@ export const GREENHOLLOW = {
 // Its EAST edge sits ~10 tiles west of Greenhollow's WEST edge = the green→bog belt.
 // Combat is LIVE here (NOT a safe zone); Mirefen around Elder Yssa is a no-aggro hub.
 const M_W = MARSH.widthTiles, M_H = MARSH.heightTiles;
-const MARSH_ORIGIN = { x: (GH_ORIGIN.x / TILE - 10 - M_W) * TILE, y: GH_ORIGIN.y + 5 * TILE };  // east edge 10 tiles W of Greenhollow
+// WORLD-SCALE phase 1 (docs/WORLD-SCALE-SPEC.md): the West Belt is a real route now, BELT_W tiles of journey between the
+// Marsh's east edge and Greenhollow's west edge (was 10 tiles = about one second of running).
+export const BELT_W = 64;
+const MARSH_ORIGIN = { x: (GH_ORIGIN.x / TILE - BELT_W - M_W) * TILE, y: GH_ORIGIN.y + 5 * TILE };  // east edge BELT_W tiles W of Greenhollow
 const mx = (tx) => MARSH_ORIGIN.x + tx * TILE;
 const my = (ty) => MARSH_ORIGIN.y + ty * TILE;
 const MARSH_OT = { x: MARSH_ORIGIN.x / TILE, y: MARSH_ORIGIN.y / TILE };
@@ -226,20 +229,42 @@ export const ASHEN_MARSH = {
 // surface traces the lane (dirt feathered into grass = Gate D).
 // ============================================================================
 const BELT_ORIGIN = { x: ASHEN_MARSH.bounds.x + ASHEN_MARSH.bounds.w, y: ASHEN_MARSH.bounds.y }; // (4800, 5280) — Marsh east edge → GH west edge
-const BW = 10, BH = 34;
+const BW = BELT_W, BH = 34;
 const blx = (tx) => BELT_ORIGIN.x + tx * TILE, bly = (ty) => BELT_ORIGIN.y + ty * TILE;
 const BELT_OT = { x: BELT_ORIGIN.x / TILE, y: BELT_ORIGIN.y / TILE };
 
-// lane centrelines in belt-local tiles (x: 0=west/Marsh … 9=east/Greenhollow)
-const _TRUNK = [[9, 13], [8, 13.3], [7, 14], [6.4, 15]];                                           // entry from the GH W-trailhead → the junction
-const _NORTH = [[6.4, 15], [6, 13], [5.6, 11.6], [5, 11], [4.2, 11], [3.3, 11.2], [2.4, 11.3], [1.4, 11.3], [0, 11.3]]; // scenic: skirts BELOW the pond (a solid-bush row seals the water+island tease), exits to upper Marsh
-const _SOUTH = [[6.4, 15], [6, 17], [5.6, 19], [5, 20], [4, 20.2], [3, 19.6], [2, 18.8], [1, 18.4], [0, 18.2]];     // direct: drops toward the Mirefen hub
-const _SPUR = [[4, 20.2], [4.1, 22], [4.2, 23.4]];                                                 // short dead-end spur → the hidden cache
-const _LANES = [_TRUNK, _NORTH, _SOUTH, _SPUR];
-const _POND = { tx: 1, ty: 4, w: 4, h: 4 };          // scenic pond (north) — holds the tease island cache
-const _REED = { tx: 0, ty: 21, w: 3, h: 3 };          // reedy pool toward the bog (SW)
-const _BELT_POOLS = [_POND, _REED];
+// THE ROUTE (WORLD-SCALE-SPEC §4 anatomy), belt-local tiles: x 0 = the Marsh edge … 63 = the Greenhollow edge.
+//  · TRUNK from the GH west trailhead to the fork.
+//  · RIDGE (north lane): the dry ridge; shorter, through the old TOLL GATE (the first push-block puzzle, taught in a
+//    safe little yard); passes the hedge gap (secret) and overlooks the pond island (tease, hookshot).
+//  · LOW ROAD (south lane): the main road, longer and always open; the REST SPOT clearing (campfire), the hollow-log
+//    cache spur (secret), the old mill track (false trail, ends at a washed-out bridge), the reed islet (tease, grapple).
+//  · DROP: a one-way ledge from the ridge down to the rest spot (the shortcut; you cannot climb back up).
+//  The two lanes meet the Marsh at its two east openings (y 11.3 north, y 18.2 south), unchanged.
+const _TRUNK = [[63, 13], [60, 13.2], [57, 13.8], [54, 14.5]];
+const _RIDGE = [[54, 14.5], [52, 11], [49, 8.5], [45, 8], [41, 8], [37, 8], [33, 8], [29, 8.5], [25, 9], [20, 9.5], [15, 10], [10, 10.5], [5, 11], [0, 11.3]];
+const _LOW = [[54, 14.5], [53, 18], [50, 21], [46, 23], [41, 24], [36, 23.5], [33, 22], [28, 22.5], [24, 24], [20, 25.5], [16, 25], [12, 23], [8, 20.5], [4, 19], [0, 18.2]];
+const _DROP = [[31, 9], [31.5, 12], [32, 15], [32.5, 18]];                  // ridge -> rest spot (one-way ledge at y 13)
+const _HEDGE = [[40, 5], [40, 3.2], [42.5, 2.4], [44, 2.4]];                // secret: the hedge gap to the fishing bank
+const _LOGSPUR = [[18, 25.4], [18.3, 28.5], [18.5, 30.3]];                  // secret: the hollow-log cache
+const _MILL = [[44, 23.4], [44.5, 27], [45, 30]];                           // false trail: the old mill track
+const _LANES = [_TRUNK, _RIDGE, _LOW, _DROP, _HEDGE, _LOGSPUR, _MILL];
+const _OPEN = [[37, 5, 6, 6], [30, 18, 6, 5]];                              // walkable yards: the toll-gate yard, the rest clearing
+const _POND = { tx: 6, ty: 3, w: 5, h: 4 };           // the scenic pond (north-west): the island chest tease
+const _FISH = { tx: 45, ty: 1, w: 6, h: 3 };          // the fishing pond behind the hedge gap
+const _REED = { tx: 3, ty: 25, w: 5, h: 5 };          // the reedy pool (south-west): the reed islet tease
+const _STREAM = { tx: 38, ty: 31, w: 14, h: 2 };      // the stream that washed the mill bridge out
+const _BELT_POOLS = [_POND, _FISH, _REED, _STREAM];
 const LANE_R = 1.18;                                   // lane half-width in tiles (~2.3-tile walkable channel)
+// the ONE-WAY LEDGE on the drop (belt-local): hop DOWN (south) onto the rest spot; it blocks you going up.
+export const BELT_LEDGES = [{ tx: 30, ty: 13, w: 4 }];
+// THE TOLL GATE (the first push-block puzzle; Puzzle system, WORLD-SCALE-SPEC §5): the boulder onto the weight-plate
+// in the yard's corner lifts the gate across the ridge. Taught safe: everything is in view at once.
+export const BELT_PUZZLES = [{ id: 'belt_tollgate', pieces: [
+  { id: 'belt_toll_block', type: 'block', tx: 40, ty: 8 },
+  { id: 'belt_toll_plate', type: 'plate', tx: 38, ty: 6 },
+  { id: 'belt_toll_gate', type: 'gate', tx: 36, ty: 7, h: 3, opens: { all: ['belt_toll_plate'] }, latch: true },
+] }];
 
 function _distToSeg(px, py, a, b) {
   const vx = b[0] - a[0], vy = b[1] - a[1], wx = px - a[0], wy = py - a[1], L = vx * vx + vy * vy;
@@ -248,48 +273,84 @@ function _distToSeg(px, py, a, b) {
 }
 const _laneDist = (x, y) => { let m = 99; for (const p of _LANES) for (let i = 0; i < p.length - 1; i++) m = Math.min(m, _distToSeg(x, y, p[i], p[i + 1])); return m; };
 const _inPool = (x, y) => _BELT_POOLS.some((p) => x >= p.tx - 0.5 && x < p.tx + p.w + 0.5 && y >= p.ty - 0.5 && y < p.ty + p.h + 0.5);
+const _inOpen = (x, y) => _OPEN.some(([ox, oy, w, h]) => x >= ox && x < ox + w && y >= oy && y < oy + h);
 
-// COLLISION is decoupled from the prop footprints. A prop's solid body is only ~12px
-// tall inside a 32px tile, so a row of bushes leaves ~20px vertical SEAMS the hero slips
-// through when walking horizontally at a seam y (the bug we hit — the player strolled
-// straight through the "wall"). Instead the walls are built as CONTIGUOUS invisible
-// 32×32 tile COLLIDERS (R.colliders → _buildRegion) over every non-lane tile, so the
-// lane is sealed in ALL directions with no seams; the bushes/trees are pure VISUALS
-// (non-solid) layered on top (oaks green/east → pines bog/west, matching the seam).
+// COLLISION is decoupled from the prop footprints (a bush body is ~12px tall in a 32px tile, so rows of bushes leak at
+// the seams). The walls are contiguous invisible colliders over every non-walk tile, MERGED into horizontal runs (one
+// body per run, not per tile: the 64-wide route would otherwise be ~1800 bodies). Bushes/trees are pure visuals.
 const _beltGrid = (() => {
   const walk = [], water = [];
-  for (let y = 0; y < BH; y++) { walk[y] = []; water[y] = []; for (let x = 0; x < BW; x++) { walk[y][x] = _laneDist(x, y) <= LANE_R; water[y][x] = _inPool(x, y); } }
+  for (let y = 0; y < BH; y++) { walk[y] = []; water[y] = []; for (let x = 0; x < BW; x++) { water[y][x] = _inPool(x, y); walk[y][x] = !water[y][x] && (_laneDist(x, y) <= LANE_R || _inOpen(x, y)); } }
   return { walk, water };
 })();
+const _nearWalk = (x, y, r) => { const { walk } = _beltGrid; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const yy = y + j, xx = x + i; if (yy >= 0 && yy < BH && xx >= 0 && xx < BW && walk[yy][xx]) return true; } return false; };
+const _HIDE = [[40, 5], [18, 26]];                    // the secret mouths: a bush drawn OVER a walkable tile (a hedge gap you can push through)
 function _buildBeltProps() {
   const props = [];
   const { walk, water } = _beltGrid;
   let seed = 0x5eedface >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
     if (walk[y][x] || water[y][x]) continue;
-    const bog = x <= 4;                                  // west half = bog (pines/reed tint), east = green (oak)
-    props.push({ key: 'prop_bush', x: blx(x), y: bly(y), solid: false, tint: bog ? 0x97a76b : undefined });   // visual undergrowth (collision is the tile-collider)
-    if (rnd() < 0.46) props.push({ key: bog ? 'prop_tree_pine' : 'prop_tree_oak', x: blx(x) + (rnd() * 12 - 6), y: bly(y) + (rnd() * 8 - 10), solid: false, tint: bog ? 0x8d9a6e : undefined }); // canopy
+    const bog = x <= 22;                                  // west third = bog (pines/reed tint), the rest green (oak)
+    const edge = _nearWalk(x, y, 2);                      // the band along the lanes gets the full undergrowth
+    if (edge) props.push({ key: 'prop_bush', x: blx(x), y: bly(y), solid: false, tint: bog ? 0x97a76b : undefined });
+    // a canopy drawn over the lane hides the path AND the player (probe 2026-12-13): no trunk within 2 tiles SOUTH of a
+    // walkable tile (the canopy rises ~2 tiles above its trunk); those spots keep the undergrowth only
+    const shadesLane = (y >= 1 && walk[y - 1][x]) || (y >= 2 && walk[y - 2][x]);
+    const roll = rnd();
+    if (!shadesLane && (edge ? roll < 0.46 : roll < 0.3)) props.push({ key: bog ? 'prop_tree_pine' : 'prop_tree_oak', x: blx(x) + (rnd() * 12 - 6), y: bly(y) + (rnd() * 8 - 10), solid: false, tint: bog ? 0x8d9a6e : (edge ? undefined : 0xa9b89a) });
   }
-  // landmark: a weathered trail WAYSTONE at the junction (diegetic wayfinding)
-  props.push({ key: 'prop_sign', x: blx(6.5) + 6, y: bly(15.6), solid: false, text: 'WEST BELT — the lowland trail between Greenhollow and the Ashen Marsh. Keep to the dry ridge; the bog drinks the careless.' });
-  // TEASE → PAYOFF (§2.5): a chest you can SEE on the pond island but can't reach yet
-  // (no swim/raft = [ENGINE] water-crossing gate). Visual only — NOT an interactable.
-  props.push({ key: 'prop_chest', x: blx(2.4), y: bly(5.6), solid: false });
+  for (const [x, y] of _HIDE) props.push({ key: 'prop_bush', x: blx(x), y: bly(y), solid: false, tint: 0xb4c48a });   // a slightly paler bush: the tell
+  // LANDMARK: the Hanging Oak between the lanes, seen from most of the route (WORLD-SCALE-SPEC §4.7)
+  props.push({ key: 'prop_tree_oak', x: blx(33.5), y: bly(15.2), solid: false, scale: 1.9, tint: 0x8a8f7a });
+  // waystones: the fork, and the rest spot
+  props.push({ key: 'prop_sign', x: blx(55.5), y: bly(15.6), solid: false, text: 'WEST BELT. The ridge road is quicker, if the old toll gate will lift. The low road is longer and always open. Both reach the Ashen Marsh.' });
+  props.push({ key: 'prop_sign', x: blx(35.2), y: bly(18.6), solid: false, text: 'THE HALFWAY FIRE. Travellers rest here. The ledge from the ridge drops straight down to it, but nobody has ever climbed back up.' });
+  // REST SPOT: the campfire, a bench, a woodpile
+  props.push({ key: 'prop_firepit_cold', x: blx(32.5), y: bly(20), solid: true });
+  props.push({ key: 'prop_bench', x: blx(30.6), y: bly(19.2), solid: true });
+  props.push({ key: 'prop_v_woodpile', x: blx(34.6), y: bly(21.6), solid: true });
+  // the TOLL-GATE yard: a broken cart + a crate (the old toll keeper's), a sign that teaches the puzzle
+  props.push({ key: 'prop_sign', x: blx(42.4), y: bly(9.6), solid: false, text: 'TOLL. The gate lifts when weight sits on the plate. (The keeper left long ago. His boulder did not.)' });
+  props.push({ key: 'prop_crate_broken', x: blx(42.3), y: bly(5.6), solid: true });
+  // the FISHING BANK behind the hedge gap (secret): a bench, a dock, a note
+  props.push({ key: 'prop_bench', x: blx(42.8), y: bly(1.6), solid: true });
+  props.push({ key: 'prop_dock', x: blx(46), y: bly(3.4), solid: false });
+  // the HOLLOW-LOG cache (secret): a marker rock + the cache chest (chests below)
+  props.push({ key: 'prop_rock_small', x: blx(19.4), y: bly(30.4), solid: true });
+  // the OLD MILL TRACK (false trail): ends at the washed-out bridge: stubs, a broken barrel, a sign with the tale
+  props.push({ key: 'prop_crate_broken', x: blx(44), y: bly(30.6), solid: true });
+  props.push({ key: 'prop_barrel_broken', x: blx(46.4), y: bly(30.4), solid: true });
+  props.push({ key: 'prop_sign', x: blx(45.6), y: bly(29.2), solid: false, text: 'MILL BRIDGE. Washed out the spring the river ran red. The miller went west to the marsh and did not come back.' });
+  // TEASES (Pillar 2): seen, not reachable yet. The pond island chest (hookshot) and the reed islet chest (grapple).
+  props.push({ key: 'prop_chest', x: blx(8.4), y: bly(5), solid: false });
+  props.push({ key: 'prop_chest', x: blx(5.4), y: bly(27.4), solid: false });
+  props.push({ key: 'prop_rock_small', x: blx(6.6), y: bly(26.6), solid: false });   // the islet's mooring rock (where a grapple would bite)
   return props;
 }
 
-// The CHANNEL collision: one contiguous invisible TILE collider per non-lane tile (off-
-// lane wood + pond water), so the lane is sealed with no seams. Returns world-centre rects.
+// The CHANNEL collision: off-lane wood + water, merged into horizontal runs. Returns world-centre rects.
 function _buildBeltColliders() {
-  const { walk, water } = _beltGrid, rects = [];
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-    if (walk[y][x]) continue;                              // the lane stays open (incl. its Marsh/GH openings)
-    rects.push({ x: blx(x) + TILE / 2, y: bly(y) + TILE / 2, w: TILE, h: TILE });   // off-lane wood OR water → solid
+  const { walk } = _beltGrid, rects = [];
+  for (let y = 0; y < BH; y++) {
+    let x = 0;
+    while (x < BW) {
+      if (walk[y][x]) { x++; continue; }
+      let e = x; while (e < BW && !walk[y][e]) e++;
+      rects.push({ x: blx(x) + (e - x) * TILE / 2, y: bly(y) + TILE / 2, w: (e - x) * TILE, h: TILE });
+      x = e;
+    }
   }
   return rects;
 }
 
+function _beltTrailRects() {
+  const main = [_TRUNK, _RIDGE, _LOW, _DROP], rects = [];
+  const on = (x, y) => _beltGrid.walk[y][x] && main.some((p) => p.some((_, i) => i < p.length - 1 && _distToSeg(x, y, p[i], p[i + 1]) <= 0.75));
+  for (let y = 0; y < BH; y++) { let x = 0; while (x < BW) { if (!on(x, y)) { x++; continue; } let e = x; while (e < BW && on(e, y)) e++; rects.push([x, y, e - x, 1]); x = e; } }
+  for (const [ox, oy, w, h] of _OPEN) rects.push([ox + 1, oy + 1, w - 2, h - 2]);   // trodden yards
+  return rects;
+}
 export const WEST_BELT = {
   key: 'Belt',
   origin: BELT_ORIGIN,
@@ -299,30 +360,38 @@ export const WEST_BELT = {
   widthTiles: BW, heightTiles: BH,
   originTile: BELT_OT,
   // worn-dirt TRAIL traced along the lane (autotiler feathers it into grass = Gate D)
-  terrain: { patches: [{ set: 'dirt', rects: [
-    [7, 13, 2, 2], [6, 14, 1, 2],                                       // trunk + junction
-    [5, 11, 2, 2], [4, 9, 2, 1], [3, 9, 1, 1], [2, 10, 2, 1],          // north branch
-    [5, 16, 2, 3], [3, 18, 3, 1], [1, 18, 2, 1],                        // south branch
-    [4, 20, 1, 4],                                                       // the hidden-cache spur
-  ] }] },
+  // worn-dirt TRAIL traced along the main lanes (not the secret paths: those stay grass, they are meant to be missed)
+  terrain: { patches: [{ set: 'dirt', rects: _beltTrailRects() }] },
   props: _buildBeltProps(),
   colliders: _buildBeltColliders(),                       // invisible tile-colliders = the channel walls
   pools: _BELT_POOLS,
   waterTint: 0x6f86a0, decalTint: null,
   decalLayers: [
-    { seed: 0x10ad, count: 46, pool: ['decal_tuft', 'decal_grass_lush', 'decal_clover', 'decal_fern', 'decal_flower_white'] }, // lush foliage dressing
-    { seed: 0x20ad, count: 18, pool: ['decal_fern', 'decal_grass_tall', 'decal_dirt_patch'] },                                  // reedy/muddy toward the bog
+    { seed: 0x10ad, count: 180, pool: ['decal_tuft', 'decal_grass_lush', 'decal_clover', 'decal_fern', 'decal_flower_white'] }, // lush foliage dressing
+    { seed: 0x20ad, count: 70, pool: ['decal_fern', 'decal_grass_tall', 'decal_dirt_patch'] },                                  // reedy/muddy toward the bog
   ],
   // REACHABLE secret (reward-for-looking): a cache hidden at the end of the south spur
-  chests: [{ id: 'belt_cache', x: blx(4.2), y: bly(23.2), gold: 30, line: 'Tucked off the trail in a hollow of bramble — a traveller\'s forgotten cache. Thirty gold.' }],
+  // SECRETS (reward-for-looking): the hollow-log cache behind a pale bush off the low road; a small tin at the end of the
+  // mill track (the false trail pays a little); the fishing bank behind the hedge gap.
+  chests: [
+    { id: 'belt_cache', x: blx(18.5), y: bly(29.8), gold: 30, line: 'Behind the pale bush, in a hollow log: a traveller\'s forgotten cache. Thirty gold.' },
+    { id: 'belt_mill_tin', x: blx(44.8), y: bly(29.4), gold: 5, line: 'A rusted tin by the washed-out bridge: five coins and a button. Somebody\'s savings, once.' },
+    { id: 'belt_fish_cache', x: blx(44.4), y: bly(1.4), gold: 15, line: 'Under the fishing bench, wrapped in oilcloth: fifteen gold and a hand-tied fly.' },
+  ],
+  // WORLD-SCALE-SPEC §4: what this route claims to have. verify ROUTE-ANATOMY checks each claim against the data.
+  anatomy: { lanes: ['ridge', 'low road'], puzzles: ['belt_tollgate'], secrets: ['belt_cache', 'belt_fish_cache'],
+    falseTrail: 'belt_mill_tin', teases: ['belt_pond_island', 'belt_reed_islet'], rest: 'prop_firepit_cold', shortcut: 'ledge', landmark: 'the Hanging Oak' },
+  // the route's puzzle + its one-way ledge (WORLD-SCALE-SPEC §5)
+  puzzles: BELT_PUZZLES,
+  ledges: BELT_LEDGES,
   // the odd path-side TRAVELLER (safe spot near the GH trailhead — never in monster territory)
   npcs: [{
-    name: 'Joss', x: blx(8), y: bly(12.2), facing: 'left', speed: 0, expression: 'neutral',
+    name: 'Joss', x: blx(61), y: bly(11.8), facing: 'left', speed: 0, expression: 'neutral',
     parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_brown', 'shoes_brown'],
     greeting: [
-      'Off to the marsh? Mind the low road — it forks past the old pond.',
-      'Take the south branch for the village folk; the north way\'s prettier but it runs wild.',
-      'There\'s a chest out on the pond I\'ve never reached. Some day, with the right trick…',
+      'Off to the marsh? It\'s a fair walk. The road forks just ahead.',
+      'The ridge is quicker, if you can shift the old toll gate. The low road is long but it always goes through.',
+      'There\'s a chest out on the north pond I\'ve never reached. Some day, with the right trick…',
     ],
   }],
 };

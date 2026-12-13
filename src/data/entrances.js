@@ -23,9 +23,9 @@ export const ENTRANCES = [
   // Greenhollow ↔ West Belt (the GH west trailhead; shared edge tile x288)
   { region: 'Greenhollow', to: 'Belt',        at: { tx: 288, ty: 310 }, gate: null },
   { region: 'Belt',        to: 'Greenhollow', at: { tx: 288, ty: 310 }, gate: null },
-  // West Belt ↔ Ashen Marsh (Belt west / Marsh east; shared edge tile x278)
-  { region: 'Belt',        to: 'Marsh',       at: { tx: 278, ty: 310 }, gate: null },
-  { region: 'Marsh',       to: 'Belt',        at: { tx: 278, ty: 310 }, gate: null },
+  // West Belt ↔ Ashen Marsh (Belt west / Marsh east; shared edge tile x224 = 288 - BELT_W 64)
+  { region: 'Belt',        to: 'Marsh',       at: { tx: 224, ty: 310 }, gate: null },
+  { region: 'Marsh',       to: 'Belt',        at: { tx: 224, ty: 310 }, gate: null },
   // Greenhollow ↔ Foothill route (the GH north trailhead ~x313; shared edge tile y288)
   { region: 'Greenhollow', to: 'Foothill',    at: { tx: 313, ty: 288 }, gate: null },
   { region: 'Foothill',    to: 'Greenhollow', at: { tx: 313, ty: 288 }, gate: null },

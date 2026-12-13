@@ -148,3 +148,10 @@ from CHILD_LEASH_LINES (Mara's rules, never a system message); the outdoor camer
 `isChild` changes, by any path); `_buildRegionCombat` spawns nothing. Any NEW childhood content must live inside Greenhollow
 or its interiors, or the leash cuts it off.
 Enforced by: runtime T23 (real keys at three open edge gaps; adult not leashed).
+
+### I33 — Routes: no tree canopy over a lane; wall colliders merged; gates read the whole collider
+World-scale phase 1 (2026-12-13). A canopy rises about 2 tiles above its trunk, so a trunk within 2 tiles SOUTH of a walkable
+tile hides the path and the player: those spots get undergrowth only. Route walls are merged horizontal collider runs (one
+body per run). Any verify gate that rasterises colliders must mark the WHOLE rect (CHANNELLED-NOT-OPEN marked only the
+top-left tile, so merged runs read as open field). A rebuilt route declares `anatomy`; ROUTE-ANATOMY checks every claim.
+Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixed) + ROUTE-ANATOMY; runtime T24.
