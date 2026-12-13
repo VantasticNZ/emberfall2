@@ -1667,6 +1667,28 @@ const TESTS = [
       p4.n === 4 && /heart grows stronger/i.test(p4.banner) && p4.max === base + 20 && p4.hp === p4.max && p4.hearts === `${p4.max}/${p4.max}`, JSON.stringify(p4));
     R.check('[hearts] the pieces are saved, and an opened cache gives nothing twice', again === 4 && Array.isArray(saved) && saved.length === 4, JSON.stringify({ again, saved }));
   },
+  // THE JOURNAL (QUEUE 15 slice 2): Esc, then RIGHT x3 with real keys; it counts what the save holds, a legendary once
+  // earned stops being a rumour, and Settings (one more RIGHT, then Enter) still opens.
+  async function t39_journal(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];
+      const sy = s.save.state.systems || (s.save.state.systems = {}); sy.legends = {}; s.quests.state.M1 = 'complete'; });
+    const body = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { tab: s._menuTab, open: !!s._menuOpen, text: s._menuBody.text, tabs: s._menuTabsTxt.text }; });
+    await press(page, 'ESC', 10); for (let i = 0; i < 3; i++) await press(page, 'RIGHT', 4);
+    const a = await body();
+    await press(page, 'ESC', 10);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.legends = { hodge_masterwork: true }; });
+    await press(page, 'ESC', 10); for (let i = 0; i < 3; i++) await press(page, 'RIGHT', 4);
+    const b = await body();
+    await press(page, 'RIGHT', 4); await press(page, 'ENTER', 20);
+    const c = await evalGame(page, () => ({ tab: window.__EMBER.scene.getScene('Overworld')._menuTab, options: window.__EMBER.scene.isActive('Options') }));
+    await evalGame(page, () => { const g = window.__EMBER; if (g.scene.isActive('Options')) g.scene.stop('Options'); const s = g.scene.getScene('Overworld'); if (s._menuOpen) s._closeMenu(); });
+    R.check('[journal] Esc + three RIGHTs opens the Journal: % complete, story 1 done, heart pieces 2 of 8, three rumours',
+      a.open && a.tab === 3 && /JOURNAL\s+—\s+\d+% complete/.test(a.text) && /Main story\s+1 of/.test(a.text) && /Heart pieces\s+2 of 8/.test(a.text) && (a.text.match(/  · /g) || []).length === 3 && /▶ Journal/.test(a.tabs), JSON.stringify(a));
+    R.check("[journal] an earned legendary stops being a rumour (Hodge's anvil hint gone, 1 of 3 counted)",
+      /Legendaries\s+1 of 3/.test(b.text) && !/Hodge's anvil/.test(b.text) && (b.text.match(/  · /g) || []).length === 2, JSON.stringify(b.text));
+    R.check('[journal] Settings is one tab further right and still opens with Enter', c.tab === 4 && c.options, JSON.stringify(c));
+  },
 
 ];
 
