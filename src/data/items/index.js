@@ -5,6 +5,7 @@
 //   value: base gold value (regional price modifiers in src/data/economy.js)
 //   effects: [{ atk,def,heal,food,fuel,teaches,skillPoint,rent,... }]
 //   equipSlot: 'weapon' | 'body' | 'trinket' (equippable types only)
+//   worn: the character part drawn while it is equipped (body armour; WARDROBE-SPEC slice 3) — a PARTS key in assets.js
 // Consumed by Inventory (holdings) + Economy (transactions). No logic here.
 // =============================================================================
 
@@ -23,10 +24,10 @@ export const ITEMS = [
   { id: 'wooden_toy', name: 'Wooden Toy', type: 'trinket', tier: 1, value: 0, effects: [], note: "Bram carved it for you. Not a sword — splinters are adventure enough at your age." },
 
   // --- armour --------------------------------------------------------------
-  { id: 'leather_jerkin', name: 'Leather Jerkin', type: 'armour', tier: 1, value: 25, equipSlot: 'body', effects: [{ def: 2 }] },
-  { id: 'peak_mail',      name: 'Peak Mail',      type: 'armour', tier: 2, value: 120, equipSlot: 'body', effects: [{ def: 6 }] },
-  { id: 'frost_cloak',    name: 'Frost Cloak',    type: 'armour', tier: 2, value: 140, equipSlot: 'body', effects: [{ def: 4, frostResist: true }] },
-  { id: 'cinderhide_cloak', name: 'Cinderhide Cloak', type: 'armour', tier: 2, value: 160, equipSlot: 'body', effects: [{ def: 5, fireResist: true }] }, // SE5
+  { id: 'leather_jerkin', name: 'Leather Jerkin', type: 'armour', tier: 1, value: 25, equipSlot: 'body', worn: 'armour_leather', effects: [{ def: 2 }] },
+  { id: 'peak_mail',      name: 'Peak Mail',      type: 'armour', tier: 2, value: 120, equipSlot: 'body', worn: 'armour_mail', effects: [{ def: 6 }] },
+  { id: 'frost_cloak',    name: 'Frost Cloak',    type: 'armour', tier: 2, value: 140, equipSlot: 'body', worn: 'cloak_frost', effects: [{ def: 4, frostResist: true }] },
+  { id: 'cinderhide_cloak', name: 'Cinderhide Cloak', type: 'armour', tier: 2, value: 160, equipSlot: 'body', worn: 'cloak_cinder', effects: [{ def: 5, fireResist: true }] }, // SE5
 
   // --- shields (block effectiveness = `block` = fraction of frontal damage NEGATED; shield-scaled) -
   { id: 'wooden_shield', name: 'Wooden Shield', type: 'shield', tier: 1, value: 22, equipSlot: 'shield', effects: [{ def: 1, block: 0.6 }] },

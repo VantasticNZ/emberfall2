@@ -53,8 +53,15 @@ export const AssetLoader = {
     for (const L of part.layers) for (const st of (L.states || STATES)) if (!scene.textures.exists(`${L.tex}__${st}`)) need.push([L, st]);
     const done = () => { for (const L of part.layers) { for (const st of (L.states || STATES)) this._registerState(scene, L.tex, st); this._registerPunch(scene, L.tex); } cb && cb(true); };
     if (!need.length) { done(); return; }
-    for (const [L, st] of need) scene.load.spritesheet(`${L.tex}__${st}`, `art/eliza/${L.tex}/${st}.png`, { frameWidth: L.fw || FRAME, frameHeight: L.fw || FRAME });
-    scene.load.once('complete', done);
+    // wait on OUR files, not the loader's 'complete': if anything else is in the same batch and still outstanding,
+    // 'complete' never comes and the part is never worn (T34: the mail loaded, the loader stayed busy, nothing drawn)
+    let left = need.length;
+    const one = () => { if (--left === 0) done(); };
+    for (const [L, st] of need) {
+      const key = `${L.tex}__${st}`;
+      scene.load.once(`filecomplete-spritesheet-${key}`, one);
+      scene.load.spritesheet(key, `art/eliza/${L.tex}/${st}.png`, { frameWidth: L.fw || FRAME, frameHeight: L.fw || FRAME });
+    }
     if (!scene.load.isLoading()) scene.load.start();
   },
 

@@ -176,6 +176,13 @@ for (const st of CUT_STYLES) for (const c of CUT_COLOURS) {
   if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
   PARTS[key] = { slot: 'hair', label: 'Hair', lazy: true, layers: [{ tex: key, z: Z.hair }] };
 }
+// WORN ARMOUR (WARDROBE-SPEC slice 3): scripts/bake_armour.py (Universal-LPC armour + capes on the ElizaWy rig). An item's `worn`
+// names one of these; drawn over the shirt (armour) or as a cape in two layers (lining behind the body, hem + back in front).
+for (const [key, layers] of [['armour_leather', [['armour_leather', Z.torso + 1]]], ['armour_mail', [['armour_mail', Z.torso + 1]]],
+  ['cloak_frost', [['cloak_frost_back', Z.body - 5], ['cloak_frost', Z.torso + 5]]], ['cloak_cinder', [['cloak_cinder_back', Z.body - 5], ['cloak_cinder', Z.torso + 5]]]]) {
+  if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
+  PARTS[key] = { slot: 'armour', label: 'Armour', lazy: true, layers: layers.map(([tex, z]) => ({ tex, z })) };
+}
 // THE TAILOR'S CLOTHES (WARDROBE-SPEC slice 2): scripts/bake_cloth.py; the hero's own blue/black stay the original parts.
 for (const [list, partOf, slot, label, z] of [[SHIRT_COLOURS, shirtPart, 'torso', 'Shirt', Z.torso], [TROUSER_COLOURS, trouserPart, 'legs', 'Pants', Z.legs]]) {
   for (const c of list) {
