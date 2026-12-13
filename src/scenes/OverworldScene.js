@@ -2781,7 +2781,11 @@ export class OverworldScene extends Phaser.Scene {
     // CHILD-DEED ECHO (sys 5 — the Fable trick): an adult NPC remembers what the CHILD did. The first matching
     // deed's lines win; falls through to greetByKarma/greeting. Data: greetByDeed: [{ deed, lines }, ...].
     if (n.greetByDeed && this.karma) {
-      for (const e of n.greetByDeed) if (this.karma.hasDeed(e.deed)) return Array.isArray(e.lines) ? e.lines : [e.lines];
+      for (const e of n.greetByDeed) {
+        if (e.adult && this.isChild) continue;                    // a years-later memory waits for the grown-up (ECHOES-SPEC)
+        if (e.and && !this.karma.hasDeed(e.and)) continue;        // ...and may need two things to be true
+        if (this.karma.hasDeed(e.deed)) return Array.isArray(e.lines) ? e.lines : [e.lines];
+      }
     }
     // a fresh cut / new clothes get noticed ONCE, by the next person you talk to (WARDROBE-SPEC)
     { const sy = this.save.state.systems || {}; const nl = sy.newLook || (sy.cutNoticed === false ? 'cut' : null);

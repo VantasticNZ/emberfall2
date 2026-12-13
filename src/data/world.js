@@ -302,9 +302,10 @@ export const WORLD = {
       // CHILDHOOD ECHO (cohesion #1): as a grown-up Tam remembers the boarded-cave dare we shared as kids. Lines
       // surface only once their deed is set (i.e. in adulthood); as a child these don't match → the race line plays.
       greetByDeed: [
-        { deed: 'dared_friend', lines: ["*grins, older now* You DID it — dared one of us down that boarded cave, when we were small. We talked of nothing else a whole winter. ...You always were the brave one of us."] },
-        { deed: 'cave_lore', lines: ["You actually went down the old cave, didn't you. I never had the nerve. ...You went quiet after, though. I always wondered what you saw down there."] },
-        { deed: 'chicken_kicked', lines: ["*the old grin doesn't quite come* I remember you and that hen of Ada's, when we were knee-high. ...Hope the years took some of the mean off you."] },
+        { deed: 'dared_friend', adult: true, lines: ["*grins, older now* You DID it — dared one of us down that boarded cave, when we were small. We talked of nothing else a whole winter. ...You always were the brave one of us."] },
+        { deed: 'cave_lore', adult: true, lines: ["You actually went down the old cave, didn't you. I never had the nerve. ...You went quiet after, though. I always wondered what you saw down there."] },
+        { deed: 'chicken_kicked', adult: true, lines: ["*the old grin doesn't quite come* I remember you and that hen of Ada's, when we were knee-high. ...Hope the years took some of the mean off you."] },
+        { deed: 'coin_gifted', adult: true, lines: ["You know what I still think about? That honey-twist. You found a coin by the fountain and spent it on ME. Best thing I ever tasted. ...I've never told you that."] },
       ],
       topics: [
         { q: 'The old cave', a: [`"Up the north hills! It's BOARDED but there's a gap. Bet there's treasure. ...Or a bear."`] },
@@ -316,7 +317,9 @@ export const WORLD = {
       greeting: ['Coin\'s coin, friend. Mind you don\'t lose any.'],
       // DEAD-END FIX (cohesion #5): coin_gifted (M3 — gave the coin away, not kept, not returned) had no adult read.
       greetByDeed: [
-        { deed: 'coin_gifted', lines: ["I remember you small — you gave that coin clean away to someone worse off. Not returned, not pocketed. GAVE it. ...Soft-hearted. The world eats the soft-hearted, friend. But it remembers them kind, and so do I."] },
+        { deed: 'coin_returned', adult: true, lines: ["Well, if it isn't my honest little finder! Thirty coins, handed back without one missing. I tell that story at every market from here to the coast. ...Pem's store knows your face. You'll get the friend's price there while I've breath."] },
+        { deed: 'coin_kept', adult: true, lines: ["*his hand drifts to his purse, and stays there* ...A fountain, a lost purse, and a small face that said it never saw a thing. I never proved it. I never forgot it, either."] },
+        { deed: 'coin_gifted', adult: true, lines: ["I remember you small — you gave that coin clean away to someone worse off. Not returned, not pocketed. GAVE it. ...Soft-hearted. The world eats the soft-hearted, friend. But it remembers them kind, and so do I."] },
       ],
       schedule: sched([['dawn', 15, 16, 'tend'], ['day', 15, 16, 'tend'], ['dusk', 17, 18, 'chat'], ['night', 16, 18, 'sleep']]) },
     // MAREN — an ailing elder (GH2 "Nobody Answered"); the kids' gran. Static near her door, frail. After
@@ -327,9 +330,21 @@ export const WORLD = {
     { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_red', 'pants_brown', 'shoes_brown_fem'],
       greeting: ["*sorting bundles of dried herbs* Feverfew, yarrow, fenwort when I can get it. Mind the marsh, if you go west.", "Don't stand in my light, there's a good soul."] },
     { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
-      greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."] },
+      greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."],
+      greetByDeed: [   // ECHOES-SPEC: after GH1 the family remembers what you did with the fuel
+        { deed: 'hearth_shared', adult: true, lines: ["*warm, and it shows* That fuel was meant for Mara, and you gave it to us. Pip slept the whole night through. ...I'll not forget it. None of us will."] },
+        { deed: 'hearth_hoarded', adult: true, lines: ["*she doesn't look up* We stood on that green with nothing to burn, and you walked past with your arms full. We got through. No thanks to you."] },
+      ] },
     { tx: 12.5, ty: 20.7, facing: 'right', name: 'Pip', adultOnly: true, moveAfter: { quest: 'GH1', tx: 43.4, ty: 31.7, facing: 'left' }, speed: 0, scale: 0.95, kid: true, protected: true, expression: 'sad', parts: ['child_body_green', 'child_head', 'child_hair_blond'],
-      greeting: ["*teeth chattering* ...M-mum says the fire'll come back."] },
+      greeting: ["*teeth chattering* ...M-mum says the fire'll come back."],
+      // ECHOES-SPEC: 'the kid who quotes your coin choice': once his fire is lit, Pip repeats the village's story of you
+      greetByDeed: [
+        { deed: 'hearth_shared', and: 'coin_returned', adult: true, lines: ["You're the fire one! Mum says when YOU were little you found a whole purse and gave it ALL back. All of it! ...I'd have kept one coin. Maybe two."] },
+        { deed: 'hearth_shared', and: 'coin_kept', adult: true, lines: ["You're the fire one! ...Is it true you found Mister McCracken's purse when you were little and never gave it back? *whispers* Everyone says so. I won't tell."] },
+        { deed: 'hearth_shared', and: 'coin_gifted', adult: true, lines: ["You're the fire one! Tam says you spent a found coin on a honey-twist for HIM, when you were both little. ...Will you buy ME one?"] },
+        { deed: 'hearth_shared', adult: true, lines: ["You're the fire one! Our hearth's all crackly now. I can do my letters by it."] },
+        { deed: 'hearth_hoarded', adult: true, lines: ["*he shuffles behind his mum's skirts and watches you, saying nothing*"] },
+      ] },
     // MAREN lives in her cottage (gh_home2, worldmap.js) — bedridden in GH2, so she is placed INSIDE, not on the street.
     // BRACKEN — the orchard-keeper (GH3 "Teeth in the Orchard"). Weathered, proud of his trees.
     { tx: 21.4, ty: 32.2, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_brown', 'shoes_brown'],   // his own look (was PHIL's: the two read as one man) quest: 'GH3',
@@ -337,6 +352,9 @@ export const WORLD = {
       // DEAD-END FIX (cohesion #5): orchard_cleared (GH3 cull-them-all) had no adult read; now Bracken marks it
       // (contrast with mercy_shown, which his greetByKarma 'good' line already honours).
       greetByDeed: [
+        { deed: 'orchard_covered', adult: true, lines: ["Funny thing. The day that apple thief got away, I found four coins on my gate post. Exactly what the apples were worth. ...I know it was you. Soft touch. I'd not have it any other way."] },
+        { deed: 'orchard_punished', adult: true, lines: ["You brought me that apple thief by the ear. Did right by the law. ...The little blighter's been at my hens ever since. Revenge, he calls it."] },
+        { deed: 'orchard_recruited', adult: true, lines: ["*squints at you* Apples keep walking off the back rows. Only since you've been back, mind. ...I'm not saying anything. I'm counting."] },
         { deed: 'orchard_cleared', lines: ["You cleared the whole den — every last one, pups and all. Thorough work; the back rows have stayed quiet since. ...Some'd have let the young ones go, mind. Not my place to say. The orchard's safe, and that's what I asked."] },
       ],
       greetByKarma: {
@@ -430,15 +448,15 @@ export const WORLD = {
     { tx: 10, ty: 34, facing: 'down', name: 'Ada', role: 'farmer', tempo: 'ambler', speed: 66, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'],
       greeting: [`The soil here is good, if you mind it. Mind it I do.`],
       greetByDeed: [   // sys 5 — the Fable trick: Ada remembers the runaway hen from when you were small
-        { deed: 'chicken_helped', lines: [`You caught my Henrietta gentle, years back — a child then. I've not forgotten a kindness. Anything you need, you ask.`] },
-        { deed: 'chicken_kicked', lines: [`*her eyes go flat* I know you. You booted my hen when you were a brat. A grown face on the same mean streak. ...What do you want.`] },
+        { deed: 'chicken_helped', adult: true, lines: [`You caught my Henrietta gentle, years back — a child then. I've not forgotten a kindness. Anything you need, you ask.`] },
+        { deed: 'chicken_kicked', adult: true, lines: [`*her eyes go flat* I know you. You booted my hen when you were a brat. A grown face on the same mean streak. ...What do you want.`] },
       ],
       bark: '*the scrape of a hoe through soil*',
       schedule: sched([['dawn', 10, 34, 'till'], ['day', 12, 35, 'till'], ['dusk', 14, 33, 'idle'], ['night', 13, 31, 'sleep']]) },
     { tx: 8, ty: 28, facing: 'right', name: 'Cob', role: 'chopper', tempo: 'normal', speed: 68, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_auburn', 'shirt_forest', 'pants_brown', 'shoes_brown'],
       greeting: [`*thunk* ...Firewood does not split itself, friend.`],
       greetByDeed: [   // sys 5 — Cob remembers the child who said hello round the square
-        { deed: 'greeted_warmly', lines: [`*thunk* ...You're the one who used to wave at everyone, small and grinning. Grew up alright, looks like. Good.`] },
+        { deed: 'greeted_warmly', adult: true, lines: [`*thunk* ...You're the one who used to wave at everyone, small and grinning. Grew up alright, looks like. Good.`] },
       ],
       bark: '*thunk — the steady fall of an axe*',
       schedule: sched([['dawn', 8, 28, 'chop'], ['day', 8, 28, 'chop'], ['dusk', 10, 27, 'chat'], ['night', 9, 25, 'idle']]) },

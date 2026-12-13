@@ -369,6 +369,25 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`CREDITS-ROLL: all ${names.length} shipped creators in docs/CREDITS.md are named in the in-game credits roll`);
 }
 
+// ECHO-WAITS-FOR-ADULT (ECHOES-SPEC; BUILD-RULES I39) — a greetByDeed line written as a years-later MEMORY ('years back',
+// 'when you were small', 'grown') must say adult: true (or belong to an adult-only NPC), or it plays to the child the
+// moment the deed is done. Also: every echo's deed (and its `and`) is a canonical deed id.
+{
+  const { DEEDS } = await import('../src/constants/deeds.js');
+  const ids = new Set(Array.isArray(DEEDS) ? DEEDS : Object.values(DEEDS));
+  const RX = /years|when (you|we) were|you small|knee-high|older now|a child then|small and grinning|grew up|grown|as kids|back then/i;
+  const W = await import('../src/data/world.js'); const bad = []; const seen = new Set(); let n = 0;
+  const walk = (o, d = 0) => { if (!o || typeof o !== 'object' || seen.has(o) || d > 8) return; seen.add(o);
+    if (o.name && Array.isArray(o.greetByDeed)) for (const e of o.greetByDeed) { n++;
+      const t = [].concat(e.lines).join(' ');
+      if (RX.test(t) && !e.adult && !o.adultOnly) bad.push(`${o.name} / ${e.deed}: a memory line with no adult: true`);
+      for (const d2 of [e.deed, e.and].filter(Boolean)) if (!ids.has(d2)) bad.push(`${o.name}: unknown deed '${d2}'`); }
+    for (const v of Object.values(o)) walk(v, d + 1); };
+  walk(W);
+  if (bad.length || n < 10) fail('ECHO-WAITS-FOR-ADULT:\n' + bad.map((x) => '      ' + x).join('\n') + (n < 10 ? `\n      only ${n} echoes found (walker broken?)` : ''));
+  else ok(`ECHO-WAITS-FOR-ADULT: ${n} deed echoes, every memory line kept for the grown-up, every deed canonical`);
+}
+
 // 8) CHANNELLED-NOT-OPEN — a `route:true` region must not contain a large open
 //    walkable block (it'd read as open field, not a channelled route; §2.4 / Ph5b).
 {
