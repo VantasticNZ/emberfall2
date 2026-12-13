@@ -225,3 +225,7 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I47 — One slow boot never kills the suite.** Under load a page missed the 90s Title wait once and the uncaught
   timeout ended all 48 tests (rt57). The harness retries a boot once; a second miss is that test's recorded FAILURE and
   the run goes on. Enforced by: harness.mjs boot() + the runner's boot catch.
+- **I48 — A commit holds every file its change touched.** The cast restyle edited marsh.js + peaks.js, but the commit
+  named only world.js + worldmap.js; verify passed because it reads the WORKING tree, so the pushed HEAD was missing
+  half the change. Before committing a group, run `git status --short src scripts public` and account for every line.
+  Enforced by: the loop's commit step (eyes-on), 2026-12-14.
