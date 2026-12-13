@@ -1237,6 +1237,22 @@ const TESTS = [
     await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 }).catch(() => {});
     const e = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { ow: !!(s && s.player), child: s && s.isChild }; });
     R.check('[cold open] then the childhood starts as before (a child in the Overworld)', e.ow && e.child, JSON.stringify(e));
+     // M3 (first-hour audit 2026-12-13): the purse with a real E, the choice by its NUMBER key, and a reaction beat
+    // before the quest closes (it used to end in silence; number keys did nothing)
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), G = 9216, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      s._exitBlock = null; s._areaT = false; if (s._inInterior) s._enterArea('back'); await wait(2500);
+      for (const q of ['M1', 'M2']) if (s.quests.status(q) !== 'complete') { if (s.quests.status(q) === 'available') s.quests.start(q); s.quests.complete(q); }
+      s.quests.refresh(); await wait(800);
+      s.player.x = G + 19.5 * 32 + 16; s.player.y = G + 17.6 * 32 + 16 - 22; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
+      for (let i = 0; i < 40 && !(s._purse && s._purse.visible); i++) await wait(100);   // it shows on its 500 ms offer tick
+      return { inside: !!s._inInterior, m3: s.quests.status('M3'), purse: !!(s._purse && s._purse.active && s._purse.visible), pobj: !!s._purse, picked: !!s._pursePicked, child: s.isChild, imgs: s.children.list.filter((o) => o.texture && o.texture.key === 'purse_drop').length, dlg: !!s._dlg, region: s.region && s.region.key }; }).then((st) => { R._m3pre = st; });
+    await press(page, 'E', 20);
+    for (let i = 0; i < 4 && (await evalGame(page, () => (window.__EMBER.scene.getScene('Overworld')._optView || []).length)) < 2; i++) await press(page, 'E', 20);   // read through the narration
+    const opts = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { n: (s._optView || []).length, hint: s.dlgHint && s.dlgHint.text }; });
+    await press(page, '1', 20);
+    const beat = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { dlg: !!s._dlg, text: s.dlgBody && s.dlgBody.text, m3: s.quests.status('M3'), chose: s.quests.chosenOn('M3') }; });
+    R.check('[M3] the purse opens the choice, and the hint offers number keys', opts.n === 3 && /1-3/.test(opts.hint || ''), JSON.stringify({ opts, pre: R._m3pre }));
+    R.check('[M3] key 1 returns the purse, and Phil reacts before the scene ends', beat.chose === 'return' && beat.dlg && /honest child/i.test(beat.text || ''), JSON.stringify(beat));
   },
 
 ];
