@@ -80,6 +80,7 @@ export const AssetLoader = {
   // locked to the head through the jab. Reverts to idle (one-shot).
   _registerPunch(scene, tex) {
     const sheet = `${tex}__attack`, cols = ANIMS.attack.frames;
+    if (!scene.textures.exists(sheet)) return;   // a villager-only garment has no swing sheet (the wardrobe pieces)
     for (const [facing, row] of Object.entries(DIR_ROW)) {
       const key = `${tex}-punch-${facing}`;
       if (scene.anims.exists(key)) continue;

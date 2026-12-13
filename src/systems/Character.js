@@ -14,6 +14,7 @@
 
 import Phaser from 'phaser';
 import { PARTS, ONESHOT, ANIMS, WALK_STRIDE, CHAR_FOOTPRINT, animFor, DIR_ROW } from '../data/assets.js';
+import { AssetLoader } from '../art/AssetLoader.js';
 
 export class Character extends Phaser.GameObjects.Container {
   /**
@@ -51,12 +52,17 @@ export class Character extends Phaser.GameObjects.Container {
     const part = PARTS[partKey];
     if (!part) { console.warn('[Character] unknown part:', partKey); return this; }
     this.unequip(part.slot, true);
+    // a LAZY part (the barber's cuts) worn by anyone: hide it until its sheets are in, then wear it properly. Without
+    // this a villager in a lazy cut drew the missing-texture box (2026-12-14, the villager wardrobe).
+    const missing = part.lazy && part.layers.some((L) => !this.scene.textures.exists(`${L.tex}__${(L.states || ['idle'])[0]}`));
+    if (missing) AssetLoader.ensure(this.scene, partKey, () => { if (this.active && this._equipped[part.slot] === partKey) this.equip(partKey); });
     const sprites = part.layers.map((layer) => {
       const initState = (layer.states || ['idle'])[0];
       const spr = this.scene.add.sprite(0, 0, `${layer.tex}__${initState}`).setOrigin(0.5, 0.5);
       spr._layerDef = layer;
       spr._baseY = layer.oy || 0;   // per-part vertical SEAT offset (some hair styles sit high at base) — survives big-head
       spr.y = spr._baseY;
+      if (missing) spr.setVisible(false);
       this.add(spr);
       return spr;
     });
@@ -154,6 +160,7 @@ export class Character extends Phaser.GameObjects.Container {
   // A layer that only exists in certain states (equipment) hides otherwise.
   _shownIn(spr) {
     const st = spr._layerDef.states;
+    if (spr.texture && spr.texture.key === '__MISSING') return false;   // a lazy part still loading: never the missing box
     return !st || st.includes(this.actState);
   }
 

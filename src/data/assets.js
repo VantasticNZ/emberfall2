@@ -167,6 +167,28 @@ export const PARTS = {
   // a town-guard HELM (ElizaWy "Helm 05 - Kettle Helm", OGA-BY) — renders over the hair, all states aligned.
   helm_kettle: { slot: 'hat', label: 'Helm', layers: [{ tex: 'helm', z: Z.hair + 4 }] },
 };
+// THE VILLAGER WARDROBE (Van 2026-12-14: "people all look too generic and similar"; scripts/fetch_eliza_wardrobe.sh,
+// native ElizaWy garments, OGA-BY 3.0). Role silhouettes for NPCs: idle + walk only (villagers never swing), so they are
+// npcOnly. Each garment has a masculine key and a <key>_fem cut for the feminine body; the eyewear fits every head.
+// Over-the-shirt pieces get their own slots (torso2 / neck / eyes) so they ADD to an outfit instead of replacing it.
+const WARD = [
+  // key, slot, label, z, hasFem
+  ['ward_overalls_denim', 'legs', 'Overalls', Z.torso + 2, true], ['ward_overalls_brown', 'legs', 'Overalls', Z.torso + 2, true],
+  ['ward_suspenders', 'torso2', 'Suspenders', Z.torso + 3, true],
+  ['ward_cardigan_heather', 'torso2', 'Cardigan', Z.torso + 4, true], ['ward_cardigan_oak', 'torso2', 'Cardigan', Z.torso + 4, true],
+  ['ward_btn_white', 'torso', 'Shirt', Z.torso, true], ['ward_btn_linen', 'torso', 'Shirt', Z.torso, true],
+  ['ward_tee_ochre', 'torso', 'Tee', Z.torso, true], ['ward_tee_sky', 'torso', 'Tee', Z.torso, true],
+  ['ward_polo_navy', 'torso', 'Polo', Z.torso, true], ['ward_vneck_wine', 'torso', 'Shirt', Z.torso, true],
+  ['ward_boots_black', 'feet', 'Boots', Z.shoes, true], ['ward_boots_leather', 'feet', 'Boots', Z.shoes, true],
+  ['ward_cuffed_tan', 'legs', 'Pants', Z.legs, true], ['ward_shorts_tan', 'legs', 'Shorts', Z.legs, true],
+  ['ward_bowtie', 'neck', 'Bowtie', Z.torso + 6, true],
+  ['ward_glasses', 'eyes', 'Glasses', Z.beard + 1, false], ['ward_halfmoon', 'eyes', 'Glasses', Z.beard + 1, false],
+  ['ward_eyepatch', 'eyes', 'Eyepatch', Z.beard + 1, false],
+];
+for (const [key, slot, label, z, fem] of WARD) for (const k of fem ? [key, key + '_fem'] : [key]) {
+  if (PARTS[k]) throw new Error(`[assets] wardrobe part ${k} collides with an existing part`);
+  PARTS[k] = { slot, label, npcOnly: true, layers: [{ tex: k, z, states: ['idle', 'walk'] }] };
+}
 // THE BARBER'S CUTS (docs/WARDROBE-SPEC.md §6): 11 styles x 8 colours baked by scripts/bake_hair.py (Universal-LPC hair,
 // seated per frame on the ElizaWy adult head). LAZY: not loaded at boot (264 sheets); AssetLoader.ensure fetches a cut
 // the first time it is worn or previewed.
