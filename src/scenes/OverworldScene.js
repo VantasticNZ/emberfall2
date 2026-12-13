@@ -44,7 +44,8 @@ const itemIconKey = (id) => (ITEM_ICON_SET.has(id) ? `icon_${id}` : null);   // 
 import { buildingDoorTrigger, doorTriggerAt, DOOR_PX } from '../systems/doorTrigger.js';
 import { stageAt, travelProgress } from '../systems/repairPacing.js';
 import { stepObjective, objectiveSatisfied, objectiveArrowTarget } from '../systems/questObjective.js';
-import { searchContainer, cutObject, pushBlock, grantLoot, enterGate } from '../systems/Interactables.js';
+import { searchContainer, cutObject, pushBlock, grantLoot, rollLoot, enterGate } from '../systems/Interactables.js';
+import { monsterLootFor, TOUGH_ROLLS } from '../data/loot.js';
 import { ixClass, isSolid } from '../data/interactionClasses.js';
 import { Dialogue } from '../systems/Dialogue.js';
 import { Social } from '../systems/Social.js';
@@ -1924,9 +1925,20 @@ export class OverworldScene extends Phaser.Scene {
 
   // --- INTERACTABLES (cut / push / search) — DATA-driven, reuses Interactables.js + the
   //     chest permanence (save.recordOpened/isOpened chunk-delta). All press-E for now.
-  _grantLootFeedback(granted, x, y) {
-    if (!granted || !granted.length) { this._banner('Nothing of use.', 1000); return; }
-    const parts = granted.filter((g) => !g.full).map((g) => g.gold != null ? `${g.gold}g` : `${g.n}× ${g.item}`);
+  // ENEMY-DROPS-SPEC: a kill rolls its region's table (tough foes twice); silent when it gives nothing
+  _monsterDrop(e) {
+    const reg = this._combatRegion(), table = monsterLootFor(reg && reg.key), rolls = TOUGH_ROLLS[e.mon && e.mon.behaviour ? e.mon.behaviour() : e.id] || 1;
+    const rng = this._rand || Math.random, grants = [];
+    for (let i = 0; i < rolls; i++) grants.push(...rollLoot(table, rng, this.inv.attr ? this.inv.attr('luck') : 0));
+    if (!grants.length) return;
+    this._grantLootFeedback(grantLoot(grants, this.inv), e.spr.x, e.spr.y);
+  }
+  _grantLootFeedback(granted, x, y, quietEmpty = false) {
+    if (!granted || !granted.length) { if (!quietEmpty) this._banner('Nothing of use.', 1000); return; }
+    const nameOf = (id) => (itemDef(id) || { name: id }).name;
+    const sum = new Map();   // like grants merge: two rolls of bread read "2 × Loaf of Bread", coins add up
+    for (const g of granted) if (!g.full) { const k = g.gold != null ? '$' : g.item; sum.set(k, (sum.get(k) || 0) + (g.gold != null ? g.gold : (g.n || 1))); }
+    const parts = [...sum].map(([k, v]) => k === '$' ? `${v} coins` : (v > 1 ? `${v} × ${nameOf(k)}` : nameOf(k)));
     this._sfx('sfx_pickup', 0.8); this._itemGetFx(x, y - 4);
     if (parts.length) this._banner('Found: ' + parts.join(', '), 1400);
     if (granted.some((g) => g.full)) this._banner('Your pack is full!', 1400);
@@ -2551,6 +2563,7 @@ export class OverworldScene extends Phaser.Scene {
         this._hitFreeze = Math.max(this._hitFreeze, r.killed ? COMBAT.KILL_FREEZE_FRAMES : COMBAT.HIT_FREEZE_FRAMES);
         this.cameras.main.shake(r.killed ? 150 : 110, r.killed ? COMBAT.SHAKE_KILL : COMBAT.SHAKE_HIT);
         if (r.killed && r.e._placeId) { const [cx, cy] = cidOf(r.e.spr.x, r.e.spr.y); this.save.recordKilled(cx, cy, r.e._placeId); }   // stays dead across reload/chunk-cycle
+        if (r.killed && !r.e.boss && !(r.e.mon && r.e.mon.boss)) this._monsterDrop(r.e);   // ENEMY-DROPS-SPEC
       }
       else if (r.outcome === 'interrupted') { this._sfx('sfx_hit', 0.55); this._banner('Channel interrupted!', 1200); }
       else if (r.outcome === 'guarding') { this._sfx('sfx_swing', 0.3); this._banner('Blocked up front — FLANK it!', 1400); }

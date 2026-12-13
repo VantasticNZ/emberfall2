@@ -43,4 +43,31 @@ export const LOOT = {
     { weight: 20, item: 'minor_potion' },
     { weight: 16, nothing: true },
   ] },
+
+  // MONSTER DROPS (docs/ENEMY-DROPS-SPEC.md): every non-boss kill rolls its REGION's table; tough foes roll twice.
+  // No farm: placed monsters stay dead for good, so the whole bestiary yields ~100 coins (unit test holds the band).
+  loot_mon_meadow: { rolls: 1, drops: [
+    { weight: 60, gold: [2, 5] },
+    { weight: 15, item: 'bread' },
+    { weight: 10, item: 'minor_potion' },
+    { weight: 15, nothing: true },
+  ] },
+  loot_mon_marsh: { rolls: 1, drops: [
+    { weight: 42, gold: [3, 6] },
+    { weight: 26, item: 'bog_iron' },
+    { weight: 12, item: 'lantern_oil' },
+    { weight: 10, item: 'minor_potion' },
+    { weight: 10, nothing: true },
+  ] },
+  loot_mon_peaks: { rolls: 1, drops: [
+    { weight: 44, gold: [4, 8] },
+    { weight: 26, item: 'iron_ore' },
+    { weight: 12, item: 'minor_potion' },
+    { weight: 18, nothing: true },
+  ] },
 };
+
+/** which monster table a kill in this region rolls (open regions only; dungeon fights are bosses, which drop nothing) */
+export const MONSTER_LOOT = { Marsh: 'loot_mon_marsh', Peaks: 'loot_mon_peaks', Belt: 'loot_mon_meadow', gh_orchard_den: 'loot_mon_meadow' };
+export const TOUGH_ROLLS = { brute: 2, shielded: 2, caster: 2 };   // tougher foes roll twice
+export function monsterLootFor(regionKey) { return MONSTER_LOOT[regionKey] || 'loot_mon_meadow'; }
