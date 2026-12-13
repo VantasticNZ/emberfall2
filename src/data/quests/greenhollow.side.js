@@ -30,7 +30,7 @@ export const GREENHOLLOW_SIDE = [
     choices: [
       // GATE-D EXCEPTION (sanctioned): the item IS right in front — the gag + the
       // marker tutorial. No karma. Records the see-markers unlock.
-      { id: 'fetch', label: 'Fetch the mug (it is right there)', impact: 'neutral',
+      { id: 'fetch', gain: { text: 'Bazy teaches you to spot "?" markers' }, price: { text: 'You fetched a drunk his mug. The whole tavern saw.' }, label: 'Fetch the mug (it is right there)', impact: 'neutral',
         karma: {}, deed: 'skill_see_markers', ending: '',
         note: 'The ONE sanctioned item-in-front quest (Gate-D exception): it teaches + unlocks the "?" marker sight.' },
     ],
@@ -61,7 +61,7 @@ export const GREENHOLLOW_SIDE = [
       { id: 'find', desc: 'Follow the trail to Pem and claim the reward.' },
     ],
     choices: [
-      { id: 'find_pem', label: 'Assemble all clues -> find Pem', impact: 'neutral',
+      { id: 'find_pem', gain: { text: 'Pem\'s trinket, and the truth about Pem' }, price: { text: 'Weeks spent chasing graffiti across the whole world' }, label: 'Assemble all clues -> find Pem', impact: 'neutral',
         karma: {}, deed: 'pem_found', unlocks: ['ET9'], ending: '',
         note: 'Closes the cross-region Pem hunt; epic reward; a hidden-lore beat (feeds the secret ending).' },
     ],
@@ -85,7 +85,7 @@ export const GREENHOLLOW_SIDE = [
       { id: 'mend', desc: 'Learn to mend your own blade.' },
     ],
     choices: [
-      { id: 'help', label: 'Apprentice at the forge', impact: 'neutral',
+      { id: 'help', gain: { standing: { hodge: 3 }, text: 'Hodge\'s friend price, and the repair skill' }, price: { hp: 20, text: 'A week at the bellows: burnt fingers (-1 heart)' }, label: 'Apprentice at the forge', impact: 'neutral',
         karma: {}, deed: 'skill_repair_discount', ending: '',
         note: "Friend's price on Hodge's gear + the repair skill." },
     ],
@@ -112,13 +112,13 @@ export const GREENHOLLOW_SIDE = [
       { id: 'decide', desc: 'Return them / keep the secret / expose them.' },
     ],
     choices: [
-      { id: 'return', label: 'Return them discreetly', impact: 'good',
+      { id: 'return', gain: { standing: { mara: 3 }, text: 'Mara trusts you, for good' }, price: { text: 'You never learn what was in the letters' }, label: 'Return them discreetly', impact: 'good',
         karma: { morality: 10 }, deed: 'mara_letters_returned', ending: '',
         note: 'Mara trusts you; warm for the rest of the game.' },
-      { id: 'silent', label: 'Read them, keep the secret', impact: 'neutral',
+      { id: 'silent', gain: { text: 'You know Mara\'s secret. Knowing is a kind of coin.' }, price: { text: 'It sits heavy every time she smiles at you' }, label: 'Read them, keep the secret', impact: 'neutral',
         karma: {}, deed: 'mara_secret_kept', ending: '',
         note: 'You know something she doesn\'t know you know.' },
-      { id: 'expose', label: 'Expose the letters', impact: 'dark',
+      { id: 'expose', gain: { gold: 8, text: 'The gossips pay well for a juicy story (+8g)' }, price: { standing: { mara: -5, greenhollow: -1 }, text: 'Mara is cold to you forever' }, label: 'Expose the letters', impact: 'dark',
         karma: { morality: -10 }, deed: 'mara_exposed', locks: ['mara_epilogue'], unlocks: ['ET3'], ending: '',
         note: 'Mara is cold forever + the town gossips; she is absent from the epilogue.' },
     ],
@@ -157,7 +157,7 @@ export const GREENHOLLOW_SIDE = [
       { id: 'tavern', desc: 'Drink in the tavern; learn the rude songs from the regulars.' },
     ],
     choices: [
-      { id: 'learn', label: 'Learn the rude tavern songs', impact: 'neutral',
+      { id: 'learn', gain: { text: 'Social gestures, and a little more charm' }, price: { text: 'You sang. In public. Bazy will never, ever let it go.' }, label: 'Learn the rude tavern songs', impact: 'neutral',
         karma: {}, deed: 'tavern_songs', ending: '',
         note: 'Unlocks social gestures + a charisma rep bump.' },
     ],
@@ -186,13 +186,13 @@ export const GREENHOLLOW_SIDE = [
       { id: 'decide', desc: 'Punish / cover for them / recruit them.' },
     ],
     choices: [
-      { id: 'cover', label: 'Cover for the kid', impact: 'good',
+      { id: 'cover', gain: { standing: { greenhollow: 1 }, text: 'The kid becomes your loyal friend' }, price: { gold: 4, text: 'You pay the farmer for the apples yourself (-4g)' }, label: 'Cover for the kid', impact: 'good',
         karma: { morality: 10 }, deed: 'orchard_covered', unlocks: ['ally:kid'], ending: '',
         note: 'The kid becomes a loyal recurring ally.' },
-      { id: 'punish', label: 'Punish the kid', impact: 'dark',
+      { id: 'punish', gain: { gold: 5, text: 'The farmer pays a bounty for the thief (+5g)' }, price: { text: 'The kid swears revenge, and means it' }, label: 'Punish the kid', impact: 'dark',
         karma: { morality: -10 }, deed: 'orchard_punished', locks: ['ally:kid'], ending: '',
         note: 'The kid becomes a recurring thief-enemy.' },
-      { id: 'recruit', label: 'Recruit the kid', impact: 'neutral',
+      { id: 'recruit', gain: { item: 'apple', qty: 3, text: 'Three stolen apples: your cut' }, price: { standing: { greenhollow: -1 }, text: 'The orchard gets locked, and people eye you' }, label: 'Recruit the kid', impact: 'neutral',
         karma: { purity: -5 }, deed: 'orchard_recruited', unlocks: ['ally:kid'], ending: '',
         note: 'Chaotic — a light-fingered but loyal little helper.' },
     ],
@@ -220,7 +220,7 @@ export const GREENHOLLOW_SIDE = [
     reward: {},
     steps: [ { id: 'walk', desc: 'Walk the rebuilt village; see how it remembers your childhood.' } ],
     choices: [
-      { id: 'reconnect', label: 'Take in how the village remembers you', impact: 'neutral',
+      { id: 'reconnect', gain: { text: 'The village remembers you' }, price: { text: '...and remembers EVERYTHING' }, label: 'Take in how the village remembers you', impact: 'neutral',
         karma: {}, deed: 'hub_reconnected', ending: '', note: 'The childhood seeds, paid off as adult beats.' },
     ],
     dialogue: { start: 'r_chicken', nodes: {
@@ -273,13 +273,13 @@ export const GREENHOLLOW_SIDE = [
     reward: {},
     steps: [ { id: 'arbitrate', desc: "Settle whether Hodge's much-mended axe is still his grandfather's." } ],
     choices: [
-      { id: 'same', label: "It's the same axe — the line, not the wood", impact: 'neutral',
+      { id: 'same', gain: { standing: { hodge: 1 }, text: 'Hodge keeps his heirloom' }, price: { text: 'The cousin goes away grumbling' }, label: "It's the same axe — the line, not the wood", impact: 'neutral',
         karma: {}, deed: 'axe_continuity', ending: '',
         note: 'You rule for continuity; Hodge keeps the heirloom and the meaning both.' },
-      { id: 'new', label: "It's a different axe — nothing of the first remains", impact: 'neutral',
+      { id: 'new', gain: { gold: 5, text: 'The cousin tips you for siding with him (+5g)' }, price: { standing: { hodge: -1 }, text: 'Hodge is a little wounded' }, label: "It's a different axe — nothing of the first remains", impact: 'neutral',
         karma: {}, deed: 'axe_material', ending: '',
         note: 'You rule for the plain material truth; the cousin is satisfied, Hodge a little wounded.' },
-      { id: 'his', label: "It's his grandfather's because it matters to Hodge", impact: 'good',
+      { id: 'his', gain: { standing: { hodge: 2 }, text: 'Hodge will not forget the kindness' }, price: { text: 'The cousin calls you soft, and storms off' }, label: "It's his grandfather's because it matters to Hodge", impact: 'good',
         karma: { morality: 5 }, deed: 'axe_meaning', ending: '',
         note: 'You rule for what it means to the man holding it; Hodge will not forget the kindness.' },
     ],
@@ -310,7 +310,7 @@ export const GREENHOLLOW_SIDE = [
     reward: { gold: 10 },
     steps: [ { id: 'mule', desc: "A carter's mule is starving between two identical hay piles." } ],
     choices: [
-      { id: 'break', label: 'Break the tie — shove a pile / nudge the mule', impact: 'neutral',
+      { id: 'break', gain: { text: 'The mule eats. Philosophy: solved.' }, price: { text: 'You spent a whole afternoon arguing with a donkey' }, label: 'Break the tie — shove a pile / nudge the mule', impact: 'neutral',
         karma: {}, deed: 'mule_freed', ending: '',
         note: 'You make the two piles unequal; the daft beast eats. Any choice beat no choice.' },
     ],
