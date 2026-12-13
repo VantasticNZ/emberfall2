@@ -1266,7 +1266,7 @@ export class OverworldScene extends Phaser.Scene {
     // S4: the SAME CardSequence player the intro uses — here a single TIMED beat (auto-advances after 2.4s),
     // and onDone performs the child→adult transition UNDER the cover, then fades the cover out.
     const seq = new CardSequence(this, [{ text: 'Ten winters gone.', hold: 2400 }], {
-      manual: false, fontSize: '34px', depth: DEPTH.OVERLAY + 50,
+      manual: false, fontSize: '34px', depth: DEPTH.OVERLAY + 50, register: (objs) => this._toScreen(objs),
       onDone: () => {
         // BECOME THE ADULT (under the cover)
         this._clearBurnFx();   // the night ends under the cover card
@@ -2216,10 +2216,11 @@ export class OverworldScene extends Phaser.Scene {
     const beats = [...(ENDING_SCENES[key] || []), ...twists, 'EMBERFALL'].map((text, i) => ({ text, hold: i === 0 ? 3200 : 6500 }));
     Movement.stop(this.player); this._setMusic && this._setMusic('mus_sacral');
     this.save.state.ending = key; if (this.saveGame) this.saveGame();
-    this._endSeq = new CardSequence(this, beats, { manual: false, hint: 'E ▸', fontSize: '24px', depth: DEPTH.OVERLAY + 60, onDone: () => {
+    if (this._saved) { this.tweens.killTweensOf(this._saved); this._saved.setAlpha(0); }   // that save's cue must not sit on the ending's black
+    this._endSeq = new CardSequence(this, beats, { manual: false, hint: 'E ▸', fontSize: '24px', depth: DEPTH.OVERLAY + 60, register: (objs) => this._toScreen(objs), onDone: () => {
       const seq = this._endSeq;
       // THE CREDITS (the CC-BY / OGA-BY / GPL art REQUIRES them): the roll rises over the last card, then the world returns
-      this._credits = new CreditsRoll(this, creditRows(), { depth: DEPTH.OVERLAY + 62, register: (c) => { (this._uiList = this._uiList || []).push(c); this.cameras.main.ignore(c); this._reconcileCameras(); }, onDone: () => {
+      this._credits = new CreditsRoll(this, creditRows(), { depth: DEPTH.OVERLAY + 62, register: (c) => this._toScreen([c]), onDone: () => {
         if (this._credits) this._unregisterUIPanel(this._credits.root); this._credits = null;
         this._banner('The story is told. The world is still yours to walk.', 3600); } });
       this.time.delayedCall(900, () => { seq.destroy(); this._endSeq = null; });
@@ -3961,7 +3962,7 @@ export class OverworldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-B', closePanel);
     this.input.keyboard.on('keydown-J', () => { if (this._canAct()) this._playerAttack(); });    // attack (swing+cut everywhere; combat damage gated inside _playerAttack)
     this.input.keyboard.on('keydown-SPACE', () => { if (this._canAct()) this._tryDodge(); });                              // dodge-roll
-    this.input.keyboard.on('keydown-F5', () => this.saveGame());
+    this.input.keyboard.on('keydown-F5', () => { this.saveGame(); this._savedCue(true); });
     this.input.keyboard.on('keydown-F9', () => this.loadGame());
     this.input.keyboard.on('keydown-F8', () => this.newGame());   // FRESH GAME — clear the save + reload (stale-save preventative)
     // HUD toggles (control SSOT: O/M map · T quests · H hide HUD · Esc game menu). Gated while the menu is open.
@@ -4077,7 +4078,23 @@ export class OverworldScene extends Phaser.Scene {
   _wipe() { for (const k of [...this.chunks.keys()]) this._release(k, this.chunks.get(k)); }
 
   // ---- save / load -----------------------------------------------------------
-  saveGame() { const t = performance.now(); this.save.setPosition(this.player.x, this.player.y).setArea(this._inInterior ? (this.region?.key || 'overworld') : 'overworld', this._inInterior ? { stack: (this._areaStack || []).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), interior: !!r.interior })) } : null).setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; return this._lastSaveMs; }
+  saveGame() { const t = performance.now(); this.save.setPosition(this.player.x, this.player.y).setArea(this._inInterior ? (this.region?.key || 'overworld') : 'overworld', this._inInterior ? { stack: (this._areaStack || []).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), interior: !!r.interior })) } : null).setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; this._savedCue(false); return this._lastSaveMs; }
+  // THE SAVED CUE (QUEUE 18, professional finish): an ember + 'Saved' fades in at the bottom-right whenever the game saves, so
+  // the player trusts the autosave (Stardew / Zelda show one). Throttled to one showing per 8 s unless forced (F5); never
+  // over the ending, the credits or the black of a boot.
+  _savedCue(force) {
+    if (!this.uiCamera || this._endSeq || this._credits || this._bootPending || !this.sys.isActive()) return;
+    const now = this.time.now; if (!force && now - (this._savedAt ?? -1e9) < 8000) return; this._savedAt = now;
+    if (!this._saved) {
+      const ember = this.add.circle(-52, -7, 4, 0xff9a3a, 1), core = this.add.circle(-52, -7, 2, 0xffe08a, 1);
+      const txt = this.add.text(-44, -14, 'Saved', { fontFamily: 'monospace', fontSize: '11px', color: '#e8d8b0', stroke: '#07060c', strokeThickness: 3 });
+      this._saved = this.add.container(0, 0, [ember, core, txt]).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setAlpha(0);
+      this._uiList.push(this._saved); this.cameras.main.ignore(this._saved);
+    }
+    this._saved.setPosition(this.scale.width - 10, this.scale.height - 30);   // above the build stamp (bottom-right, every build)
+    this.tweens.killTweensOf(this._saved); this._saved.setAlpha(0);
+    this.tweens.add({ targets: this._saved, alpha: 1, duration: 250, hold: 900, yoyo: true });
+  }
   // FRESH GAME — wipe the save + reload (the stale-save preventative; F8). Confirms via a banner first
   // press, then acts on a second press within 2.5s, so it can't be triggered by accident.
   newGame() {
@@ -4549,6 +4566,10 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
   _mainOnly() { const ui = this._uiList || []; return this.children.list.filter((o) => !ui.includes(o)); }
+  // A FULL-SCREEN layer (cutscene cards, the credits) on the zoom-1 screen camera, unclamped, drawn by depth ABOVE the HUD
+  // (H12/H13). Destroyed objects drop out of the list on the next call.
+  _toScreen(objs) { this._uiList = (this._uiList || []).filter((o) => o && o.scene); for (const o of objs) if (o && !this._uiList.includes(o)) this._uiList.push(o);
+    this.cameras.main.ignore(objs.filter(Boolean)); this._reconcileCameras(); }
   _reconcileCameras() { if (this.uiCamera) this.uiCamera.ignore(this._mainOnly()); }   // keep streamed world objects off the HUD camera
   // ---- SHARED UI-PANEL LAYOUT (the systemic fix: every panel on the zoom-1 uiCamera, clamped on-screen) --
   // ROOT CAUSE of the off-screen panels: a panel NOT registered here renders on the zoom-1.25 MAIN camera,
