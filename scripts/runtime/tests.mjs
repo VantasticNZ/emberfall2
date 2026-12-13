@@ -1808,6 +1808,43 @@ const TESTS = [
     R.check('[settings] after the reload the music bed plays at the saved level and master is applied once (global volume 1)',
       Math.abs(lvl.bed - 0.55 * 0.8 * 0.3) < 0.02 && lvl.global === 1, JSON.stringify(lvl));
   },
+  // NPCS NEVER SNAP BACK (Van 2026-12-14: "glitchy reset of NPCs flashing and going back to their #1 position as I
+  // move about"). Walking near Greenhollow's edges used to tear down and rebuild every loaded region (8 rebuilds in a
+  // short walk), recreating each NPC at its spawn. Walk a loop with REAL keys; sample every NPC 10x a second.
+  async function t45_npcs_no_snapback(page, R) {
+    await toGH(page);
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+      s.__rb = 0; const ob = s._loadRegions.bind(s); s._loadRegions = (...a) => { s.__rb++; return ob(...a); };
+      s.__jumps = []; s.__last = new Map();
+      s.__iv = setInterval(() => { for (const m of s.npcLife.movers) { const n = m.npc; if (!n || !n.active) continue; const p = s.__last.get(n.name);
+        if (p && Math.hypot(n.x - p.x, n.y - p.y) > 40) s.__jumps.push({ id: n.name, d: Math.round(Math.hypot(n.x - p.x, n.y - p.y)) }); s.__last.set(n.name, { x: n.x, y: n.y }); } }, 100); });
+    // a walking-speed loop (10 px per 50 ms, ~200 px/s) round the square and out toward the edges, the route that crossed
+    // the streaming lines and rebuilt the town 8 times (real-key walks bump into buildings and never reach those lines)
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const sx = s.player.x, sy = s.player.y;
+      for (const [dx, dy] of [[300, 0], [300, 300], [-300, 300], [-300, -200], [0, 0]]) { const tx = sx + dx, ty = sy + dy;
+        for (let k = 0; k < 80; k++) { const vx = tx - s.player.x, vy = ty - s.player.y, d = Math.hypot(vx, vy); if (d < 12) break;
+          s.player.x += vx / d * 10; s.player.y += vy / d * 10; s.player.body.reset(s.player.x, s.player.y); await new Promise((r) => setTimeout(r, 50)); } } });
+    const inside = await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._inInterior);
+    const r = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); clearInterval(s.__iv); return { rebuilds: s.__rb, jumps: s.__jumps.slice(0, 6), n: s.__jumps.length, live: s._activeRegions.map((x) => x.key) }; });
+    R.check('[npcs] walking about Greenhollow, out toward its edges, never rebuilds the town and no NPC jumps back to a spawn', !inside && r.rebuilds === 0 && r.n === 0, JSON.stringify({ inside, ...r }));
+  },
+  // WALL DECOR NEVER BEHIND FURNITURE (Van 2026-12-14: "art is behind drawers"). Wall decor is pinned to the floor
+  // layer, so anything standing at the wall draws over it: a painting must hang CLEAR of furniture. Every room, real
+  // sprite bounds (not placement maths).
+  async function t46_wall_decor_clear(page, R) {
+    await toGH(page);
+    const bad = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const { REGIONS } = await import('/src/data/worldmap.js');
+      const WALL = /painting|curtain|banner|tapestry|portrait|mirror|wreath|map_|shelf_wall|wall_/; const out = []; let n = 0;
+      for (const Rg of REGIONS.filter((x) => x.interior)) { n++;
+        s._areaStack = []; s._inInterior = false; s._exitBlock = null; s._enterArea(Rg.key, { x: s.player.x, y: s.player.y });
+        for (let i = 0; i < 50 && (s._areaT || !s.region || s.region.key !== Rg.key); i++) await new Promise((r) => setTimeout(r, 100));
+        const objs = (s._regionObjs || []).filter((o) => o.active && o.visible && o.getData && o.getData('pkey'));
+        for (const d of objs.filter((o) => o.getData('pflat') && WALL.test(o.getData('pkey')))) { const a = d.getBounds();
+          for (const f of objs.filter((o) => !o.getData('pflat'))) { const b = f.getBounds(); const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (ix > 2 && iy > 2) out.push(`${Rg.key}: ${d.getData('pkey')} behind ${f.getData('pkey')} (${Math.round(ix)}x${Math.round(iy)}px)`); } } }
+      return { rooms: n, out }; });
+    R.check('[placement] in every room, wall decor hangs clear of furniture (real sprite bounds)', bad.rooms > 20 && bad.out.length === 0, JSON.stringify(bad));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

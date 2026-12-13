@@ -202,3 +202,11 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   `import('/src/...')` can load a SEPARATE copy of a module, so it read the defaults while the game had changed them;
   tests read live state through the game (`window.__EMBER.__bindings`). Found 2026-12-14 (settings-save build).
   Enforced by: runtime T44 (bed level after reload == 0.55 x master x music; global volume stays 1).
+- **I43 — Wall decor hangs CLEAR of furniture; streaming grows, it does not rebuild.** (a) Paintings and other wall
+  decor are pinned to the floor layer (they never cover a person), so any furniture standing at the wall draws over
+  them: Mara's painting sat half behind her dresser (Van 2026-12-14). Wall decor's sprite must not overlap any
+  furniture sprite in its room. Enforced by: runtime T46 (all 37 rooms, real sprite bounds). (b) Walking about used to
+  tear down and rebuild every loaded region whenever a neighbour came into or left range, recreating every NPC at its
+  spawn (Van: "NPCs flashing and going back to their first position"). Outdoors, a neighbour is now ADDED and one
+  leaving range STAYS loaded (up to REGION_LIVE_MAX); a forced rebuild puts NPCs back where they stood. Enforced by:
+  runtime T45 (proven to fail with the old behaviour).
