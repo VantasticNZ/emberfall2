@@ -1207,6 +1207,7 @@ const TESTS = [
     await frames(page, 140);   // the fade from black (1.8 s)
     const a = await title();
     R.check('[cold open] a fresh New Game shows the cold open after char-select (not the myth cards yet)', a.mode === 'coldopen' && a.p === 0, JSON.stringify(a));
+    await evalGame(page, async () => { for (let i = 0; i < 100 && !window.__EMBER.cache.audio.exists('mus_sacral'); i++) await new Promise((r) => setTimeout(r, 100)); });   // the theme streams in (a large file; may land after a fast New Game)
     const au = await evalGame(page, () => { const g = window.__EMBER; return { locked: g.sound.locked, wind: g.sound.sounds.some((x) => x.key === 'amb_wind' && x.isPlaying), title: g.cache.audio.exists('mus_sacral') }; });
     R.check('[music] the title streamed its theme in, and the cold open plays the wind (unless the browser still locks audio)', au.title && (au.wind || au.locked), JSON.stringify(au));
     await press(page, 'ENTER', 6); await press(page, 'ESC', 6); await frames(page, 20);
@@ -1247,12 +1248,18 @@ const TESTS = [
       for (let i = 0; i < 40 && !(s._purse && s._purse.visible); i++) await wait(100);   // it shows on its 500 ms offer tick
       return { inside: !!s._inInterior, m3: s.quests.status('M3'), purse: !!(s._purse && s._purse.active && s._purse.visible), pobj: !!s._purse, picked: !!s._pursePicked, child: s.isChild, imgs: s.children.list.filter((o) => o.texture && o.texture.key === 'purse_drop').length, dlg: !!s._dlg, region: s.region && s.region.key }; }).then((st) => { R._m3pre = st; });
     await press(page, 'E', 20);
-    for (let i = 0; i < 4 && (await evalGame(page, () => (window.__EMBER.scene.getScene('Overworld')._optView || []).length)) < 2; i++) await press(page, 'E', 20);   // read through the narration
+    // read through the narration (it can page) until Phil's choice node is up: driven by the node shown, not by press counts
+    const atMerchant = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return !!(s._dlg && s._dlg.nodeId === 'merchant' && !(s._dlgPages && s._dlgPageI < s._dlgPages.length - 1)); });
+    for (let i = 0; i < 8 && !(await atMerchant()); i++) await press(page, 'E', 20);
     const opts = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { n: (s._optView || []).length, hint: s.dlgHint && s.dlgHint.text }; });
     await press(page, '1', 20);
     const beat = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { dlg: !!s._dlg, text: s.dlgBody && s.dlgBody.text, m3: s.quests.status('M3'), chose: s.quests.chosenOn('M3') }; });
     R.check('[M3] the purse opens the choice, and the hint offers number keys', opts.n === 3 && /1-3/.test(opts.hint || ''), JSON.stringify({ opts, pre: R._m3pre }));
     R.check('[M3] key 1 returns the purse, and Phil reacts before the scene ends', beat.chose === 'return' && beat.dlg && /honest child/i.test(beat.text || ''), JSON.stringify(beat));
+    // CHOICE-WEIGHT (CHOICE-WEIGHT-SPEC §5): the return paid its gain (Phil's 3g coin + standing) and showed both halves; Pem's store
+    // (Phil supplies it) now gives the friend's price
+    const cw = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { ledger: s._lastChoiceLedger, phil: s._standing('phil'), mult: s._shopMult('pem_store'), gainShown: s.choiceGain.visible, priceShown: s.choicePrice.visible }; });
+    R.check('[choice weight] returning the purse pays Phil\'s coin, shows gain + price, and Pem\'s store gives a friend\'s price', !!cw.ledger && /finder/.test(cw.ledger.gain || '') && /30g/.test(cw.ledger.price || '') && cw.phil === 3 && cw.mult < 1 && cw.gainShown && cw.priceShown, JSON.stringify(cw));
   },
 
 ];
