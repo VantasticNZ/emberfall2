@@ -150,7 +150,7 @@ export const ASHEN_MARSH = {
     // herb-wife (forage), fisher (net loop), mire-folk (slow stroll), a bog-trader (keeper) — NO guards
     // (the bog is lawless). Schedules use ABSOLUTE world tiles (MARSH_OT + local) so NpcLife retargets them;
     // topics weave the cast together (Yssa/Hagga/the black water). Built on the frozen NpcLife/dialog/shop.
-    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_teal', 'pants_brown', 'shoes_brown_fem'],
+    { name: 'Marsh-wife Bett', x: mx(6) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_pixie_dark_brown', 'ward_tee_sky_fem', 'ward_overalls_brown_fem', 'ward_boots_leather_fem'],
       greeting: ["Mind the black water, love — it looks like good ground right up till it isn't.", "Fenwort by the fringe, bog-cotton by the pools. I forage what the mire'll give."],
       topics: [
         { q: 'The marsh', a: [`"Folk call it Ashen now. Weren't always. Something soured the water long back — Elder Yssa knows more than she'll say."`] },
@@ -158,7 +158,7 @@ export const ASHEN_MARSH = {
         { q: 'Hagga', a: [`"The witch across the water? Folk fear her. I don't. She fled something — she didn't bring it."`] },
       ],
       schedule: [{ phase: 'dawn', tx: MARSH_OT.x + 5, ty: MARSH_OT.y + 11, do: 'tend' }, { phase: 'day', tx: MARSH_OT.x + 6, ty: MARSH_OT.y + 12, do: 'tend' }, { phase: 'dusk', tx: MARSH_OT.x + 8, ty: MARSH_OT.y + 14, do: 'chat' }, { phase: 'night', tx: MARSH_OT.x + 5, ty: MARSH_OT.y + 16, do: 'sleep' }] },
-    { name: 'Fisher Coll', x: mx(12) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_forest', 'pants_brown', 'shoes_brown'],
+    { name: 'Fisher Coll', x: mx(12) + TILE / 2, y: my(12) + TILE / 2, facing: 'down', speed: 40, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_buzzcut_dark_brown', 'ward_tee_ochre', 'ward_shorts_tan', 'ward_boots_black'],
       greeting: ["*hauling a dripping net* Eels, mostly. And things that ain't eels. You learn not to look too close.", "Tide's no tide out here — the water just sulks and waits."],
       topics: [
         { q: 'The fishing', a: [`"Eel and bog-carp keep Mirefen fed. The net brings up odd things some nights — bones, mostly. Best thrown back."`] },
@@ -168,7 +168,7 @@ export const ASHEN_MARSH = {
     { name: 'Reed-boy Tam', x: mx(7) + TILE / 2, y: my(18) + TILE / 2, facing: 'down', speed: 60, scale: 0.95, kid: true, protected: true, expression: 'happy', parts: ['child_body_blue', 'child_head', 'child_hair_ginger'],   // L1: clothed child + seated child hair
       greeting: ["Bet you can't skip a stone all the way to the witch's hut! ...Don't, though. Mum says don't.", "I caught a frog THIS big. It got away. It always gets away."] },
     // MIRE-FOLK — a slow bog-stroller (the spec's 'mire-folk: slow stroll').
-    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_maroon', 'pants_brown', 'shoes_brown'],
+    { name: 'Old Sedge', x: mx(11) + TILE / 2, y: my(16) + TILE / 2, facing: 'down', speed: 28, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_long_white', 'beard_gray', 'shirt_maroon', 'ward_cardigan_heather', 'pants_brown', 'shoes_brown', 'ward_glasses'],
       greeting: ["*moves like the bog itself — slow, in no hurry for anyone* ...Outsider. The mire don't like being hurried. Nor do I."],
       topics: [
         { q: 'Mirefen', a: [`"Stilts and mud and good neighbours. We keep to ourselves and the bog keeps to itself, mostly. Mostly."`] },
@@ -176,7 +176,7 @@ export const ASHEN_MARSH = {
       ],
       schedule: [{ phase: 'dawn', tx: MARSH_OT.x + 10, ty: MARSH_OT.y + 16, do: 'idle' }, { phase: 'day', tx: MARSH_OT.x + 12, ty: MARSH_OT.y + 17, do: 'chat' }, { phase: 'dusk', tx: MARSH_OT.x + 11, ty: MARSH_OT.y + 18, do: 'idle' }, { phase: 'night', tx: MARSH_OT.x + 10, ty: MARSH_OT.y + 19, do: 'sleep' }] },
     // BOG-TRADER — the keeper (the frozen shop system; mirefen_trader stock). Posted at the square (no schedule).
-    { name: 'Trader Pell', x: mx(8) + TILE / 2, y: my(11) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_ginger', 'shirt_amber', 'pants_brown', 'shoes_brown'], shop: 'mirefen_trader',
+    { name: 'Trader Pell', x: mx(8) + TILE / 2, y: my(11) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_ginger', 'ward_btn_linen', 'ward_suspenders', 'pants_brown', 'shoes_brown'], shop: 'mirefen_trader',
       greeting: ['"Oil for your lantern, a draught for your hurts, stew to line your belly. The bog gives little; I sell the rest."'],
       topics: [
         { q: 'Your wares', a: [`"Lantern oil — you'll WANT that, deeper in. Bog-iron, fresh eel, marsh stew. And a blessed charm, if your heart's clean enough to carry it."`] },
@@ -577,7 +577,7 @@ export const SUNDERED_PEAKS = {
     // systems (the proven Mirefen pattern). Role palette per the spec sketch: ore-haulers + a stonemason +
     // a protected crag-child + the keeper (peaks_merchant). Schedules stay on the stone town plaza (walkable,
     // inside the no-aggro ring). Quest cast above is UNTOUCHED — this only adds ambient presence.
-    { name: 'Ore-hauler Brock', x: pkx(33) + TILE / 2, y: pky(41) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_auburn', 'shirt_leather', 'pants_black', 'shoes_brown'],
+    { name: 'Ore-hauler Brock', x: pkx(33) + TILE / 2, y: pky(41) + TILE / 2, facing: 'down', speed: 55, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_buzzcut_ginger', 'ward_tee_ochre', 'ward_overalls_denim', 'ward_boots_leather'],
       greeting: ['*shoulders a sack of ore* Up and down the quarry road all day. The Order pays in stone and silence.', "Mind the slopes past the ring — the crag rams don't care whose town this is."],
       topics: [
         { q: 'The quarry', a: [`"Sky-iron and crag-stone, hauled down to the forges. Hard rock, harder winters. It's a living."`] },
@@ -591,7 +591,7 @@ export const SUNDERED_PEAKS = {
         { q: 'The cleft pass', a: [`"North, past the storm-crawler ground. Lightning lives in the rock up there. I don't haul that road after dark."`] },
       ],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 25, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'day', tx: PEAKS_OT.x + 34, ty: PEAKS_OT.y + 42, do: 'tend' }, { phase: 'dusk', tx: PEAKS_OT.x + 30, ty: PEAKS_OT.y + 41, do: 'idle' }, { phase: 'night', tx: PEAKS_OT.x + 27, ty: PEAKS_OT.y + 44, do: 'sleep' }] },
-    { name: 'Mason Garrow', x: pkx(26) + TILE / 2, y: pky(37) + TILE / 2, facing: 'down', speed: 36, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_amber', 'pants_black', 'shoes_brown'],
+    { name: 'Mason Garrow', x: pkx(26) + TILE / 2, y: pky(37) + TILE / 2, facing: 'down', speed: 36, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_buzzcut_black', 'beard_gray', 'shirt_amber', 'pants_black', 'ward_boots_black'],
       greeting: ["*chips at a block, not looking up* Every wall in this town passed through my hands. Mind you don't lean on the fresh courses."],
       topics: [
         { q: 'The stonework', a: [`"Terraces, walls, the keep-road kerbs. Stone holds where timber rots — and up here, that's the whole difference."`] },
@@ -603,7 +603,7 @@ export const SUNDERED_PEAKS = {
       greeting: ["I can name every peak! ...That one's Big Tooth. That one's the Other Tooth. I'm still working on the rest.", "Da says don't climb the scree. So I only climb the SMALL scree."],
       schedule: [{ phase: 'dawn', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 43, do: 'idle' }, { phase: 'day', tx: PEAKS_OT.x + 30, ty: PEAKS_OT.y + 42, do: 'idle' }, { phase: 'dusk', tx: PEAKS_OT.x + 32, ty: PEAKS_OT.y + 43, do: 'chat' }, { phase: 'night', tx: PEAKS_OT.x + 31, ty: PEAKS_OT.y + 44, do: 'sleep' }] },
     // THE KEEPER — peaks_merchant stock on the frozen shop system. Posted at the plaza stall (no schedule).
-    { name: 'Pedlar Hesk', x: pkx(32) + TILE / 2, y: pky(38) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_auburn', 'shirt_plum', 'pants_brown', 'shoes_brown'], shop: 'peaks_merchant',
+    { name: 'Pedlar Hesk', x: pkx(32) + TILE / 2, y: pky(38) + TILE / 2, facing: 'down', speed: 0, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_afro_chestnut', 'shirt_plum', 'ward_cardigan_oak', 'pants_brown', 'shoes_brown', 'ward_glasses'], shop: 'peaks_merchant',
       greeting: ['"Mountain goods for mountain coin. Mail that turns a crag-ram\'s horn, draughts that turn a bad day. What\'ll it be?"'],
       topics: [
         { q: 'Your wares', a: [`"Peak mail, a proper crag maul, sky-iron charms for luck on the slopes — and major draughts. You'll want those past the ring."`] },
@@ -1112,7 +1112,7 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
       greeting: ['*raises a tankard the size of a bucket* Saltbreak born or Saltbreak sworn? Neither? We can fix that.'] },
     // the coast's bounty board, by the tavern door (ST4 The Wreck Wraith) — the same guild as the Peaks board
     { tx: 35, ty: 22, facing: 'left', name: 'Bounty-Master', speed: 0, expression: 'neutral', quest: 'ST4',
-      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_maroon', 'pants_black', 'shoes_brown'],
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'shirt_leather', 'pants_black', 'ward_boots_black', 'ward_eyepatch'],
       greeting: ['*tacks a fresh notice to the board* Guild work, coast rates. Read before you ask.'] },
     { tx: 22, ty: 8, facing: 'down', name: 'Shy Fisher', speed: 30, quest: 'EDG2', expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_blond', 'shirt_teal', 'pants_brown', 'shoes_brown'],
       greeting: ["*mending a net, barely looking up* ...Storm's coming. Always is. Mind the boards."],

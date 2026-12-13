@@ -217,3 +217,8 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I45 — A tracker or prompt never prints an empty name.** A quest paused on a narration node (no speaker: the
   Warden fight's opening) made the tracker say "Talk to ." Any "Talk to X" / name slot must skip a missing name.
   Enforced by: `_resumeHost` returns null for a speakerless node (eyes-on, 2026-12-14).
+- **I46 — No two villagers look alike; a role reads at a glance.** Van: "people all look too generic and similar" — every
+  grown-up wore the same shirt cut, six shared one grey haircut. In each town: no two grown-ups share hair + shirt + body,
+  no hair (outside a helm) on more than two, every part exists; dress by role (overalls = farm, cardigan + glasses =
+  elder, buttoned + bowtie = merchant). A lazy part (a barber's cut) worn by an NPC loads itself and never shows the
+  missing-texture box. Enforced by: verify CAST-DISTINCT (fails on the old cast); Character.equip lazy-load guard.

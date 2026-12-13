@@ -357,6 +357,28 @@ const tile = (px) => Math.round(px / TILE);
   else ok(`JOKES-PRESENT: all ${JOKES.length} running gags are still in the game`);
 }
 
+// CAST-DISTINCT (Van 2026-12-14: "people all look too generic and similar") — in each outdoor town, no two grown-ups share
+// the same hair + shirt + body (a look-alike pair), no hair (outside a helm) is worn by more than 2 of them, and every part a
+// villager wears exists. Wardrobe: src/data/assets.js WARD + the barber's cuts; looks: src/data/world.js ROLE LOOKS.
+{
+  const bad = []; let towns = 0, folk = 0;
+  const slotOf = (ps, sl) => ps.find((p) => PARTS[p] && PARTS[p].slot === sl) || '-';
+  for (const R of REGIONS.filter((r) => !r.interior)) {
+    const ad = (R.npcs || []).filter((n) => !n.childOnly && Array.isArray(n.parts) && !n.parts.some((p) => /^child_/.test(p)));
+    for (const n of ad) for (const p of n.parts) if (!PARTS[p]) bad.push(`${R.key}: ${n.name} wears unknown part ${p}`);
+    if (ad.length < 2) continue; towns++; folk += ad.length;
+    const look = {}, hair = {};
+    for (const n of ad) {
+      const h = slotOf(n.parts, 'hair'), k = [h, slotOf(n.parts, 'torso'), slotOf(n.parts, 'body')].join('+');
+      (look[k] ||= []).push(n.name); if (slotOf(n.parts, 'hat') === '-') (hair[h] ||= []).push(n.name);
+    }
+    for (const [k, v] of Object.entries(look)) if (v.length > 1) bad.push(`${R.key}: look-alikes (${k}): ${v.join(', ')}`);
+    for (const [h, v] of Object.entries(hair)) if (v.length > 2) bad.push(`${R.key}: ${v.length} grown-ups share hair ${h}: ${v.join(', ')}`);
+  }
+  if (bad.length) fail('CAST-DISTINCT:\n' + bad.map((x) => '      ' + x).join('\n'));
+  else ok(`CAST-DISTINCT: ${folk} grown-ups in ${towns} towns, no look-alike pair, no hair worn by more than two`);
+}
+
 // CREDITS-ROLL (the CC-BY / OGA-BY / GPL licences REQUIRE attribution in the shipped game) — every creator docs/CREDITS.md
 // lists as SHIPPED (the sections before LEGACY/STAGED) is named in the in-game roll (src/data/credits.js).
 {

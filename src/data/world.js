@@ -10,15 +10,18 @@
 // =============================================================================
 
 const HERO = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_chestnut', 'shirt_blue', 'pants_black', 'shoes_brown'];
-const MARA = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_forest', 'pants_brown', 'shoes_brown_fem'];
+const MARA = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_forest', 'ward_cardigan_oak_fem', 'pants_brown', 'shoes_brown_fem'];
 const BRAM = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_leather', 'pants_black', 'shoes_brown'];
 // WARDROBE VARIETY (town-feel 6) — distinct shirt colours across the cast (was a sea of leather/forest/blue).
 // CAST VARIETY (item 4) — vary skin tone + hair COLOUR across the cast, not just shirt hue.
-const HODGE = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_amber', 'pants_brown', 'shoes_brown'];
-const TAM = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_ginger', 'shirt_red', 'pants_brown', 'shoes_brown'];
-const PHIL = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_teal', 'pants_black', 'shoes_brown'];
+// ROLE LOOKS (Van 2026-12-14 "too generic and similar"): the villager wardrobe (ward_*, native ElizaWy) gives each role a
+// silhouette (farmers in overalls, elders in cardigans + glasses, merchants buttoned with a bowtie) and the barber's cuts
+// give every villager their own hair. The CAST-DISTINCT verify gate keeps any two grown-ups in a town from looking alike.
+const HODGE = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_black', 'beard_gray', 'shirt_amber', 'pants_brown', 'ward_boots_black'];
+const TAM = ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_cowlick_ginger', 'ward_tee_sky', 'ward_shorts_tan', 'shoes_brown'];
+const PHIL = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'ward_btn_white', 'ward_bowtie', 'ward_cuffed_tan', 'shoes_brown'];
 const FATLEY = ['body_fat', 'head_plump', 'brows_chestnut', 'hair_chestnut', 'shirt_maroon_fat', 'pants_black_fat', 'shoes_brown_fat'];   // heavy build (build_fat_body.py); no beard — the grey beard under chestnut hair read as a MASK (Van 2026-12-11)   // plump/jowly head (fetch) — reads heavier; body fat variant still a miss (muscular/commission)
-const PEM = ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'];
+const PEM = ['body_fem', 'head_fem', 'brows_chestnut', 'cut_bob_chestnut', 'ward_btn_linen_fem', 'ward_cuffed_tan_fem', 'shoes_brown_fem'];
 const GUARD = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_black', 'shoes_brown', 'helm_kettle'];   // town guard — kettle helm (ElizaWy, OGA-BY) over the head
 
 const W = 52, H = 40;
@@ -327,9 +330,9 @@ export const WORLD = {
     // GH1's FAMILY on the green (the fork happens WITH them, not in narration): Wren hosts the fork node; Pip is
     // her small one (protected). They are Maren's household: once GH1 is settled they go home to her door (GH2).
     // OLD EDDA, the herb-wife (GH2's healer; Mara's 'mind Old Edda' in the childhood) — by her herb patch.
-    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_red', 'pants_brown', 'shoes_brown_fem'],
+    { tx: 30, ty: 11.5, facing: 'down', name: 'Old Edda', speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_long_white', 'ward_btn_linen_fem', 'ward_cardigan_heather_fem', 'pants_brown', 'shoes_brown_fem', 'ward_halfmoon'],
       greeting: ["*sorting bundles of dried herbs* Feverfew, yarrow, fenwort when I can get it. Mind the marsh, if you go west.", "Don't stand in my light, there's a good soul."] },
-    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'],
+    { tx: 12.1, ty: 19.9, facing: 'right', name: 'Wren', adultOnly: true, moveAfter: { quest: 'GH1', tx: 44.3, ty: 31.3, facing: 'left' }, speed: 0, expression: 'sad', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_pixie_chestnut', 'ward_vneck_wine_fem', 'ward_cuffed_tan_fem', 'ward_boots_leather_fem'],
       greeting: ["*she pulls her shawl tighter round the little one* ...Cold one, isn't it."],
       greetByDeed: [   // ECHOES-SPEC: after GH1 the family remembers what you did with the fuel
         { deed: 'hearth_shared', adult: true, lines: ["*warm, and it shows* That fuel was meant for Mara, and you gave it to us. Pip slept the whole night through. ...I'll not forget it. None of us will."] },
@@ -347,7 +350,7 @@ export const WORLD = {
       ] },
     // MAREN lives in her cottage (gh_home2, worldmap.js) — bedridden in GH2, so she is placed INSIDE, not on the street.
     // BRACKEN — the orchard-keeper (GH3 "Teeth in the Orchard"). Weathered, proud of his trees.
-    { tx: 21.4, ty: 32.2, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_brown', 'shoes_brown'],   // his own look (was PHIL's: the two read as one man) quest: 'GH3',
+    { tx: 21.4, ty: 32.2, facing: 'down', name: 'Bracken', adultOnly: true, tempo: 'ambler', speed: 64, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_buzzcut_gray', 'beard_gray', 'ward_tee_ochre', 'ward_overalls_denim', 'ward_boots_leather'],   // his own look (was PHIL's: the two read as one man) quest: 'GH3',
       greeting: ['Forty years I\'ve kept this orchard. Never seen the like of what\'s in the back rows now.'],
       // DEAD-END FIX (cohesion #5): orchard_cleared (GH3 cull-them-all) had no adult read; now Bracken marks it
       // (contrast with mercy_shown, which his greetByKarma 'good' line already honours).
@@ -363,7 +366,7 @@ export const WORLD = {
         bad: ['*keeps the billhook where he can reach it* ...The orchard\'s cleared. We\'re square. Move along.'] },
       schedule: sched([['dawn', 21, 32, 'tend'], ['day', 21, 32, 'tend'], ['dusk', 23, 31, 'idle'], ['night', 19, 31, 'sleep']]) },   // he keeps the ORCHARD (was stood at the east cottages)
     // ACOLYTE — tends the chapel ward (GH4 "The Boarded Cave"); uneasy, devout, relents once you've earned it.
-    { tx: 18, ty: 12, facing: 'down', name: 'Acolyte', adultOnly: true, tempo: 'normal', speed: 60, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_black', 'shoes_brown'], quest: 'GH4',   // item 6: distinct robed acolyte (was MARA's skin)
+    { tx: 18, ty: 12, facing: 'down', name: 'Acolyte', adultOnly: true, tempo: 'normal', speed: 60, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_long_black', 'shirt_plum', 'pants_black', 'shoes_brown', 'ward_glasses'], quest: 'GH4',   // item 6: distinct robed acolyte (was MARA's skin)
       greeting: ['The Flame keep you. ...The boards on the old cave stay up. Tradition. Don\'t ask me why; I only tend the ward.'],
       // EMBER-SHRINE ECHO (cohesion #2): the GH4 shrine fork (tell / keep / desecrate) was purity-only — now the
       // Acolyte reads the SPECIFIC choice you made below the chapel. Checked before greetByKarma so the exact
@@ -386,7 +389,7 @@ export const WORLD = {
       schedule: sched([['dawn', 18, 12, 'tend'], ['day', 18, 12, 'tend'], ['dusk', 19, 13, 'idle'], ['night', 19, 14, 'sleep']]) },
     // SELA, of the Oracles (adult) — sent the orphaned child west after the burning; present in the rebuilt town
     // for M7's charge. She hosts M7 (the adult-return beat also auto-opens on arrival; she's the in-world giver).
-    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_parted_gray', 'shirt_plum', 'pants_brown', 'shoes_brown_fem'], quest: 'M7', hideAfter: 'M16',   // she goes north to the Spire to meet you (M17)
+    { tx: 21, ty: 12, facing: 'down', name: 'Sela', adultOnly: true, speed: 0, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_long_dark_brown', 'ward_polo_navy_fem', 'pants_brown', 'ward_boots_black_fem'], quest: 'M7', hideAfter: 'M16',   // she goes north to the Spire to meet you (M17)
       greeting: ['The west road gave you back to us. The Flame is tended again — by safer hands than a grieving child\'s. Walk easy in Greenhollow.'],
       done: ['Tend to the living, child. The dead keep their own counsel — and so, for now, do the Oracles.'],
       // PURITY: an oracle reads the Flame's mark on a soul — she watches the pure with hope, the corrupt with wary calm.
@@ -394,14 +397,14 @@ export const WORLD = {
         pure: ['*she studies you a moment longer than is comfortable* The Flame favours you — I can see its mark, clear as a brand. The Oracles could use a soul that burns so clean. ...Remember you came back to us.'],
         corrupt: ['*her composure does not waver, but her eyes go cool and measuring* Something has dimmed in you since the west road. I read the Flame for a living, child — and the Flame does not trust what you have become. Nor, quite, do I.'] } },
     { tx: 42, ty: 16, facing: 'left', name: 'Old Sisyph', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM2',   // CAM2 The Stone That Won't Stay
-      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_forest', 'pants_brown', 'shoes_brown'],
+      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_afro_gray', 'beard_gray', 'ward_btn_linen', 'ward_cardigan_oak', 'pants_brown', 'shoes_brown', 'ward_glasses'],
       greeting: ['*whistling, shoulder to a round stone* Nearly there. Always nearly there.'] },
     { tx: 36, ty: 12, facing: 'down', name: 'Baker', speed: 0, expression: 'happy', adultOnly: true, quest: 'CAM7',   // CAM7 Blow on the Pie
-      parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_bob_blonde', 'shirt_teal', 'pants_brown', 'shoes_brown_fem'],
+      parts: ['body_fem', 'head_fem', 'brows_chestnut', 'cut_bob_ginger', 'ward_btn_white_fem', 'ward_suspenders_fem', 'pants_brown', 'shoes_brown_fem'],
       greeting: ['*flour to the elbows* Fresh out the oven! Mind, they\'re hot.'] },
     // SEYMOUR BUTZ (PH6 Buridan's Mule) — a flustered carter on the east green, his mule stuck between two piles of hay
     { tx: 40, ty: 21, facing: 'left', name: 'Seymour Butz', speed: 0, expression: 'sad', adultOnly: true, quest: 'PH6',
-      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_black', 'shirt_maroon', 'pants_brown', 'shoes_brown'],
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_bedhead_black', 'ward_polo_navy', 'ward_shorts_tan', 'shoes_brown', 'ward_eyepatch'],
       greeting: ['*glaring at a mule that is glaring at two identical haystacks* Don\'t. Just... don\'t ask.'] },
     { tx: 33, ty: 18.3, facing: 'left', name: 'Bazy Lastard',   /* 2026-12-13: off the tavern doorstep (34px: E entered the Tankard instead of talking) */ tempo: 'dawdler', speed: 0, expression: 'neutral', parts: FATLEY, quest: 'SG1',
       greeting: ['*hic* Oi. You. ...nah, later. Me back\'s gone.'],
@@ -432,20 +435,20 @@ export const WORLD = {
         { q: 'The gate', a: [`"Bess won't let a soul past she doesn't like the look of. Stern, that one. Good at it."`] },
       ],
       schedule: sched([['dawn', 16, 20, 'idle'], ['day', 24, 16, 'idle'], ['dusk', 30, 20, 'chat'], ['night', 20, 24, 'idle']]) },   // patrol = moves post by phase
-    { tx: 22, ty: 27, facing: 'up', name: 'Bess', role: 'guard', tempo: 'normal', speed: 70, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_auburn', 'shirt_leather', 'pants_black', 'shoes_brown_fem', 'helm_kettle'],
+    { tx: 22, ty: 27, facing: 'up', name: 'Bess', role: 'guard', tempo: 'normal', speed: 70, expression: 'neutral', parts: ['body_fem', 'head_fem', 'brows_chestnut', 'hair_auburn', 'shirt_leather', 'pants_black', 'ward_boots_black_fem', 'helm_kettle'],
       greeting: ['The gate\'s mine to watch. Move along, now.'],
       bark: '*stands the post, eyes on the road*',
       schedule: sched([['dawn', 22, 27, 'idle'], ['day', 22, 27, 'idle'], ['dusk', 22, 27, 'idle'], ['night', 22, 27, 'idle']]) },   // gate post (static)
     // REMAINING ROLES — farmer (edge field, till loop), wood-chopper (ambient), the joiner (named presence).
     // SNIPS THE BARBER (WARDROBE-SPEC §5): the open-air chair by Pem's store. Adults get a cut; a child gets a joke.
     { tx: 17.8, ty: 16.6, facing: 'left', name: 'Snips the Barber', speed: 0, expression: 'happy', stylist: 'barber',
-      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_ginger', 'shirt_plum', 'pants_brown', 'shoes_brown'],
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_longhawk_ginger', 'ward_vneck_wine', 'ward_suspenders', 'ward_cuffed_tan', 'shoes_brown'],
       greeting: ['"Come back when there\'s more to cut than a fringe, sprout. And when you can reach the chair."'] },
     // BOBBIN THE TAILOR (WARDROBE-SPEC slice 2): Snips' neighbour in the stylists' corner. Adults get new colours; a child gets a joke.
     { tx: 19.4, ty: 16.9, facing: 'down', name: 'Bobbin the Tailor', speed: 0, expression: 'happy', stylist: 'tailor',
-      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown'],
+      parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_curly_short_black', 'ward_btn_linen', 'ward_cardigan_heather', 'ward_bowtie', 'pants_brown', 'shoes_brown'],
       greeting: ['"Clothes for you? You\'d grow out of them by Tuesday, pet. Come back when you\'ve stopped growing."'] },
-    { tx: 10, ty: 34, facing: 'down', name: 'Ada', role: 'farmer', tempo: 'ambler', speed: 66, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'hair_black', 'shirt_amber', 'pants_brown', 'shoes_brown_fem'],
+    { tx: 10, ty: 34, facing: 'down', name: 'Ada', role: 'farmer', tempo: 'ambler', speed: 66, expression: 'neutral', parts: ['body_deep', 'head_deep', 'brows_chestnut', 'cut_afro_black', 'ward_tee_sky_fem', 'ward_overalls_brown_fem', 'shoes_brown_fem'],
       greeting: [`The soil here is good, if you mind it. Mind it I do.`],
       greetByDeed: [   // sys 5 — the Fable trick: Ada remembers the runaway hen from when you were small
         { deed: 'chicken_helped', adult: true, lines: [`You caught my Henrietta gentle, years back — a child then. I've not forgotten a kindness. Anything you need, you ask.`] },
@@ -453,14 +456,14 @@ export const WORLD = {
       ],
       bark: '*the scrape of a hoe through soil*',
       schedule: sched([['dawn', 10, 34, 'till'], ['day', 12, 35, 'till'], ['dusk', 14, 33, 'idle'], ['night', 13, 31, 'sleep']]) },
-    { tx: 8, ty: 28, facing: 'right', name: 'Cob', role: 'chopper', tempo: 'normal', speed: 68, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'hair_auburn', 'shirt_forest', 'pants_brown', 'shoes_brown'],
+    { tx: 8, ty: 28, facing: 'right', name: 'Cob', role: 'chopper', tempo: 'normal', speed: 68, expression: 'neutral', parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_messy1_ginger', 'ward_tee_ochre', 'ward_overalls_brown', 'ward_boots_leather'],
       greeting: [`*thunk* ...Firewood does not split itself, friend.`],
       greetByDeed: [   // sys 5 — Cob remembers the child who said hello round the square
         { deed: 'greeted_warmly', adult: true, lines: [`*thunk* ...You're the one who used to wave at everyone, small and grinning. Grew up alright, looks like. Good.`] },
       ],
       bark: '*thunk — the steady fall of an axe*',
       schedule: sched([['dawn', 8, 28, 'chop'], ['day', 8, 28, 'chop'], ['dusk', 10, 27, 'chat'], ['night', 9, 25, 'idle']]) },
-    { tx: 16, ty: 25, facing: 'down', name: 'Mason', role: 'joiner', tempo: 'ambler', speed: 70, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_auburn', 'shirt_teal', 'pants_black', 'shoes_brown'],
+    { tx: 16, ty: 25, facing: 'down', name: 'Mason', role: 'joiner', tempo: 'ambler', speed: 70, expression: 'neutral', parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'cut_buzzcut_chestnut', 'ward_btn_linen', 'ward_suspenders', 'pants_black', 'ward_boots_black'],
       greeting: [`Doors, fences, roofs — if it's broke, I mend it. A joiner's never short of work in a town with rough hands.`],
       topics: [
         { q: 'Your trade', a: [`"Doors, fences, roofs — if it's broke, I mend it. Folk break plenty, so I'm never idle."`] },
