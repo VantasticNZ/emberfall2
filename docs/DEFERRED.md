@@ -455,7 +455,7 @@ about the gate graffiti). WHEN: the cross-region content pass.
 - Grazing animals (WEATHER-SPEC): the LPC farm animals (sheep, cows, pigs, llama; daneeklu, CC-BY, vetted in
   asset-library/_import-vet/intake/lpc-farm-animals) need a PASTURE: Greenhollow is full and the Belt is forest. When: a
   pasture area in WORLD-SCALE phase 2, or a Greenhollow layout pass Van approves.
-- Settings are not saved between sessions: every toggle and volume in Settings (aim invert, threat indicators, objective
+- BUILT 2026-12-14 (SETTINGS-SAVE-SPEC, runtime T44): Settings are not saved between sessions: every toggle and volume in Settings (aim invert, threat indicators, objective
   arrow, weather effects, the volumes, rebinds) resets on reload (controls.js "persists later"). When: QUEUE 18 settings
   pass (save them with the storage adapter).
 - Weather beyond slice 1: NPCs reacting to rain (lines, going indoors), snow in the Peaks, storms. When: with NPC

@@ -1774,11 +1774,39 @@ const TESTS = [
     const off = await look();
     R.check('[weather] Settings > Weather Effects OFF (real keys) hides the streaks; the tint, sound and HUD word stay',
       idx.row > 0 && opt.sel === idx.row && off.streaks === 0 && off.tint > 0.1 && off.amb === 'amb_rain' && /Rain/.test(off.hud), JSON.stringify({ idx, opt, off }));
-    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const { bindings } = await import('/src/constants/controls.js'); bindings.options.weatherFx = true;
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); window.__EMBER.__bindings.options.weatherFx = true;
       const door = (s._buildingDoors || []).find((d) => d && d.to && !d.to.startsWith('__')) ; if (door) { s._exitBlock = null; s._enterArea(door.to); } await new Promise((r) => setTimeout(r, 2500)); });
     const inside = await look();
     R.check('[weather] indoors there is no rain and no rain bed', inside.inside && inside.kind === 'clear' && inside.amb !== 'amb_rain' && inside.tint === 0, JSON.stringify(inside));
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); } s.tod.setFrac(0.35, 0); });
+  },
+  // SETTINGS THAT STAY SET (SETTINGS-SAVE-SPEC): music down and weather effects off with REAL keys, then a full page
+  // reload: both are still set, the music bed plays at the new level, and master is applied once (global volume stays 1).
+  async function t44_settings_saved(page, R) {
+    await toGH(page);
+    const opts = () => evalGame(page, () => JSON.parse(JSON.stringify(window.__EMBER.__bindings.options)));
+    await press(page, 'ESC', 10); for (let i = 0; i < 4; i++) await press(page, 'RIGHT', 4); await press(page, 'ENTER', 20);
+    const goRow = async (pred) => { const want = await evalGame(page, (src) => window.__EMBER.scene.getScene('Options').rows.findIndex(new Function('r', 'return ' + src)), pred);
+      for (let i = 0; i < 60 && (await evalGame(page, () => window.__EMBER.scene.getScene('Options').sel)) < want; i++) await press(page, 'DOWN', 2); return want; };
+    const mRow = await goRow("r.k === 'slider' && r.key === 'music'");
+    for (let i = 0; i < 3; i++) await press(page, 'LEFT', 4);
+    const wRow = await goRow("r.k === 'weatherFx'");
+    await press(page, 'ENTER', 6); await press(page, 'ESC', 10);
+    const before = await opts();
+    const stored = await evalGame(page, () => localStorage.getItem('emberfall:settings'));
+    await page.reload({ waitUntil: 'load', timeout: 90000 });
+    await page.waitForFunction(() => { const g = window.__EMBER; return g && g.isBooted && g.scene.isActive('Title'); }, null, { timeout: 90000, polling: 100 });
+    const after = await opts();
+    R.check('[settings] music down + weather off with real keys survive a full page reload',
+      mRow > 0 && wRow > 0 && before.audio.music === 0.3 && before.weatherFx === false && !!stored && after.audio.music === 0.3 && after.weatherFx === false && after.audio.master === 0.8,
+      JSON.stringify({ mRow, wRow, before: { m: before.audio.music, w: before.weatherFx }, after: { m: after.audio.music, w: after.weatherFx, master: after.audio.master } }));
+    await evalGame(page, () => window.__EMBER.scene.getScene('Title')._startGame(false));
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s && s.sys.isActive() && s._mus && !s._areaT; }, null, { timeout: 30000, polling: 100 }).catch(() => {});
+    // the bed fades in: wait until it holds still (no tween on it) before reading its level
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._mus && s._mus.volume > 0 && !s.tweens.isTweening(s._mus); }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    const lvl = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { bed: s._mus ? +s._mus.volume.toFixed(3) : -1, global: s.sound.volume }; });
+    R.check('[settings] after the reload the music bed plays at the saved level and master is applied once (global volume 1)',
+      Math.abs(lvl.bed - 0.55 * 0.8 * 0.3) < 0.02 && lvl.global === 1, JSON.stringify(lvl));
   },
   async function t39_journal(page, R) {
     await toGH(page);

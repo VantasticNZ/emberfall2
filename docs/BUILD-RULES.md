@@ -196,3 +196,9 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   before `destroy` (as the music bed already did). The harness now gives every test a 15-minute limit (over it is a
   FAILURE) and fails any test that raised an uncaught page error. Found 2026-12-14 (rt52 hang). Enforced by: the
   runner's TEST_LIMIT_MS + "no uncaught page errors" check in scripts/runtime/tests.mjs.
+- **I42 — One volume path, and tests read the game's OWN module state.** The master slider also set the global sound
+  volume while every sound already multiplied by master, so 50% master played at 25%. A volume is applied in ONE place
+  (each sound's own level); a slider re-levels the live beds (`_applyVolumes`). Also: a runtime test's
+  `import('/src/...')` can load a SEPARATE copy of a module, so it read the defaults while the game had changed them;
+  tests read live state through the game (`window.__EMBER.__bindings`). Found 2026-12-14 (settings-save build).
+  Enforced by: runtime T44 (bed level after reload == 0.55 x master x music; global volume stays 1).

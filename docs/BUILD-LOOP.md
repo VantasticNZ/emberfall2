@@ -76,7 +76,7 @@
     who quotes your coin choice ten years on).
 17. **Living town** (WEATHER slice DONE 2026-12-14, docs/WEATHER-SPEC.md: rain days (1 in 4, never day 1, stable per day) with streaks, tint, a generated rain bed and 'Rain' on the HUD; the Marsh always misty; never indoors; Settings toggle; runtime T43. Animals wait on a pasture (DEFERRED); routines wait on Van's day/night call) (filler): NPC daily routines (work, tavern at night, market mornings), weather (rain, Marsh fog),
     ambient animals.
-18. **Professional finish** (filler; CREDITS ROLL DONE 2026-12-13: after the ending + Title > Credits, from src/data/credits.js, verify CREDITS-ROLL, runtime T36; SAVED CUE DONE: an ember + 'Saved' bottom-right on every save, throttled, runtime T37 (which also found the HUD drawn over the ending cards: fixed, H13); text speed n/a, dialogue shows whole lines): animated title with music, settings (volume, rebinding, text speed), save slots +
+18. **Professional finish** (SETTINGS SAVED 2026-12-14, docs/SETTINGS-SAVE-SPEC.md: volumes, keys, toggles and plain modifiers kept per machine, merged over defaults, damage-safe; the 18+ switch never saved; master volume no longer applied twice; runtime T44. Save slots still open.) (filler; CREDITS ROLL DONE 2026-12-13: after the ending + Title > Credits, from src/data/credits.js, verify CREDITS-ROLL, runtime T36; SAVED CUE DONE: an ember + 'Saved' bottom-right on every save, throttled, runtime T37 (which also found the HUD drawn over the ending cards: fixed, H13); text speed n/a, dialogue shows whole lines): animated title with music, settings (volume, rebinding, text speed), save slots +
     visible autosave, credits roll, pause menu with map/quests/stats.
 
 ## QUALITY AREAS (rotate the audits through these)
