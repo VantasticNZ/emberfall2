@@ -1863,6 +1863,39 @@ const TESTS = [
       r.childWord === '' && /Greenhollow: Known/.test(r.known.text) && r.known.alpha === 1 && r.known.plate === 1 && Math.abs(r.known.mult - 0.95) < 1e-9, JSON.stringify(r));
     R.check('[reputation] a Hated place: the keeper will not open the shop', r.refused, JSON.stringify(r));
   },
+  // T48 — THE RUNNING CLOCK (docs/DAY-NIGHT-SPEC.md, Van 2026-12-14 "time runs during play"). A child keeps story
+  // time; a grown-up's clock runs while walking (REAL keys) and stops in dialogue; night tints the world outdoors and not
+  // indoors; shops shut at night; at every phase Greenhollow's people stand on open ground.
+  async function t48_running_clock(page, R) {
+    await toGH(page);
+    const W = (ms) => page.waitForTimeout(ms);
+    const t = () => evalGame(page, () => window.__EMBER.scene.getScene('Overworld').tod.t);
+    const c0 = await t(); await W(1500); const child = (await t()) - c0;
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; s.tod.setFrac(0.4); });
+    const a0 = await t(); await page.keyboard.down('d'); await W(1500); await page.keyboard.up('d'); await page.keyboard.down('a'); await W(1500); await page.keyboard.up('a'); const walked = (await t()) - a0;
+    await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._startGreeting('', ['A test line.']));
+    const d0 = await t(); await W(1500); const talking = (await t()) - d0;
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); });
+    R.check('[clock] a child keeps story time; a grown-up\'s clock runs while walking (~1 game min per real second) and stops in dialogue',
+      child === 0 && walked > 2 && walked < 5 && talking === 0, JSON.stringify({ child, walked, talking }));
+    const night = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const Wt = (ms) => new Promise((z) => setTimeout(z, ms));
+      s.tod.setFrac(0.9); await Wt(200); const out = { col: s._daylightCol, vis: s._daylight && s._daylight.visible };
+      s._openShop('pem_store', 'Pem'); out.shopOpen = !!s._shopOpen; if (s._shopOpen && s._closeShop) s._closeShop();
+      return out; });
+    R.check('[clock] night washes the world blue outdoors, and Pem\'s store is closed for the night', night.vis === true && night.col === 0x5866a8 && night.shopOpen === false, JSON.stringify(night));
+    // people at every phase: each Greenhollow villager stands clear of solids once they have walked to their post
+    const bad = [];
+    for (const f of [0.25, 0.5, 0.76, 0.9]) {
+      await evalGame(page, (f) => window.__EMBER.scene.getScene('Overworld').tod.setFrac(f), f); await W(9000);
+      const b = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld');
+        return (s.npcLife?.movers || []).map((m) => m.npc).filter((c) => c && c.active && c.body).filter((c) => { const b = c.body;
+          return s.physics.overlapRect(b.x + 2, b.y + 2, b.width - 4, b.height - 4, false, true).some((o) => s.solids.contains(o.gameObject)); }).map((c) => c.name); });
+      if (b.length) bad.push({ f, b });
+    }
+    R.check('[clock] at dawn, day, dusk and night every villager stands on open ground (reachable to talk to)', bad.length === 0, JSON.stringify(bad));
+    const inside = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.9); s._inInterior = true; await new Promise((z) => setTimeout(z, 200)); const v = s._daylight.visible; s._inInterior = false; s.tod.setFrac(0.4); return v; });
+    R.check('[clock] interiors stay lit at night', inside === false, String(inside));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

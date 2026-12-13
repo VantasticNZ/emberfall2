@@ -214,3 +214,6 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   two monsters "not on open ground" because it boxed the SPRITE centre (offset from the body) and, since I43, monsters
   are no longer respawned at each teleport: they had chased the player to a ledge. Check the body itself (inset 2px)
   and assume entities keep their state across streaming. Enforced by: runtime T24 (rewritten).
+- **I45 — A tracker or prompt never prints an empty name.** A quest paused on a narration node (no speaker: the
+  Warden fight's opening) made the tracker say "Talk to ." Any "Talk to X" / name slot must skip a missing name.
+  Enforced by: `_resumeHost` returns null for a speakerless node (eyes-on, 2026-12-14).
