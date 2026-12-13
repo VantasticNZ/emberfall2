@@ -18,7 +18,7 @@
 export const ART_SOURCE = 'real';
 
 import { OPAQUE_BOUNDS } from './opaqueBounds.js';
-import { CUT_STYLES, CUT_COLOURS } from './look.js';   // the barber's cuts (lazy parts, below PARTS)   // precomputed opaque-pixel bounds (build_opaque_bounds.mjs) — pixel-truth colliders
+import { CUT_STYLES, CUT_COLOURS, SHIRT_COLOURS, TROUSER_COLOURS, shirtPart, trouserPart } from './look.js';   // the barber's cuts (lazy parts, below PARTS)   // precomputed opaque-pixel bounds (build_opaque_bounds.mjs) — pixel-truth colliders
 
 export const TILE = 32;   // world tile px (LPC terrain native; tiled 1:1)
 export const FRAME = 64;  // character frame px
@@ -175,6 +175,14 @@ for (const st of CUT_STYLES) for (const c of CUT_COLOURS) {
   const key = `cut_${st}_${c}`;
   if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
   PARTS[key] = { slot: 'hair', label: 'Hair', lazy: true, layers: [{ tex: key, z: Z.hair }] };
+}
+// THE TAILOR'S CLOTHES (WARDROBE-SPEC slice 2): scripts/bake_cloth.py; the hero's own blue/black stay the original parts.
+for (const [list, partOf, slot, label, z] of [[SHIRT_COLOURS, shirtPart, 'torso', 'Shirt', Z.torso], [TROUSER_COLOURS, trouserPart, 'legs', 'Pants', Z.legs]]) {
+  for (const c of list) {
+    const key = partOf(c); if (!key.startsWith('cloth_')) continue;
+    if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
+    PARTS[key] = { slot, label, lazy: true, layers: [{ tex: key, z }] };
+  }
 }
 
 // Character footprint (feet box) in 64px frame space — collider + y-sort anchor.

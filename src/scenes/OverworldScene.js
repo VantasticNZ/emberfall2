@@ -89,7 +89,7 @@ const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its 
 const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon frame uncropped)
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
 import { HERO } from '../data/hero.js';
-import { adultParts, lookFromChild, cutPart, BARBER_STYLES, CUT_COLOURS, STYLE_NAMES, COLOUR_NAMES, CUT_PRICE } from '../data/look.js';   // WARDROBE-SPEC
+import { adultParts, lookFromChild, DEFAULT_LOOK, STYLISTS } from '../data/look.js';   // WARDROBE-SPEC
 import { standingMult, standingLines } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
@@ -1579,60 +1579,65 @@ export class OverworldScene extends Phaser.Scene {
     return sy.look || (sy.look = lookFromChild(heroChild(defaultStorage())));
   }
   _wearLook(look = this._lookNow(), cb) {
-    const parts = adultParts(look), hair = parts.find((p) => PARTS[p] && PARTS[p].slot === 'hair');
-    for (const p of parts) if (p !== hair) this.player.equip(p);
+    const parts = adultParts(look), lazy = parts.filter((p) => PARTS[p] && PARTS[p].lazy);
+    for (const p of parts) if (!lazy.includes(p)) this.player.equip(p);
+    if (!parts.some((p) => PARTS[p] && PARTS[p].slot === 'hair')) this.player.unequip('hair');   // bald
     this._playerParts = parts;
-    if (!hair) { this._lookTok = (this._lookTok || 0) + 1; this.player.unequip('hair'); this._scaleHead(this.player); cb && cb(); return; }
-    const tok = this._lookTok = (this._lookTok || 0) + 1;   // H2: a slow-loading cut must not land over a newer pick
-    AssetLoader.ensure(this, hair, () => { if (tok !== this._lookTok || !this.player || !this.player.active) return; this.player.equip(hair); this._scaleHead(this.player); cb && cb(); });
+    const tok = this._lookTok = (this._lookTok || 0) + 1;   // H2: a slow-loading part must not land over a newer pick
+    let left = lazy.length; const fin = () => { this._scaleHead(this.player); cb && cb(); };
+    if (!left) { fin(); return; }
+    for (const p of lazy) AssetLoader.ensure(this, p, () => { if (tok !== this._lookTok || !this.player || !this.player.active) return; this.player.equip(p); if (--left === 0) fin(); });
   }
-  // SNIPS' CHAIR (WARDROBE-SPEC §5): pick a style (up/down) and a colour (left/right); the player's own sprite previews it
-  // live; E pays (15g; a trim or going bald is free), B leaves with the old look.
-  _openBarber(n) {
-    if (this._barber || this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen) return;
+
+  // THE STYLIST'S CHAIR (WARDROBE-SPEC §5 + slice 2): the barber and the tailor are ONE UI driven by STYLISTS data (look.js).
+  // Up/down cycles row 0, left/right row 1; the player's own sprite previews the pick live; E pays, B leaves as you were.
+  _openStylist(n) {
+    const cfg = STYLISTS[n.stylist];
+    if (!cfg || this._stylist || this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen) return;
     Movement.stop(this.player); this.player.facing = 'down';
-    const was = { ...this._lookNow() }, si = Math.max(0, BARBER_STYLES.indexOf(was.style)), ci = Math.max(0, CUT_COLOURS.indexOf(was.colour));
-    // at the TOP: the camera centres the player, so a lower panel would hide the very haircut being previewed
+    const was = { ...DEFAULT_LOOK, ...this._lookNow() }, idx = cfg.rows.map((r) => Math.max(0, r.opts.indexOf(was[r.key])));
+    // at the TOP: the camera centres the player, so a lower panel would hide the very look being previewed
     const BX = 184, BY = 72, BW = 400, box = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 14);
     const bg = this.add.rectangle(BX - 20, BY - 48, BW + 40, 112, 0x0c1410, 0.95).setOrigin(0, 0).setStrokeStyle(2, 0x6a5a3a);
-    const title = this.add.text(BX, BY - 40, `${n.name}  ·  ${CUT_PRICE}g a cut`, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd98a', fontStyle: 'bold' });
+    const title = this.add.text(BX, BY - 40, `${n.name}  ·  ${cfg.unit}`, { fontFamily: 'monospace', fontSize: '15px', color: '#ffd98a', fontStyle: 'bold' });
     const line = this.add.text(BX, BY - 8, '', { fontFamily: 'monospace', fontSize: '14px', color: '#e8f5e0' });
     const cost = this.add.text(BX, BY + 18, '', { fontFamily: 'monospace', fontSize: '12px', color: '#cfe0c8' });
-    const hint = this.add.text(BX, BY + 46, '↑↓ style  ·  ←→ colour  ·  E pay  ·  B leave as you are', { fontFamily: 'monospace', fontSize: '11px', color: '#7a9a7a' });
+    const keys = ['↑↓', '←→'], hint = this.add.text(BX, BY + 46, `${cfg.rows.map((r, k) => `${keys[k]} ${r.label.toLowerCase()}`).join('  ·  ')}  ·  E pay  ·  B leave as you are`,
+      { fontFamily: 'monospace', fontSize: '11px', color: '#7a9a7a' });
     box.add([bg, title, line, cost, hint]); this._registerUIPanel(box, BX - 20, BY - 48, BW + 40, 112);
     if (this.hud2) this.hud2.setVisible(false); if (this._helpText) this._helpText.setVisible(false);
-    this._barber = { n, was, si, ci, box, line, cost };
-    this._barberNav(0, 0);
+    this._stylist = { n, cfg, was, idx, box, line, cost };
+    this._stylistNav(0, 0);
   }
-  _barberPick() { const B = this._barber; return { skin: B.was.skin, style: BARBER_STYLES[B.si], colour: CUT_COLOURS[B.ci] }; }
-  _barberPrice() { const B = this._barber, p = this._barberPick(); return p.style === 'bald' || (p.style === B.was.style && p.colour === B.was.colour) ? 0 : CUT_PRICE; }   // bald + a trim are free
-  _barberNav(ds, dc) {
-    const B = this._barber; if (!B) return;
-    B.si = (B.si + ds + BARBER_STYLES.length) % BARBER_STYLES.length; B.ci = (B.ci + dc + CUT_COLOURS.length) % CUT_COLOURS.length;
-    const p = this._barberPick(), bald = p.style === 'bald', price = this._barberPrice();
-    B.line.setText(`Style: < ${STYLE_NAMES[p.style]} >${bald ? '' : `     Colour: < ${COLOUR_NAMES[p.colour]} >`}`);
-    B.cost.setText(bald ? 'Bald: free. "Nothing to cut, nothing to charge. I\'m an honest man."' : price ? `${price}g  (you have ${this.inv.gold}g)` : 'A trim: free.');
-    if (ds || dc) this._sfx('sfx_select', 0.3);
+  _stylistPick() { return this._stylistPickFrom(this._stylist); }   // keeps every other look field (skin, the other stylist's work)
+  _stylistNav(d0, d1) {
+    const S = this._stylist; if (!S) return;
+    [d0, d1].forEach((d, k) => { const r = S.cfg.rows[k]; if (r) S.idx[k] = (S.idx[k] + d + r.opts.length) % r.opts.length; });
+    const p = this._stylistPick(), price = S.cfg.priceOf(p, S.was);
+    S.line.setText(S.cfg.rows.filter((r) => !(r.hidden && r.hidden(p))).map((r) => `${r.label}: < ${r.name(p[r.key])} >`).join('     '));
+    S.cost.setText(price ? `${price}g  (you have ${this.inv.gold}g)` : S.cfg.freeLine(p));
+    if (d0 || d1) this._sfx('sfx_select', 0.3);
     this._wearLook(p);   // the live preview, on you
   }
-  _barberPay() {
-    const B = this._barber; if (!B) return; const price = this._barberPrice();
-    if (price > this.inv.gold) { this._sfx('sfx_deny', 0.8); this._banner(`That cut is ${price}g. You have ${this.inv.gold}g.`, 1600); return; }
+  _stylistPay() {
+    const S = this._stylist; if (!S) return; const price = S.cfg.priceOf(this._stylistPick(), S.was);
+    if (price > this.inv.gold) { this._sfx('sfx_deny', 0.8); this._banner(`That's ${price}g. You have ${this.inv.gold}g.`, 1600); return; }
     if (price) { this.inv.addGold(-price); if (this.inv.save) this.inv.save(); }
-    this._barberClose(true);
+    this._stylistClose(true);
   }
-  _barberClose(keep) {
-    const B = this._barber; if (!B) return; this._barber = null;
-    this._unregisterUIPanel(B.box); B.box.destroy(true);
+  _stylistClose(keep) {
+    const S = this._stylist; if (!S) return; this._stylist = null;
+    this._unregisterUIPanel(S.box); S.box.destroy(true);
     if (this.hud2) this.hud2.setVisible(true); if (this._helpText) this._helpText.setVisible(true);
     const sy = this.save.state.systems || (this.save.state.systems = {});
     if (keep) {
-      const p = { skin: B.was.skin, style: BARBER_STYLES[B.si], colour: CUT_COLOURS[B.ci] }, changed = p.style !== B.was.style || p.colour !== B.was.colour;
-      sy.look = p; if (changed) sy.cutNoticed = false; if (this.saveGame) this.saveGame();
+      const p = this._stylistPickFrom(S), changed = S.cfg.rows.some((r) => p[r.key] !== S.was[r.key]);
+      sy.look = p; if (changed) sy.newLook = S.cfg.noticed; if (this.saveGame) this.saveGame();
       this._sfx('sfx_coin', 0.7);
-      this._banner(changed ? (p.style === 'bald' ? 'Snips: "Smooth as an egg. Mind the sun."' : `Snips: "${STYLE_NAMES[p.style]}, ${COLOUR_NAMES[p.colour]}. You look like a new person. Possibly a better one."`) : 'Snips: "Tidied up. On the house."', 2600);
-    } else this._wearLook(B.was);   // walked away: back as you were
+      this._banner(`${S.n.name.split(' ')[0]}: ${S.cfg.done(p, changed)}`, 2600);
+    } else this._wearLook(S.was);   // walked away: back as you were
   }
+  _stylistPickFrom(S) { const p = { ...S.was }; S.cfg.rows.forEach((r, k) => { p[r.key] = r.opts[S.idx[k]]; }); return p; }
   _scaleHead(c) {
     if (!c || !c._slotLayers || !this.mods) return;
     const s = this.mods.headScale();
@@ -2356,7 +2361,7 @@ export class OverworldScene extends Phaser.Scene {
     this.choicePrice = this.add.text(this.scale.width / 2, 154, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ff8a7a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
-  _canAct() { return !this._work && !this._barber && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
+  _canAct() { return !this._work && !this._stylist && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
   // SAFE HUB: within a combat region's no-aggro `safe` ring (the Peaks town) → the sword swings +
   // cuts foliage but deals NO combat damage (matching a GH-style safe zone). See the safe-zone rule.
   _inSafeHub() {
@@ -2715,7 +2720,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this._legendGift(n)) return;       // a LEGENDARY earned from this person (src/data/legendaries.js): given once, in their words
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
-    if (n.barber && !this.isChild) { this._openBarber(n); return; }   // WARDROBE-SPEC §5: the chair (a child just gets the greeting)
+    if (n.stylist && !this.isChild) { this._openStylist(n); return; }   // WARDROBE-SPEC: the chair (a child just gets the greeting)
     if (n.shop && !this._fenceOpensFor(n.shop)) { if (n.topics) this._openTopics(n); else this._startGreeting(n.name, n.greeting || ['...']); return; }   // the fence plays dumb (FENCE-SPEC §2)
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
@@ -2756,8 +2761,11 @@ export class OverworldScene extends Phaser.Scene {
     if (n.greetByDeed && this.karma) {
       for (const e of n.greetByDeed) if (this.karma.hasDeed(e.deed)) return Array.isArray(e.lines) ? e.lines : [e.lines];
     }
-    // a fresh cut gets noticed ONCE, by the next person you talk to (WARDROBE-SPEC §5)
-    { const sy = this.save.state.systems || {}; if (sy.cutNoticed === false && !n.barber) { sy.cutNoticed = true; return n.name === 'Ada' ? ['Ada blinks at your hair. "Oh! It\'s very... brave. Brave is good!"'] : sy.look && sy.look.style === 'bald' ? ['"Ooh, catches the light, that does. Very aerodynamic."'] : ['"New haircut? It suits you. Snips does good work, when he\'s sober."']; } }
+    // a fresh cut / new clothes get noticed ONCE, by the next person you talk to (WARDROBE-SPEC)
+    { const sy = this.save.state.systems || {}; const nl = sy.newLook || (sy.cutNoticed === false ? 'cut' : null);
+      if (nl && !n.stylist) { sy.newLook = null; sy.cutNoticed = true; const bald = sy.look && sy.look.style === 'bald';
+        if (nl === 'clothes') return n.name === 'Ada' ? ['Ada looks you up and down. "New clothes! You look like a proper grown-up. Nearly."'] : ['"New clothes? Bobbin\'s work, that. You scrub up all right."'];
+        return n.name === 'Ada' ? ['Ada blinks at your hair. "Oh! It\'s very... brave. Brave is good!"'] : bald ? ['"Ooh, catches the light, that does. Very aerodynamic."'] : ['"New haircut? It suits you. Snips does good work, when he\'s sober."']; } }
     // STANDING IN WORDS (STANDING-TALK-SPEC): a strong personal or place standing is SAID, not just priced
     { const sl = standingLines(n.name, this.region && this.region.key, (k) => this._standing(k)); if (sl) return sl; }
     // PURITY ECHO (the second axis people respond to — favourable to the pure; independent of morality). When an
@@ -3910,18 +3918,18 @@ export class OverworldScene extends Phaser.Scene {
   }
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
-    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._barber) { this._barberPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._stylist) { this._stylistPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
-    this.input.keyboard.on('keydown-UP', () => { if (this._barber) { this._barberNav(-1, 0); return; } if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
-    this.input.keyboard.on('keydown-DOWN', () => { if (this._barber) { this._barberNav(1, 0); return; } if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
-    this.input.keyboard.on('keydown-LEFT', () => { if (this._barber) { this._barberNav(0, -1); return; } if (this._menuOpen) this._menuNav(-1); });
-    this.input.keyboard.on('keydown-RIGHT', () => { if (this._barber) { this._barberNav(0, 1); return; } if (this._menuOpen) this._menuNav(1); });
+    this.input.keyboard.on('keydown-UP', () => { if (this._stylist) { this._stylistNav(-1, 0); return; } if (this._shopOpen) this._shopNav(-1); else if (this._topicsOpen) this._topicNav(-1); else if (this._dlg) this._dlgNav(-1); else if (this._menuOpen) this._menuScrollBy(-1); });
+    this.input.keyboard.on('keydown-DOWN', () => { if (this._stylist) { this._stylistNav(1, 0); return; } if (this._shopOpen) this._shopNav(1); else if (this._topicsOpen) this._topicNav(1); else if (this._dlg) this._dlgNav(1); else if (this._menuOpen) this._menuScrollBy(1); });
+    this.input.keyboard.on('keydown-LEFT', () => { if (this._stylist) { this._stylistNav(0, -1); return; } if (this._menuOpen) this._menuNav(-1); });
+    this.input.keyboard.on('keydown-RIGHT', () => { if (this._stylist) { this._stylistNav(0, 1); return; } if (this._menuOpen) this._menuNav(1); });
     this.input.keyboard.on('keydown-ENTER', () => { if (this._menuOpen) this._menuActivate(); });
     // CLOSE KEY (WS1.4): B (or Q) closes ANY open panel/dialog/menu. Esc toggles the GAME MENU only (below)
     // — never a dual meaning. A dialog cancels cleanly (no quest auto-complete on cancel).
-    const closePanel = () => { if (this._work) { this._workEnd(true); return; } if (this._barber) { this._barberClose(false); return; } if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
+    const closePanel = () => { if (this._work) { this._workEnd(true); return; } if (this._stylist) { this._stylistClose(false); return; } if (this._shopOpen) this._closeShop(); else if (this._topicsOpen) this._closeTopics(); else if (this._dlg) this._cancelDialogue(); else if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._sfx('sfx_select', 0.4); this._renderMenu(); } else this._closeMenu(); } };   // B/Q backs out of the item-action sub-panel before closing the whole menu
     this.input.keyboard.on('keydown-Q', closePanel);
     this.input.keyboard.on('keydown-B', closePanel);
     this.input.keyboard.on('keydown-J', () => { if (this._canAct()) this._playerAttack(); });    // attack (swing+cut everywhere; combat damage gated inside _playerAttack)
@@ -4065,7 +4073,7 @@ export class OverworldScene extends Phaser.Scene {
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
-    const dlgOpen = !!this._work || !!this._barber || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._work || !!this._stylist || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 
