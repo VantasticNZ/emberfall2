@@ -1360,6 +1360,29 @@ const TESTS = [
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.standing = {}; if (s._dlg && s._cancelDialogue) s._cancelDialogue(); });
   },
 
+  // GEAR-SPEC §3: equipment reaches combat. In the orchard den: a real J with the wooden sword vs the steel sword (the
+  // steel hit takes more hp); a hit on the player takes less through peak mail + tower shield, and the tower sets the block.
+  async function t29_gear_counts(page, R) {
+    await toDen(page);
+    const swing = async (weapon) => {
+      await evalGame(page, ({ weapon }) => { const s = window.__EMBER.scene.getScene('Overworld');
+        s.inv.add(weapon, 1); s.inv.equip(weapon); s._syncEquipVisual();
+        const e = s.combat.live.find((m) => !m.mon.dead && m.mon.hp >= 20) || s.combat.live[0]; s._tIdx = s.combat.enemies.indexOf(e);
+        s.player.x = e.spr.x; s.player.y = e.spr.y + 22; s.player.facing = 'up'; if (s.player.body) s.player.body.reset(s.player.x, s.player.y);
+        s._hitFreeze = 0; s._atkReady = 0; s._preHp = e.mon.hp; s.inv.hp = s.inv.stats().maxHp; }, { weapon });
+      await page.keyboard.press('j'); await frames(page, 2);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const e = s.combat.enemies[s._tIdx]; return { lost: s._preHp - (e ? e.mon.hp : 0), dmg: s._lastSwingDmg }; });
+    };
+    const w = await swing('wooden_sword'); await frames(page, 40); const st = await swing('steel_sword');   // let the first swing's animation finish (a busy player buffers the press)
+    R.check('[gear] a real J with the steel sword deals more than the wooden sword (12 -> 18)', w.dmg === 12 && st.dmg === 18 && st.lost > w.lost && w.lost > 0, JSON.stringify({ w, st }));
+    const arm = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const out = {};
+      for (const [k, kit] of [['bare', []], ['armoured', ['peak_mail', 'tower_shield']]]) {
+        for (const sl of ['body', 'shield']) s.inv.unequip(sl); for (const id of kit) { s.inv.add(id, 1); s.inv.equip(id); }
+        s.inv.hp = s.inv.stats().maxHp; s.pc.dodgeIframeUntil = 0; s.pc.blocking = false; const h0 = s.inv.hp; s._onPlayerHit(16, { fromFront: false, dir: { x: 0, y: 1 } }); out[k] = h0 - s.inv.hp; out[k + 'Block'] = s.pc.blockNegate; }
+      for (const sl of ['body', 'shield']) s.inv.unequip(sl); s.inv.hp = s.inv.stats().maxHp; return out; });
+    R.check('[gear] armour takes the edge off: a 16 hit costs 16 bare, 9 in peak mail + tower shield; the tower blocks 90%', arm.bare === 16 && arm.armoured === 9 && Math.abs(arm.armouredBlock - 0.9) < 1e-9 && Math.abs(arm.bareBlock - 0.35) < 1e-9, JSON.stringify(arm));
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
