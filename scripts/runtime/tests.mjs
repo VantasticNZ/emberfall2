@@ -911,7 +911,9 @@ const TESTS = [
     // the beats are places: walk-up + REAL E at each
     const siteE = async (tx, ty) => { await tp(tx, ty + 0.6); await pressUntil(page, 'E', () => !!window.__EMBER.scene.getScene('Overworld')._dlg, true); };
     await siteE(16, 22);
-    await adv();   // echoes -> (chicken not kicked) -> summit: pauses
+    // echoes -> (chicken not kicked) -> summit: pauses. Advance until the echoes box is really CLOSED: under the long
+    // suite's load one press can be dropped, and the summit walk then found the echoes page still open (2026-12-13)
+    for (let i = 0; i < 5 && await evalGame(page, () => !!window.__EMBER.scene.getScene('Overworld')._dlg); i++) await adv();
     await siteE(20, 6);
     const sum = await D();
     await adv();   // (Mercy, where you could afford it.)
@@ -1056,6 +1058,11 @@ const TESTS = [
   // the camera must never show past the town, and no monster may exist. Then an ADULT is NOT leashed (walks out west).
   async function t23_child_cannot_leave_greenhollow(page, R) {
     await toGH(page);
+    // under the long suite's load the exit from the boot cottage can outlast toGH's 15s wait (a region rebuild is ~25s in
+    // headless): the run on 2026-12-13 tested 'outdoors' while the scene was still indoors (no leash, no camera rule)
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT && s.region && s.region.key === 'Greenhollow'; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    const pre = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { child: s.isChild, int: !!s._inInterior, reg: s.region && s.region.key }; });
+    R.check('[leash] precondition: a fresh game, outdoors in Greenhollow as a child', pre.child && !pre.int && pre.reg === 'Greenhollow', JSON.stringify(pre));
     await frames(page, 20);
     const KEY = { west: 'a', east: 'd', north: 'w' }, out = [];
     // a teleport re-streams regions: one rebuild can take ~25s in headless software-WebGL (the known full-rebuild
