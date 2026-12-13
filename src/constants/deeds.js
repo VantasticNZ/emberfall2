@@ -24,6 +24,7 @@ export const DEEDS = ids(
   'prophet_blessed', 'prophet_declined', 'raid_chaos', 'raid_declined', 'raid_joined', 'roadside_wit',
   'saved_burning', 'saved_freezing', 'sela_alone', 'sela_doubt', 'sela_opposed', 'sela_trusted',
   'spawn_wanderer', 'stardust', 'stardust_refused', 'stone_pondered', 'stone_pushed', 'stone_refused',
+  'rolo_vouched',   // FENCE-SPEC §2: a later quest's introduction opens Honest Rolo's satchel (reserved)
   'stone_taken', 'stranger_rescued', 'stranger_used', 'sunken_dead_looted', 'tavern_songs', 'tide_cave_loot',
   'time_skip', 'told_adult', 'vault_betrayal', 'veil_equal', 'veil_need', 'veil_triage',
   'wanderer_met', 'weapon_wooden_sword', 'weeping_tree', 'wreck_wraith_slain',

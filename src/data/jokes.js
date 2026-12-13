@@ -25,4 +25,6 @@ export const JOKES = [
   { id: 'goose',          file: 'src/data/quests/cameos.js',             find: 'The goose remembers you.',       what: 'farce achieved (EDG1)' },
   { id: 'short_general',  file: 'src/data/quests/cameos.js',             find: '(on a stool)',                   what: 'the Short General (CAM3)' },
   { id: 'boulder_foot',   file: 'src/data/quests/cameos.js',             find: 'Over your foot.',                what: 'the stone that won\'t stay (CAM2)' },
+  { id: 'honest_rolo',    file: 'src/data/worldmap.js',                 find: "Which is honest.",                what: 'the fence\'s name (FENCE-SPEC)' },
+  { id: 'wayne_kerr',     file: 'src/data/worldmap.js',                 find: "name: 'Wayne Kerr'",              what: 'the corner-table singer (SG5)' },
 ];

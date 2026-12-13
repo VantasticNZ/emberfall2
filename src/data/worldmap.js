@@ -949,6 +949,14 @@ export const TANKARD_F2 = interiorRegion({
     { tx: 11, ty: 1, key: 'prop_dresser', solid: true, scale: 0.85 },
   ],
   chests: [{ tx: 6, ty: 5, id: 'tankard_f2_chest', gold: 30 , private: true }],
+  // HONEST ROLO, the fence (docs/FENCE-SPEC.md): rents the front room; adult era only; deals with the shady, plays dumb otherwise
+  npcs: [{ tx: 3.5, ty: 4.2, facing: 'down', name: 'Honest Rolo', speed: 0, expression: 'neutral', adultOnly: true, shop: 'rolo_fence',
+    parts: ['body_ivory', 'head_plump', 'brows_chestnut', 'hair_parted_gray', 'shirt_leather', 'pants_black', 'shoes_brown'],
+    greeting: ['*counts something under the blanket, very fast* Never heard of you, friend. Lovely weather for it.'],
+    topics: [
+      { q: 'What are you selling?', a: ['"Selling? Me? I\'m a simple traveller. A traveller with a very heavy satchel."', '"I only talk business with people who\'ve... got some business. You look honest. It\'s a shame."'] },
+      { q: 'Why "Honest" Rolo?', a: ['"Because I\'ve never once lied about what I am." *a long pause* "Which is honest."'] },
+    ] }],
 });
 export const TEST_CAVE_F1 = interiorRegion({
   key: 'cave_f1', otx: 520, oty: 590, W: 14, H: 10, floor: 'rock', mapColor: 0x4a4540, spawn: { tx: 3, ty: 8 },

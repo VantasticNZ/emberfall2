@@ -40,6 +40,17 @@ export const SHOPS = [
     { item: 'bread' }, { item: 'cheese' }, { item: 'apple' },
     { item: 'torch' }, { item: 'rope' }, { item: 'minor_potion' },
   ] },
+  // THE FENCE (docs/FENCE-SPEC.md): Honest Rolo, upstairs at the Tankard. Deals only with the shady (opensFor: any one
+  // condition); buys at 75% of value, sells 'fell off a cart' stock at 70% of the honest price; the first deal of a day
+  // costs 1 Greenhollow standing (capped). The dark road's own economy.
+  { id: 'rolo_fence', name: 'Honest Rolo', region: 'Greenhollow',
+    fence: { buyMult: 0.7, sellFrac: 0.75, noticeCost: 1, noticeCap: 5,
+      opensFor: { moralityMax: -15, anyTheft: true, standing: { smugglers: 2 }, deed: 'rolo_vouched' } },
+    stock: [
+    { item: 'minor_potion' }, { item: 'major_potion' }, { item: 'steel_sword' }, { item: 'leather_jerkin' },
+    { item: 'lantern_oil' }, { item: 'rope' },
+    { item: 'corrupt_blade', requires: { karma: { morality: { max: -20 }, purity: { max: -20 } } } },   // early, for the dark enough
+  ] },
   { id: 'mirefen_trader', name: 'Mirefen Trader', region: 'Ashen Marsh', stock: [
     { item: 'lantern_oil' }, { item: 'minor_potion' }, { item: 'stew' },
     { item: 'bog_iron' }, { item: 'fish' },

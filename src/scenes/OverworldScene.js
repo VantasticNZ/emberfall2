@@ -2152,6 +2152,23 @@ export class OverworldScene extends Phaser.Scene {
     if (!map) return; const sy = this.save.state.systems || (this.save.state.systems = {}); const st = sy.standing || (sy.standing = {});
     for (const [k, v] of Object.entries(map)) st[k] = (st[k] || 0) + v;
   }
+  // THE FENCE (docs/FENCE-SPEC.md) --------------------------------------------------------------------------------
+  _fenceDef(shopId = this._shopId) { const sh = shopDef(shopId); return (sh && sh.fence) || null; }
+  _fenceOpensFor(shopId) {
+    const f = this._fenceDef(shopId); if (!f) return true; const o = f.opensFor || {};
+    if (o.moralityMax != null && this.karma.get('morality') <= o.moralityMax) return true;
+    if (o.anyTheft) { const led = (this.save.state.systems || {}).stolen; if (led && Object.keys(led).length) return true; }
+    if (o.standing && Object.entries(o.standing).some(([k, v]) => this._standing(k) >= v)) return true;
+    return !!(o.deed && this.karma.hasDeed(o.deed));
+  }
+  // someone always sees: the first deal of a day costs Greenhollow standing (capped in total)
+  _fenceNoticed() {
+    const f = this._fenceDef(); if (!f) return;
+    const sy = this.save.state.systems || (this.save.state.systems = {}); const fz = sy.fence || (sy.fence = { day: -1, total: 0 });
+    const day = this.tod ? this.tod.dayCount() : 0; if (fz.day === day || fz.total >= f.noticeCap) return;
+    fz.day = day; fz.total += f.noticeCost; this._addStanding({ greenhollow: -f.noticeCost }); if (this.saveGame) this.saveGame();
+    this._showChoiceLedger(null, 'Someone saw you come down the Tankard stairs behind Rolo (village prices up)');
+  }
   _shopMult(shopId = this._shopId) { return standingMult(shopId, (k) => this._standing(k)); }
   // pay a committed choice's gain and price (fires once per choice, from QuestEngine.onChoice), then show the ledger
   _onChoiceMade(qid, c) {
@@ -2541,6 +2558,7 @@ export class OverworldScene extends Phaser.Scene {
     this._tallyGreet(n);   // talking to ANYONE is saying hello (M1 'greet'): quest-givers and keepers count too
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
+    if (n.shop && !this._fenceOpensFor(n.shop)) { if (n.topics) this._openTopics(n); else this._startGreeting(n.name, n.greeting || ['...']); return; }   // the fence plays dumb (FENCE-SPEC §2)
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)
     // an NPC may offer ONE quest (n.quest) OR several (n.quests) — pick the first that's offerable now
     // (so a slice giver can carry GH-arc + childhood quests without clobbering either; Decision A).
@@ -2669,11 +2687,11 @@ export class OverworldScene extends Phaser.Scene {
   _buildShopList() {
     if (this._shopMode === 'sell') {
       this._shopStock = Object.keys(this.inv.items || {}).map((id) => {
-        const it = itemDef(id); return it && it.value > 0 ? { id, name: it.name, price: sellPrice(id, this._shopRegion, 5), have: this.inv.items[id] } : null;
+        const it = itemDef(id), fz = this._fenceDef(); return it && it.value > 0 ? { id, name: it.name, price: fz ? Math.max(1, Math.round(it.value * fz.sellFrac)) : sellPrice(id, this._shopRegion, 5), have: this.inv.items[id] } : null;
       }).filter(Boolean);
     } else {
       this._shopStock = availableStock(this._shopId, { inv: this.inv, karma: this.karma }).map((id) => {
-        const it = itemDef(id); return { id, name: it ? it.name : id, price: Math.max(1, Math.round(buyPrice(id, this._shopRegion, 5) * this._shopMult())), qty: this.shopStock ? this.shopStock.qtyOf(this._shopId, id) : 99 };
+        const it = itemDef(id); return { id, name: it ? it.name : id, price: Math.max(1, Math.round(buyPrice(id, this._shopRegion, 5) * (this._fenceDef() ? this._fenceDef().buyMult : this._shopMult()))), qty: this.shopStock ? this.shopStock.qtyOf(this._shopId, id) : 99 };
       });
     }
     this._shopSel = Phaser.Math.Clamp(this._shopSel, 0, Math.max(0, this._shopStock.length - 1));
@@ -2682,7 +2700,7 @@ export class OverworldScene extends Phaser.Scene {
   _renderShop() {
     if (!this._shopOpen) return;
     const sell = this._shopMode === 'sell';
-    const m = this._shopMult(), mood = sell ? '' : m < 0.995 ? '  (friend\'s price)' : m > 1.005 ? '  (marked up: they remember)' : '';
+    const m = this._shopMult(), mood = this._fenceDef() ? '  (no questions asked)' : sell ? '' : m < 0.995 ? '  (friend\'s price)' : m > 1.005 ? '  (marked up: they remember)' : '';
     this._shopTitle.setText(`${this._shopName}${mood}    ${sell ? '[ SELL ]  ·  buy (TAB)' : '[ BUY ]  ·  sell (TAB)'}`);   // the BUY/SELL toggle is always visible + labelled
     this._shopGold.setText(`Your gold: ${this.inv.gold}g`);
     this._shopHint.setText(`↑↓ choose · E ${sell ? 'sell' : 'buy'} · TAB ${sell ? 'buy' : 'sell'} · B/Q close`);
@@ -2717,7 +2735,7 @@ export class OverworldScene extends Phaser.Scene {
     this.inv.remove(s.id, 1); this.inv.addGold(s.price);
     for (const slot of ['weapon', 'shield', 'body', 'trinket']) if (this.inv.equipped(slot) === s.id && !this.inv.has(s.id)) this.inv.unequip(slot);   // sold the last one → take it off
     if (this.inv.save) this.inv.save();
-    this._sfx('sfx_coin', 0.8); this._banner(`Sold ${s.name} for ${s.price}g.`, 1300);
+    this._sfx('sfx_coin', 0.8); this._banner(`Sold ${s.name} for ${s.price}g.`, 1300); this._fenceNoticed();
     this._buildShopList(); this._renderShop();
   }
   _shopBuy() {
@@ -2731,7 +2749,7 @@ export class OverworldScene extends Phaser.Scene {
     this.inv.addGold(-s.price); this.inv.add(s.id, 1);
     if (this.inv.save) this.inv.save(); else this._save && this._save();   // persist the purchase
     if (this.save && this.save.save) this.save.save();                     // persist the depleted shelf (shopstock rides the world save)
-    this._sfx('sfx_coin', 0.8); this._banner(`Bought ${s.name} for ${s.price}g.`, 1300); this._renderShop();   // coin clink (WS3)
+    this._sfx('sfx_coin', 0.8); this._banner(`Bought ${s.name} for ${s.price}g.`, 1300); this._fenceNoticed(); this._renderShop();   // coin clink (WS3)
   }
   _closeShop() { if (!this._shopOpen) return; this._shopOpen = false; if (this._shopBox) { this._unregisterUIPanel(this._shopBox); this._shopBox.destroy(true); this._shopBox = null; } if (this.hud2) this.hud2.setVisible(true); if (this._helpText) this._helpText.setVisible(true); this._sfx('sfx_select', 0.5); }
 
@@ -4246,7 +4264,7 @@ export class OverworldScene extends Phaser.Scene {
   // enumerate the world once — _reconcileCameras re-ignores all non-UI children, and is
   // called after every streaming/region/combat creation + once per frame as insurance.
   _setupUICamera() {
-    this._uiList = [this.hud2, this.dlgBox, this.playerHpUI, this.banner, this._helpText, this._fullMap, this._ixPrompt].filter(Boolean);
+    this._uiList = [this.hud2, this.dlgBox, this.playerHpUI, this.banner, this.choiceGain, this.choicePrice, this._helpText, this._fullMap, this._ixPrompt].filter(Boolean);   // the choice ledger is UI too (it was clipped by the interior camera)
     this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.uiCamera.setScroll(0, 0);
     this.cameras.main.ignore(this._uiList);   // world camera never draws the HUD
