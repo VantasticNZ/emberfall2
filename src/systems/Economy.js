@@ -128,14 +128,16 @@ export function collectRent(inv, periods = 1) {
 }
 
 // --- jobs (repeatable grind -> gold + sometimes materials/skill) -------------
-export function doJob(inv, jobId, karma = null) {
+// opts (CHORES-SPEC §3): mult = the work game's pay multiplier; withItems = false on a failed shift (gold only)
+export function doJob(inv, jobId, karma = null, { mult = 1, withItems = true } = {}) {
   const j = JOBS.find((x) => x.id === jobId);
   if (!j) return { ok: false, reason: 'no such job' };
   if (!meetsRequires(j.requires, { karma, act: actOf(karma) })) return { ok: false, reason: 'locked' };
-  if (j.gold) inv.addGold(j.gold);
-  Object.entries(j.items || {}).forEach(([id, n]) => inv.add(id, n));
-  if (j.skill) inv.learnSkill(j.skill);
-  return { ok: true, gold: j.gold || 0, items: j.items || {}, skill: j.skill };
+  const gold = j.gold ? Math.max(1, Math.round(j.gold * mult)) : 0, items = withItems ? (j.items || {}) : {};
+  if (gold) inv.addGold(gold);
+  Object.entries(items).forEach(([id, n]) => inv.add(id, n));
+  if (j.skill && withItems) inv.learnSkill(j.skill);
+  return { ok: true, gold, items, skill: withItems ? j.skill : undefined };
 }
 
 // --- life-sim: food -> health + body-state -----------------------------------
