@@ -19,6 +19,7 @@ import Phaser from 'phaser';
 import { Character } from '../systems/Character.js';
 import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
+import { pieceInChest, HEART_PIECES, PIECES_PER_HEART } from '../data/hearts.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
 import { DepthSort, DEPTH } from '../systems/DepthSort.js';
@@ -1685,12 +1686,23 @@ export class OverworldScene extends Phaser.Scene {
         spr.setVisible(false).setActive(false); DepthSort.untrack(spr);
         if (csol.body) { csol.body.enable = false; this.solids.remove(csol); }   // the emptied chest is gone: so is its footprint
         const secret = R && R.anatomy && ((R.anatomy.secrets || []).includes(c.id) || R.anatomy.falseTrail === c.id);   // a route's hidden cache: the secret sting
-        if (secret) this._sting('sting_secret'); else this._sfx('sfx_pickup', 0.85);
+        const heart = this._takeHeartPiece(c.id);   // HEART PIECES: a hidden piece in this cache (docs/HEART-PIECES-SPEC.md)
+        if (secret || heart) this._sting('sting_secret'); else this._sfx('sfx_pickup', 0.85);
         this._itemGetFx(c.x, c.y - 4);   // the 2D item-get flourish
         if (c.line) this._startGreeting('', [c.line]);
     };
   }
 
+  // HEART PIECES (docs/HEART-PIECES-SPEC.md): Zelda's rule — every find says how far to the next heart; the 4th grows it
+  // (max HP +20, a full heal, the HUD heart at once). Returns true when this cache held a piece not yet found.
+  _takeHeartPiece(chestId) {
+    const p = pieceInChest(chestId); if (!p) return false;
+    const got = this.inv.addHeartPiece(p.id); if (!got) return false;
+    if (got.grew) this.inv.hp = this.inv.stats().maxHp;
+    if (this.inv.save) this.inv.save();
+    this._banner(got.grew ? 'Your heart grows stronger! (+1 heart)' : `A piece of heart! (${got.count % PIECES_PER_HEART} of ${PIECES_PER_HEART})`, 3200);
+    return true;
+  }
   // ---- OWNERSHIP + CONSCIENCE (SPEC-OWNERSHIP-AND-PROPERTY §2; Van 2026-12-12) ----------------------------------
   // Who owns this container? an explicit `owner` wins (null = free); a `private` one belongs to the building's deed
   // owner; anything else (wild caches, dungeons, your own) is free.
@@ -2350,7 +2362,9 @@ export class OverworldScene extends Phaser.Scene {
     if (this._choiceLedgerT) this._choiceLedgerT.remove(false);
     this._choiceLedgerT = this.time.delayedCall(4200, () => { this.choiceGain.setVisible(false); this.choicePrice.setVisible(false); });
   }
-  _banner(text, ms = 2000) { if (!this.banner) return; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => this.banner && this.banner.setVisible(false)); }
+  // H2: each banner carries a token, so an OLDER banner's hide timer can't cut a newer one short (the area name hid the
+  // heart-piece banner a moment after it appeared)
+  _banner(text, ms = 2000) { if (!this.banner) return; const tok = this._bannerTok = (this._bannerTok || 0) + 1; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => { if (tok === this._bannerTok && this.banner) this.banner.setVisible(false); }); }
 
   // ---- PLAYER COMBAT (ported from RegionScene; live only in a non-safe region) ----
   _buildCombatUI() {
@@ -3124,7 +3138,7 @@ export class OverworldScene extends Phaser.Scene {
     } else if (this._menuTab === 1) {
       const st = this.inv.stats(), ks = this.karma.getStatus();
       body = `WORN / HELD\n  Weapon:  ${nm(this.inv.equipped('weapon'))}\n  Shield:  ${nm(this.inv.equipped('shield'))}\n  Armour:  ${nm(this.inv.equipped('body'))}\n  Trinket: ${nm(this.inv.equipped('trinket'))}\n\n`
-        + `STATS\n  HP:   ${this.inv.hp} / ${st.maxHp}\n  ATK:  ${st.atk}      DEF:  ${st.def}\n\n`
+        + `STATS\n  HP:   ${this.inv.hp} / ${st.maxHp}    Heart pieces: ${(this.inv.heartPieces || []).length} of ${HEART_PIECES.length}\n  ATK:  ${st.atk}      DEF:  ${st.def}\n\n`   // on the HP line: one more row pushed Gold into the panel's hint
         + `STANDING\n  Morality:  ${ks.morality >= 0 ? '+' : ''}${ks.morality}  (${ks.moralityTier})\n  Purity:    ${ks.purity >= 0 ? '+' : ''}${ks.purity}  (${ks.purityTier})\n  Gold:      ${this.inv.gold}g`;
       // PAPER-DOLL — the actual player character (forge rig) with the current loadout, on the right of the panel.
       // Rebuilt each time the tab renders so it reflects equip changes. (item 4)
