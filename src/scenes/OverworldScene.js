@@ -53,7 +53,7 @@ import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
 import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, REGION_LIVE_MAX, CORNER_SLIDE_PX } from '../constants/standards.js';
-import { DAY_LENGTH, RATE, timeLabel, lightAt, sleepyLine } from '../data/time.js';
+import { DAY_LENGTH, RATE, timeLabel, lightAt, sleepyLine, DAYLIGHT_EASE_S } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
@@ -4268,7 +4268,7 @@ export class OverworldScene extends Phaser.Scene {
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
-    this._tickClock(dt);
+    this._tickClock(Math.min(delta / 1000, 0.25));   // the clock runs on REAL time (the 0.05 physics cap slowed days whenever fps dipped under 20); 0.25 keeps a tab-switch from jumping it
     const dlgOpen = !!this._work || !!this._stylist || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._credits || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
@@ -4715,17 +4715,25 @@ export class OverworldScene extends Phaser.Scene {
   }
   _tickClock(dt) {
     if (this._clockRuns()) this.tod.tick(dt);
-    this._applyDaylight();
+    this._applyDaylight(dt);
   }
   // THE LIGHT: a multiply wash on the screen camera, under weather and the HUD (they never darken). Interiors stay lit.
-  _applyDaylight() {
+  _applyDaylight(dt = 0) {
     if (!this.uiCamera) return;
     if (!this._daylight) {
       this._daylight = this.add.rectangle(0, 0, 10, 10, 0xffffff, 1).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY - 55).setBlendMode(Phaser.BlendModes.MULTIPLY);
       this._toScreen([this._daylight]);
     }
     const lit = this._inInterior || this._endSeq || this._credits || this.isChild;
-    const col = lit ? 0xffffff : lightAt(this.tod.frac());
+    const want = lit ? 0xffffff : lightAt(this.tod.frac());
+    // NEVER A SNAP (Van 2026-12-14 "it needs to fade, not a sudden flash"): the shown light EASES toward the clock's
+    // light (~1.5 s for a full night-to-day swing), so sleeping, working an hour, growing up or stepping out of a door
+    // fades. The one snap: while the screen is black (an area fade), where nobody sees it.
+    const ch = (c, s) => (c >> s) & 255, sh = this._dayShown || (this._dayShown = [ch(want, 16), ch(want, 8), ch(want, 0)]);
+    const hidden = !!this._areaT || (this.cameras.main && this.cameras.main.fadeEffect && this.cameras.main.fadeEffect.isRunning && this.cameras.main.fadeEffect.direction);
+    const k = hidden ? 1 : 1 - Math.exp(-(dt || 0) / DAYLIGHT_EASE_S);
+    for (let i = 0; i < 3; i++) { const t = ch(want, 16 - 8 * i); sh[i] += (t - sh[i]) * k; if (Math.abs(t - sh[i]) < 1.5) sh[i] = t; }   // the last steps snap, so it truly lands (no endless creep a shade off)
+    const col = (Math.round(sh[0]) << 16) | (Math.round(sh[1]) << 8) | Math.round(sh[2]);
     if (col !== this._daylightCol) { this._daylightCol = col; this._daylight.setFillStyle(col, 1); }
     this._daylight.setVisible(col !== 0xffffff).setSize(this.scale.width, this.scale.height);
   }

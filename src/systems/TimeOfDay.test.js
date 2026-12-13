@@ -110,15 +110,15 @@ function play(engine, karma, qid, choiceId) {
   const { rateAt, lightAt, PHASE_BOUNDS: PB, DAY_LENGTH: DL } = await import('../data/time.js');
   const day = new TimeOfDay({ storage: memoryStorage(), t: 0.221 * DL }); let sec = 0;
   while (day.phase() !== 'night') { day.tick(1); sec++; }
-  assert.ok(sec > 13 * 60 && sec < 15 * 60, `daylight lasts ~14 real minutes (got ${(sec / 60).toFixed(1)})`);
+  assert.ok(sec > 18 * 60 && sec < 22 * 60, `daylight lasts ~20 real minutes (got ${(sec / 60).toFixed(1)})`);
   let ns = 0; while (day.phase() === 'night') { day.tick(1); ns++; }
-  assert.ok(ns > 3 * 60 && ns < 5 * 60, `night lasts ~4 real minutes (got ${(ns / 60).toFixed(1)})`);
+  assert.ok(ns > 5 * 60 && ns < 8 * 60, `night lasts ~6 real minutes (got ${(ns / 60).toFixed(1)})`);
   assert.equal(lightAt(0.5), 0xffffff, 'midday is untinted');
   assert.equal(lightAt(0.1), 0x5866a8, 'deep night is the blue wash');
   const dusk = lightAt(0.76); assert.ok(((dusk >> 16) & 255) > (dusk & 255), 'dusk is warm (more red than blue)');
   const a1 = lightAt(0.73), a2 = lightAt(0.7305); assert.ok(Math.abs(((a1 >> 8) & 255) - ((a2 >> 8) & 255)) <= 3, 'the light eases, never jumps');
-  assert.equal(rateAt(0.5), 1.0); assert.equal(rateAt(0.9), 2.5);
-  pass('played pace: ~14 min of daylight, ~4 of night; the light eases from clear day through amber dusk to a blue night');
+  assert.equal(rateAt(0.5), 0.7); assert.equal(rateAt(0.9), 1.6);
+  pass('played pace: ~20 min of daylight, ~6 of night (a ~26 min day); the light eases from clear day through amber dusk to a blue night');
 }
 
 { // DAY-NIGHT slice 2: a sleepy line per person, stable, cycling, never empty

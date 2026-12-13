@@ -80,15 +80,23 @@ export class NpcLife {
   /** On a phase change, retarget each NPC — to a JITTERED spot, after a STAGGERED delay. */
   setPhase(phase) {
     this._phase = phase;
+    // a FRESH grid when the solids changed since the last build (regions stream in), else the cached one (a build is ~30ms)
+    const nSol = this.scene && this.scene.solids && this.scene.solids.getLength ? this.scene.solids.getLength() : -1;
+    if (this.scene && this.scene._npcNavGrid && (!this._nav || nSol !== this._navSolids)) { const g = this.scene._npcNavGrid(); if (g) { this._nav = g; this._navSolids = nSol; } }
+    const navNow = this._nav || null;                              // trips + errands use it too
     for (const m of this.movers) {
       if (!m.schedule) continue;                               // scheduleless NPC = static (stays at spawn, idles)
       const e = m.schedule.find((s) => s.phase === phase);
       if (!e) continue;                                        // partial schedule: keep previous
       const j = NPC_LIFE.TARGET_JITTER_PX;
       m.target = { x: e.tx * TILE + TILE / 2 + (m.rng() * 2 - 1) * j, y: e.ty * TILE + TILE / 2 + (m.rng() * 2 - 1) * j };
-      { // PLACEMENT RULE: a schedule post inside a solid is moved to the nearest free spot (feet space, +26 = feet)
-        const nav = this._nav || (this._nav = this.scene && this.scene._npcNavGrid ? this.scene._npcNavGrid() : null);
-        if (nav && !nav.isFree(m.target.x, m.target.y + 26)) { const p = nav.nearestPoint(m.target.x, m.target.y + 26); if (p) m.target = { x: p.x, y: p.y - 26 }; }
+      { // PLACEMENT RULE: a schedule post whose FOOTPRINT (the 16x8 feet body, y+22..+30) touches a solid is moved to the
+        // nearest free spot. The nav grid is rebuilt per phase change (I50: a grid cached at boot missed solids that
+        // streamed in later, and a single feet point missed a body corner clipping a wall).
+        const nav = navNow;
+        const clear = (x, y) => [[-7, 23], [7, 23], [-7, 29], [7, 29], [0, 26]].every(([dx, dy]) => nav.isFree(x + dx, y + dy));
+        if (nav && !clear(m.target.x, m.target.y)) { const p = nav.nearestPoint(m.target.x, m.target.y + 26); if (p) m.target = { x: p.x, y: p.y - 26 }; }
+        if (nav && !clear(m.target.x, m.target.y)) { m.target.x = e.tx * TILE + TILE / 2; m.target.y = e.ty * TILE + TILE / 2; const p = nav.nearestPoint(m.target.x, m.target.y + 26); if (p) m.target = { x: p.x, y: p.y - 26 }; }   // no jitter, then the nearest free point
       }
       m.post = { x: m.target.x, y: m.target.y };               // wander around the new phase post, not the spawn
       m.wandering = false;

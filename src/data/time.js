@@ -8,10 +8,12 @@ export const DAY_LENGTH = 1440;          // in-game minutes per full day (24h)
 export const START_TIME = 0.35 * DAY_LENGTH; // begin mid-morning
 export const RATE = 60;                   // legacy fast rate (tests/scripted beats); PLAY uses the weighted rate below
 
-// THE PLAYED PACE (docs/DAY-NIGHT-SPEC.md, Van 2026-12-14 "time runs during play"): daylight (dawn 5:15am to night
-// 7:12pm, 835 game min) takes ~14 real minutes; night (605 game min) ~4, so you are never stuck waiting in the dark.
-export const RATE_DAY = 1.0;              // game minutes per real second while it is light (dawn, day, dusk)
-export const RATE_NIGHT = 2.5;            // ... at night
+// THE PLAYED PACE (docs/DAY-NIGHT-SPEC.md, Van 2026-12-14 "time runs during play" + "don't make days or nights too
+// short"): daylight (dawn 5:15am to night 7:12pm, 835 game min) takes ~20 real minutes; night (605 game min) ~6.3, a
+// full day ~26 real minutes (a Stardew day is ~14), night long enough to feel like night, never a long wait.
+export const RATE_DAY = 0.7;              // game minutes per real second while it is light (dawn, day, dusk)
+export const RATE_NIGHT = 1.6;            // ... at night
+export const DAYLIGHT_EASE_S = 0.6;       // the shown light eases toward the clock's (time constant; ~1.5 s for a full swing)
 // DAY-NIGHT-SPEC slice 2: what a villager asleep at their night post says when woken (never silence; a quest beat
 // they host still runs first). Picked per person so each keeps a voice, cycling on repeat visits.
 export const SLEEPY_LINES = Object.freeze([
