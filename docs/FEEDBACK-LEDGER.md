@@ -116,3 +116,4 @@
 
 *Append every new Van report here the moment it lands. A row with no commit and no deferral-reason is an open
 debt — never let one go silent.*
+| 2026-12-14 | Van: day/night must fade smoothly, never a sudden switch; days and nights not too short | FIXED (this commit): the light eases toward the clock's (~2 s for a full swing; snaps only behind a black fade); day ~26 real min (20 light, 6 night); the clock no longer slows when fps dips. Systemic: BUILD-RULES I50 (time on real time; shown values ease); T48 asserts a part-way colour 0.15 s after a jump. |

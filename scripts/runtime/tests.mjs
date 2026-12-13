@@ -1877,12 +1877,13 @@ const TESTS = [
     const d0 = await t(); await W(1500); const talking = (await t()) - d0;
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue(); });
     R.check('[clock] a child keeps story time; a grown-up\'s clock runs while walking (~1 game min per real second) and stops in dialogue',
-      child === 0 && walked > 2 && walked < 5 && talking === 0, JSON.stringify({ child, walked, talking }));
+      child === 0 && walked > 1.4 && walked < 4 && talking === 0, JSON.stringify({ child, walked, talking }));
     const night = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const Wt = (ms) => new Promise((z) => setTimeout(z, ms));
-      s.tod.setFrac(0.9); await Wt(200); const out = { col: s._daylightCol, vis: s._daylight && s._daylight.visible };
+      s.tod.setFrac(0.9); await Wt(150); const mid = s._daylightCol; await Wt(3500); const out = { mid, col: s._daylightCol, vis: s._daylight && s._daylight.visible };
       s._openShop('pem_store', 'Pem'); out.shopOpen = !!s._shopOpen; if (s._shopOpen && s._closeShop) s._closeShop();
       return out; });
     R.check('[clock] night washes the world blue outdoors, and Pem\'s store is closed for the night', night.vis === true && night.col === 0x5866a8 && night.shopOpen === false, JSON.stringify(night));
+    R.check('[clock] the light FADES, never snaps: 0.15 s after jumping day to night it is part-way, then settles on the night blue', night.mid !== 0x5866a8 && night.mid !== 0xffffff && night.col === 0x5866a8, JSON.stringify({ mid: (night.mid >>> 0).toString(16), col: (night.col >>> 0).toString(16) }));
     // people at every phase: each Greenhollow villager stands clear of solids once they have walked to their post
     const bad = [];
     for (const f of [0.25, 0.5, 0.76, 0.9]) {
@@ -1893,7 +1894,7 @@ const TESTS = [
       if (b.length) bad.push({ f, b });
     }
     R.check('[clock] at dawn, day, dusk and night every villager stands on open ground (reachable to talk to)', bad.length === 0, JSON.stringify(bad));
-    const inside = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.9); s._inInterior = true; await new Promise((z) => setTimeout(z, 200)); const v = s._daylight.visible; s._inInterior = false; s.tod.setFrac(0.4); return v; });
+    const inside = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.9); s._inInterior = true; await new Promise((z) => setTimeout(z, 3500)); const v = s._daylight.visible; s._inInterior = false; s.tod.setFrac(0.4); return v; });
     R.check('[clock] interiors stay lit at night', inside === false, String(inside));
   },
   // T49 — BOSS PHASES (docs/BOSS-PHASES-SPEC.md): every boss runs 3+ different phases; each change is a beat (it turns,

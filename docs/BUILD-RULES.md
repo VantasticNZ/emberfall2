@@ -233,3 +233,7 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   sprite (`sprite.getData('def') === n`). The sleepy-line check compared the def to the movers' sprites, so it could
   never fire, while a test that handed it the sprite passed. Any per-NPC runtime check maps def to sprite first, and
   its runtime test goes through the REAL E key. Enforced by: runtime T51 (real E), 2026-12-14.
+- **I50 — Game time runs on REAL time; anything shown eases.** The clock took the physics step, capped at 0.05 s, so
+  under 20 fps days ran slow (T48 caught 1.9 game minutes in 3 s). Clocks use `delta` (capped only against tab
+  switches); a value the player sees change (light, volume, colour) eases toward its target and snaps only while
+  hidden. A cached navigation grid is rebuilt when the solids it was built from change. Enforced by: T48 (pace + fade).

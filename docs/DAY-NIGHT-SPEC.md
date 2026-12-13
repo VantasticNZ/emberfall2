@@ -1,6 +1,6 @@
 # DAY AND NIGHT (the clock runs during play) — Van decided YES, 2026-12-14
 
-> **STATUS 2026-12-14: BUILT (slice 1)** — the clock runs for grown-ups at the weighted pace (`rateAt`, ~14 min light / ~4 night), stops in menus/talk/shops/work/cutscenes/ending/transitions, childhood frozen; the light (`lightAt`: rose dawn, amber dusk, blue night) on the screen camera under weather and HUD, interiors lit; every shop keeps dawn-to-dusk hours (Rolo the fence never closes). Tests: unit TimeOfDay (pace, light, hours), runtime T48 (real-key walk, dialogue stop, night tint, shop shut, villagers on open ground at all four phases, interiors lit). SLICE 2 DONE 2026-12-14: a villager asleep at their night post shows a 'zz' every few seconds and answers E with their own sleepy line (time.js SLEEPY_LINES, cycling), while a quest beat, a paused conversation or a give-back they host still runs first; unit TimeOfDay (8), runtime T51 (real E). Still to do: window/lamp glow at night (DEFERRED with lamp art).
+> **STATUS 2026-12-14: BUILT (slice 1)** — the clock runs for grown-ups at the weighted pace (`rateAt`, ~14 min light / ~4 night), stops in menus/talk/shops/work/cutscenes/ending/transitions, childhood frozen; the light (`lightAt`: rose dawn, amber dusk, blue night) on the screen camera under weather and HUD, interiors lit; every shop keeps dawn-to-dusk hours (Rolo the fence never closes). Tests: unit TimeOfDay (pace, light, hours), runtime T48 (real-key walk, dialogue stop, night tint, shop shut, villagers on open ground at all four phases, interiors lit). FADES 2026-12-14 (Van: "smooth transitioning, not a sudden switch"): the shown light always EASES toward the clock's (DAYLIGHT_EASE_S 0.6, ~2 s for a full night-to-day swing), so sleeping, working an hour, growing up or stepping out of a door fades, snapping only while the screen is black; the clock runs on real time (the 0.05 s physics cap slowed it under 20 fps); pace now ~20 min light / ~6 night. Runtime T48 checks the fade is part-way 0.15 s after a jump. SLICE 2 DONE 2026-12-14: a villager asleep at their night post shows a 'zz' every few seconds and answers E with their own sleepy line (time.js SLEEPY_LINES, cycling), while a quest beat, a paused conversation or a give-back they host still runs first; unit TimeOfDay (8), runtime T51 (real E). Still to do: window/lamp glow at night (DEFERRED with lamp art).
 
 **Today:** the clock only moves when you work (+1 hour) or sleep (next morning). NPC schedules (dawn/day/dusk/night
 posts), shop hours (`dayOnly`), night-only quests (NIGHT1) and repair timing are all built but almost never fire.
@@ -9,8 +9,8 @@ posts), shop hours (`dayOnly`), night-only quests (NIGHT1) and repair timing are
 keep routines, evenings darken), Zelda: Link's Awakening / Minish Cap (night as a mood, never a punishment).
 
 ## Pace
-- A full day takes **about 18 real minutes**: daylight (dawn to dusk, 5:15am-7pm) about **14 minutes**, night about
-  **4 minutes** (night runs faster, so you are never stuck in the dark waiting). Tunable in `src/data/time.js`.
+- A full day takes **about 26 real minutes** (Van 2026-12-14: "don't make days or nights too short"): daylight (dawn to dusk, 5:15am-7pm) about **20 minutes**, night about
+  **6 minutes** (night runs faster, so you are never stuck in the dark waiting). Tunable in `src/data/time.js`.
 - The clock **stops** in menus, Settings, dialogue, cutscenes/cards, the ending, and while the game is paused or the tab
   is hidden. It **runs** outdoors and indoors (Stardew: time passes inside too).
 - **Childhood keeps story time.** The childhood is scripted ("A Greenhollow Morning", the festival night, the burning),
