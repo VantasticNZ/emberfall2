@@ -62,7 +62,7 @@ import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../dat
 import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob, learnBook } from '../systems/Economy.js';
 import { JOBS } from '../data/economy.js';
 import { WorkGame } from '../systems/WorkGame.js';
-import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from '../systems/Gear.js';
+import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal, recoveryRule } from '../systems/Gear.js';
 import { LEGENDARIES } from '../data/legendaries.js';   // GEAR-SPEC: equipment reaches combat
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
@@ -3085,7 +3085,9 @@ export class OverworldScene extends Phaser.Scene {
     return `vs ${cur ? itemDef(cur).name : '(nothing equipped)'}:  ATK ${f(n.a - c.a)}   DEF ${f(n.d - c.d)}`;
   }
   _itemSummary(it) {
-    const fx = []; (it.effects || []).forEach((e) => { if (e.atk) fx.push(`ATK +${e.atk}`); if (e.def) fx.push(`DEF +${e.def}`); if (e.heal) fx.push(`heal ${e.heal}`); if (e.food) fx.push(`food +${e.food}`); if (e.block) fx.push(`block ${Math.round(e.block * 100)}%`); });
+    const fx = []; (it.effects || []).forEach((e) => { if (e.atk) fx.push(`ATK +${e.atk}`); if (e.def) fx.push(`DEF +${e.def}`); if (e.heal) fx.push(`heal ${e.heal}`); if (e.food) fx.push(`food +${e.food}`); if (e.block) fx.push(`block ${Math.round(e.block * 100)}%`);
+      if (e.cha) fx.push(`CHA +${e.cha}: better prices, persuasion`); if (e.luck) fx.push(`luck +${e.luck}: fewer empty pots`);
+      if (e.purityAura) fx.push('mend to full out of a fight'); if (e.quickDodge) fx.push(`dodge recovers ${Math.round(1 / e.quickDodge)}x faster`); });
     return `${it.type}${fx.length ? ' · ' + fx.join(' · ') : ''}`;
   }
   _renderMenu() {
@@ -4225,8 +4227,9 @@ export class OverworldScene extends Phaser.Scene {
   // RECOVERY: calm for DELAY_MS (no hit, no live foe near) → creep back to FLOOR×maxHp. Never above the floor, never
   // while dead, never during a fight. Fractional hp is accumulated so the integer hp (and the hearts) stay whole.
   _tickRecovery(now, delta) {
-    const max = this.inv.stats().maxHp, floor = Math.round(max * RECOVERY.FLOOR);
-    if (this.inv.hp <= 0 || this.inv.hp >= floor || now - (this._lastHurt || 0) < RECOVERY.DELAY_MS) { this._regenAcc = 0; return; }
+    const rule = recoveryRule(RECOVERY, gearStats(this.inv.equipment).purityAura);   // the Hearth-Blessed Charm mends to full (CHARMS-SPEC)
+    const max = this.inv.stats().maxHp, floor = Math.round(max * rule.floor);
+    if (this.inv.hp <= 0 || this.inv.hp >= floor || now - (this._lastHurt || 0) < rule.delay) { this._regenAcc = 0; return; }
     const foe = this.combat && this.combat.nearest && this.combat.nearest(this.player);
     if (foe && Math.hypot(foe.x - this.player.x, foe.y - this.player.y) < 320) { this._regenAcc = 0; return; }
     this._regenAcc = (this._regenAcc || 0) + RECOVERY.PER_SEC * delta / 1000;

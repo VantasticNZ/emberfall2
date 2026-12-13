@@ -85,7 +85,10 @@ export class Inventory {
   heal(n) { this.hp = Math.min(this.stats().maxHp, this.hp + Math.round(n)); return this.hp; }
 
   // ---- attributes -----------------------------------------------------------
-  attr(name) { return this.attrs[name] ?? 0; }
+  // an attribute = the base + what the WORN gear adds (the Pearl Circlet's cha: CHARMS-SPEC); owning a charm adds nothing
+  attr(name) { let v = this.attrs[name] ?? 0; for (const id of Object.values(this.equipment)) { if (!id) continue; let it; try { it = item(id); } catch (_) { continue; }
+    for (const e of (it && it.effects) || []) if (typeof e[name] === 'number') v += e[name]; } return v; }
+  baseAttr(name) { return this.attrs[name] ?? 0; }
   setAttr(name, v) { this.attrs[name] = v; return v; }
 
   // ---- skills ---------------------------------------------------------------

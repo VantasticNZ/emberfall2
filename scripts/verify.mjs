@@ -331,7 +331,11 @@ const tile = (px) => Math.round(px / TILE);
     teaches: [['src/systems/Economy.js', 'eff.teaches'], [S, 'learnBook(']],
     stagger: [['src/systems/Gear.js', 'e.stagger'], [S, 'gs.stagger']], quickDodge: [['src/systems/Gear.js', 'e.quickDodge'], [S, '.quickDodge']], firstStrike: [['src/systems/Gear.js', 'e.firstStrike'], [S, 'gs.firstStrike']],
   };
-  const DEFERRED_EFFECTS = ['frostResist', 'fireResist', 'luck', 'cha', 'purityAura', 'fuel', 'light', 'skillPoint', 'rent'];   // GEAR-SPEC §4 + DEFERRED row
+  // CHARMS-SPEC: the worn charms are read (cha -> Inventory.attr -> prices + dialogue checks; luck -> rollLoot; purityAura -> the mend)
+  CONSUMED.cha = [['src/systems/Inventory.js', 'e[name]'], ['src/systems/Economy.js', "attr('cha')"], ['src/systems/Social.js', "attr('cha')"]];
+  CONSUMED.luck = [['src/systems/Interactables.js', "attr('luck')"], ['src/systems/Interactables.js', 'pick.nothing && l < luck']];
+  CONSUMED.purityAura = [['src/systems/Gear.js', 'e.purityAura'], [S, 'gearStats(this.inv.equipment).purityAura']];
+  const DEFERRED_EFFECTS = ['frostResist', 'fireResist', 'fuel', 'light', 'skillPoint', 'rent'];   // GEAR-SPEC §4 + DEFERRED row
   const items = await import(pathToFileURL(join(ROOT, 'src/data/items/index.js')).href);
   const all = items.ITEMS || items.items; const arr = Array.isArray(all) ? all : Object.values(all);
   const keys = new Set(); for (const it of arr) for (const e of it.effects || []) for (const k of Object.keys(e)) keys.add(k);

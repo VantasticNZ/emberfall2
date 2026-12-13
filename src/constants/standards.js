@@ -143,6 +143,8 @@ export const RECOVERY = Object.freeze({
   DELAY_MS: 6000,      // [FEEL] calm this long after the last hit before regen starts
   PER_SEC: 2,          // [FEEL] hp per second (≈ 25 s from 0 to the floor at maxHp 100)
   FLOOR: 0.5,          // [DESIGN] regen stops at this fraction of maxHp — the rest is food / rest
+  WARM_FLOOR: 1,       // [DESIGN] the Hearth-Blessed Charm (purityAura, CHARMS-SPEC): mend all the way
+  WARM_DELAY_MS: 3000, // [FEEL] ...and start sooner
 });
 
 // NPC LIFE — per-agent jitter that keeps a crowd from moving in "creepy clockwork"

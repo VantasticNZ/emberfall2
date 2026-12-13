@@ -1,6 +1,6 @@
 // Gear self-test (docs/GEAR-SPEC.md §3). Plain Node + node:assert.
 import assert from 'node:assert/strict';
-import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from './Gear.js';
+import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal, recoveryRule } from './Gear.js';
 
 let n = 0; const pass = (m) => { n++; console.log('  ✓ ' + m); };
 console.log('Gear — self test\n');
@@ -30,4 +30,24 @@ pass('lifesteal heals 20% of damage dealt (at least 1), only with the flag');
   assert.equal(none.stagger, 0); assert.equal(none.quickDodge, 1); assert.equal(none.firstStrike, 1);
   pass('legendaries: the Masterwork staggers (30%), the Feather halves the dodge cooldown, the Quiet Knife doubles the first cut; nothing equipped = no effect');
 }
+// CHARMS-SPEC: a worn charm works; one in the bag does nothing
+{
+  const { Inventory } = await import('./Inventory.js');
+  const { rollLoot } = await import('./Interactables.js');
+  const { RECOVERY } = await import('../constants/standards.js');
+  const mem = { _d: {}, read(k) { return this._d[k] ?? null; }, write(k, v) { this._d[k] = v; } };
+  const inv = new Inventory({ storage: mem, slot: 'charm-test' }); const base = inv.attr('cha');
+  inv.add('pearl_circlet'); assert.equal(inv.attr('cha'), base, 'owning the circlet adds nothing');
+  inv.equip('pearl_circlet'); assert.equal(inv.attr('cha'), base + 2, 'wearing it adds +2 CHA'); assert.equal(inv.baseAttr('cha'), base);
+  inv.add('skyiron_charm'); inv.equip('skyiron_charm'); assert.equal(inv.attr('luck'), 1); assert.equal(inv.attr('cha'), base, 'one trinket slot: the charm replaced the circlet');
+  const table = { drops: [{ nothing: true, weight: 1 }, { gold: [1, 1], weight: 1 }] };
+  const seq = (xs) => { let i = 0; return () => xs[i++ % xs.length]; };
+  assert.deepEqual(rollLoot(table, seq([0.1, 0.9])), [], 'no luck: nothing is nothing');
+  assert.deepEqual(rollLoot(table, seq([0.1, 0.9]), 1), [{ gold: 1 }], 'luck 1: a nothing rolls again');
+  assert.deepEqual(recoveryRule(RECOVERY, false), { floor: RECOVERY.FLOOR, delay: RECOVERY.DELAY_MS });
+  assert.deepEqual(recoveryRule(RECOVERY, true), { floor: 1, delay: RECOVERY.WARM_DELAY_MS }, 'the Hearth-Blessed Charm mends to full, sooner');
+  assert.equal(gearStats({ trinket: 'blessed_charm' }).purityAura, true); assert.equal(gearStats({}).purityAura, false);
+  pass('charms: the circlet adds CHA only when worn, luck re-rolls a nothing, the blessed charm mends to full');
+}
+
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

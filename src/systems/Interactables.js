@@ -15,7 +15,8 @@ import { LOOT } from '../data/loot.js';
 
 /** Roll a weighted loot table id (or inline table) → a list of grant descriptors
  *  ({gold} | {item,n}). `rng` is a () => [0,1) so tests are deterministic. */
-export function rollLoot(table, rng = Math.random) {
+const luckOf = (inv) => (inv && inv.attr ? inv.attr('luck') : 0);
+export function rollLoot(table, rng = Math.random, luck = 0) {
   const t = typeof table === 'string' ? LOOT[table] : table;
   if (!t || !t.drops || !t.drops.length) return [];
   const rolls = t.rolls || 1, out = [];
@@ -23,6 +24,8 @@ export function rollLoot(table, rng = Math.random) {
   for (let r = 0; r < rolls; r++) {
     let x = rng() * total, pick = t.drops[t.drops.length - 1];
     for (const d of t.drops) { const w = d.weight || 1; if (x < w) { pick = d; break; } x -= w; }
+    // LUCK (the Sky-Iron Charm, CHARMS-SPEC): a 'nothing' rolls again, once per point
+    for (let l = 0; pick.nothing && l < luck; l++) { x = rng() * total; pick = t.drops[t.drops.length - 1]; for (const d of t.drops) { const w = d.weight || 1; if (x < w) { pick = d; break; } x -= w; } }
     if (pick.nothing) continue;
     if (pick.gold) out.push({ gold: pick.gold[0] + Math.floor(rng() * (pick.gold[1] - pick.gold[0] + 1)) });
     else { const n = pick.n ? pick.n[0] + Math.floor(rng() * (pick.n[1] - pick.n[0] + 1)) : 1; out.push({ item: pick.item, n }); }
@@ -47,7 +50,7 @@ export function grantLoot(grants, inv) {
 export function searchContainer(def, ctx) {
   if (ctx.mem.has(ctx.key)) return { already: true, granted: [] };
   if (def.locked && !(ctx.hasDeed && ctx.hasDeed(def.locked))) return { locked: def.locked, granted: [] };
-  const granted = grantLoot(rollLoot(def.loot, ctx.rng), ctx.inv);
+  const granted = grantLoot(rollLoot(def.loot, ctx.rng, luckOf(ctx.inv)), ctx.inv);
   ctx.mem.record(ctx.key);
   if (def.onSearch && ctx.recordDeed) for (const d of def.onSearch) if (d.deed) ctx.recordDeed(d.deed);
   return { granted };
@@ -57,7 +60,7 @@ export function searchContainer(def, ctx) {
  *  a flag so they stay broken. Returns the loot granted + any `reveal` target. */
 export function cutObject(def, ctx) {
   if (def.permanent && ctx.mem && ctx.key && ctx.mem.has(ctx.key)) return { already: true, granted: [] };
-  const granted = def.loot ? grantLoot(rollLoot(def.loot, ctx.rng), ctx.inv) : [];
+  const granted = def.loot ? grantLoot(rollLoot(def.loot, ctx.rng, luckOf(ctx.inv)), ctx.inv) : [];
   if (def.permanent && ctx.mem && ctx.key) ctx.mem.record(ctx.key);
   return { granted, reveal: def.reveal || null };
 }
