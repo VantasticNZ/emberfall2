@@ -21,6 +21,8 @@ import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
 import { pieceInChest, HEART_PIECES, PIECES_PER_HEART, heartMapSpots } from '../data/hearts.js';
 import { progressOf } from '../data/progress.js';
+import { weatherAt } from '../data/weather.js';
+import { WeatherLayer } from '../systems/WeatherLayer.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
 import { DepthSort, DEPTH } from '../systems/DepthSort.js';
@@ -348,7 +350,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
     if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
-    this._setAmbient((this.region?.mountain || this.region?.bog) ? 'amb_wind' : 'amb_birds');   // Peaks/Marsh = a desolate wind (no birds in the bog); green = birds
+    this._applyWeather(true); this._setAmbient(this._ambientFor());   // Peaks/Marsh = a desolate wind; green = birds; a rain day = rain (WEATHER-SPEC)
     this._setMusic(this._musicForRegion(this.region));                    // region music bed (crossfade), layered over ambient
     if (!this._prefetchQueued) { this._prefetchQueued = true; this.time.delayedCall(8000, () => this._prefetchAudio()); }   // later regions' beds, in the background
     if (this._worldResetNotice) this.time.delayedCall(600, () => this._banner('The world changed since your last save — returned to Greenhollow (your progress is kept).', 3400));
@@ -2637,14 +2639,28 @@ export class OverworldScene extends Phaser.Scene {
   }
   // REGION AMBIENT bed (OGA CC0 loops): birds in the green, wind in the Peaks. Swapped on region
   // change; looped + low. (Music beds layer on top once Van downloads them — leave the hook.)
+  // THE AMBIENT BED for where you are: rain on a rain day outdoors (birds go quiet), wind in the Peaks/Marsh, else birds
+  _ambientFor() { return this._weatherKind === 'rain' ? 'amb_rain' : (this.region?.mountain || this.region?.bog) ? 'amb_wind' : 'amb_birds'; }
+  // WEATHER (WEATHER-SPEC): from the day number + region (pure, data/weather.js); re-checked every 20 frames so a sleep,
+  // a region change or the Settings toggle shows at once. Never over the ending or credits. The layer sits under the HUD.
+  _applyWeather(force = false) {
+    if (!this.uiCamera) return;   // the screen camera resets the UI list when it is set up: wait for it (the 20-frame tick retries)
+    const key = this._inInterior ? null : (this.region?.key || 'Belt');
+    const kind = (this._endSeq || this._credits) ? 'clear' : weatherAt(this.tod ? this.tod.dayCount() : 0, key, { interior: this._inInterior });
+    const motion = bindings.options.weatherFx !== false, sig = kind + '|' + motion;
+    if (!force && sig === this._wxSig) return; this._wxSig = sig;
+    if (!this._weather) this._weather = new WeatherLayer(this, { depth: DEPTH.OVERLAY - 50, register: (o) => this._toScreen(o) });
+    const was = this._weatherKind; this._weatherKind = kind; this._weather.set(kind, { motion });
+    if (was !== undefined && was !== kind) this._setAmbient(this._ambientFor());
+  }
   _setAmbient(key) {
     if (this._ambKey === key) return; this._ambKey = key;
     if (this._amb) { this._amb.stop(); this._amb.destroy(); this._amb = null; }
     if (!key) return;
     if (!this.cache.audio.exists(key)) { this._ensureAudio(key, () => { if (this._ambKey === key) { this._ambKey = null; this._setAmbient(key); } }); return; }
     const a = bindings.options.audio;
-    this._amb = this.sound.add(key, { loop: true, volume: 0.5 * a.master * a.music });
-    this._amb.play();
+    this._amb = this.sound.add(key, { loop: true, volume: 0 }); this._amb.play();
+    this.tweens.add({ targets: this._amb, volume: 0.5 * a.master * a.music, duration: 1500 });   // beds fade in, never cut in (WEATHER-SPEC)
   }
   // REGION MUSIC bed — a looped track per region, CROSSFADED on region change, LAYERED OVER the
   // ambient (separate sound object), gated by the MUSIC volume slider (separate from SFX, which is
@@ -4226,6 +4242,8 @@ export class OverworldScene extends Phaser.Scene {
     this._ring[this._ri] = delta; this._ri = (this._ri + 1) % this._ring.length;
     if (delta > this._maxMs) this._maxMs = delta;
     this._tickRecovery(now, delta);
+    if ((this._wxTick = (this._wxTick || 0) + 1) % 20 === 0) this._applyWeather();
+    if (this._weather) this._weather.update(delta);
     this._updateWorldHud();
   }
   // RECOVERY: calm for DELAY_MS (no hit, no live foe near) → creep back to FLOOR×maxHp. Never above the floor, never
@@ -4443,7 +4461,7 @@ export class OverworldScene extends Phaser.Scene {
     this._sGold.setText(`${this.inv.gold}`);
     const ph = this.tod.phase();
     const phLabel = this._burning ? 'Night' : timeLabel(this.tod.frac());   // the CLOCK's words (data/time.js); the burning is at night, whatever the clock says
-    this._sTime.setText(`${phLabel} · Day ${this.tod.dayCount() + 1}`);
+    this._sTime.setText(`${phLabel}${this._weatherKind === 'rain' ? ' · Rain' : ''} · Day ${this.tod.dayCount() + 1}`);
     // the plate GROWS to fit its text (Van 2026-12-11: "Midday · Day 1" bled past the right edge) — BUILD-RULES I9
     if (this._statsPlate && this._statsPlateMin) {
       const m = this._statsPlateMin, need = Math.ceil(this._sTime.x + this._sTime.width + 12 - m.x);
