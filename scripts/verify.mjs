@@ -15,6 +15,7 @@
 
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
@@ -294,6 +295,34 @@ const tile = (px) => Math.round(px / TILE);
   }
   if (bad.length) fail('MYSTERY-THREADS violation(s):\n' + bad.map((s) => '      ' + s).join('\n'));
   else ok(`MYSTERY-THREADS: ${MYSTERY_THREADS.length} childhood threads each have their seed and their later payoff`);
+}
+
+// CHOICE-WEIGHT (docs/CHOICE-WEIGHT-SPEC.md §3/§7) — in a COVERED quest file every choice carries a gain AND a price,
+// each with the text the player sees; every item resolves. Reports whole-game coverage so the gap stays visible.
+{
+  const COVERED = ['greenhollow.js', 'greenhollow.side.js', 'greenhollow.slice.js'];   // phase 1; add a region file as it is weighted
+  const { item: itemDef } = await import('../src/data/items/index.js');
+  const known = (id) => { try { return !!itemDef(id); } catch (_) { return false; } };
+  const bad = []; let total = 0, weighted = 0, covered = 0;
+  for (const f of readdirSync(join(ROOT, 'src/data/quests')).filter((x) => x.endsWith('.js') && !x.includes('test') && x !== 'index.js')) {
+    const mod = await import(pathToFileURL(join(ROOT, 'src/data/quests', f)).href);
+    for (const v of Object.values(mod)) if (Array.isArray(v)) for (const q of v) for (const c of (q && q.choices) || []) {
+      total++; const g = c.gain, p = c.price, has = !!(g && g.text && p && p.text); if (has) weighted++;
+      if (!COVERED.includes(f)) continue; covered++;
+      if (!has) bad.push(`${f} ${q.id}/${c.id}: needs gain.text and price.text`);
+      for (const it of [g && g.item, p && p.item].filter(Boolean)) if (!known(it)) bad.push(`${f} ${q.id}/${c.id}: unknown item '${it}'`);
+    }
+  }
+  if (bad.length) fail('CHOICE-WEIGHT violation(s):\n' + bad.map((s) => '      ' + s).join('\n'));
+  else ok(`CHOICE-WEIGHT: ${covered} choices in covered regions each cost and pay; whole game ${weighted}/${total} weighted`);
+}
+
+// JOKES-PRESENT (CHOICE-WEIGHT-SPEC §6; Van 2026-12-13) — the load-bearing gags in src/data/jokes.js are still in their files.
+{
+  const { JOKES } = await import('../src/data/jokes.js');
+  const gone = JOKES.filter((j) => { try { return !readFileSync(join(ROOT, j.file), 'utf8').includes(j.find); } catch (_) { return true; } });
+  if (gone.length) fail('JOKES-PRESENT: gag(s) missing:\n' + gone.map((j) => `      ${j.id} (${j.what}): "${j.find}" not in ${j.file}`).join('\n'));
+  else ok(`JOKES-PRESENT: all ${JOKES.length} running gags are still in the game`);
 }
 
 // 8) CHANNELLED-NOT-OPEN — a `route:true` region must not contain a large open
