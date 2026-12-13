@@ -169,7 +169,7 @@ export class OverworldScene extends Phaser.Scene {
     this.player = new Character(this, start.x, start.y, { parts: childParts, facing: 'down', speed: this.isChild ? 130 : 150 });
     this.player.isAdult = !this.isChild; this.player.isMinor = this.isChild;
     if (!this.isChild) this._wearLook();   // put on the saved cut (loads it on demand)
-    if (!this.isChild) this.player.equip('sword');   // a CHILD carries no weapon
+    if (!this.isChild) this._wearWeapon();   // a CHILD carries no weapon
     this._syncArmourVisual();   // worn armour on load (age-gate); the adult swings a visible sword
     // y-sort the hero by its FEET LINE (the collision base = body bottom), so it sorts against
     // buildings/rocks/trees by where it meets the ground — the SAME anchor the pixel-truth collider
@@ -1274,7 +1274,7 @@ export class OverworldScene extends Phaser.Scene {
         // adult walked in shirtless with the child's hair seat — player-pass 2026-12-11). Same slots replace.
         // WARDROBE-SPEC §4: you grow up as YOURSELF (the child's skin + hair colour), not one fixed hero
         this._wearLook();
-        this.player.equip('sword'); this._scaleHead(this.player); this._syncArmourVisual();
+        this._wearWeapon(); this._scaleHead(this.player); this._syncArmourVisual();
         this._areaStack = []; this._inInterior = false;
         this.player.x = GREENHOLLOW.player.x; this.player.y = GREENHOLLOW.player.y; this.player.body.reset(this.player.x, this.player.y);
         this._unloadAllRegions(); this._maybeToggleRegion(true); this._restream(true);
@@ -3035,9 +3035,17 @@ export class OverworldScene extends Phaser.Scene {
   // trinkets change stats but have no body layer yet (flagged).
   _syncEquipVisual() {
     if (!this.player || !this.player.equip) return;
-    if (this.inv.equipped('weapon')) this.player.equip('sword'); else this.player.unequip && this.player.unequip('weapon');
+    if (this.inv.equipped('weapon')) this._wearWeapon(); else this.player.unequip && this.player.unequip('weapon');
     if (this.inv.equipped('shield')) this.player.equip('shield'); else this.player.unequip && this.player.unequip('shield');
     this._syncArmourVisual();
+  }
+  // A SWING PER WEAPON (WARDROBE-SPEC slice 3b): the equipped weapon's own look (its `worn` swing), else the plain sword.
+  _weaponPart() { const w = this.inv && this.inv.equipped('weapon'), k = w && (itemDef(w) || {}).worn; return k && PARTS[k] ? k : 'sword'; }
+  _wearWeapon() {
+    const k = this._weaponPart(), tok = this._weaponTok = (this._weaponTok || 0) + 1;   // H2: a slow load never lands over a newer pick
+    if (!PARTS[k].lazy) { this.player.equip(k); return; }
+    if (!this.player.equippedIn('weapon')) this.player.equip('sword');   // never weaponless while the new look loads
+    AssetLoader.ensure(this, k, () => { if (tok !== this._weaponTok || !this.player || !this.player.active) return; this.player.equip(k); });
   }
   // WORN ARMOUR (WARDROBE-SPEC slice 3): the body item's `worn` part is drawn on an ADULT (the art is cut for the grown body;
   // on the child's smaller frame it would float, so a child's armour counts but does not show)
@@ -3904,7 +3912,7 @@ export class OverworldScene extends Phaser.Scene {
     const col = combat ? DOLL_HELD_COL : 0;
     // body/clothes/hair (the worn rig) + the sword/shield parts when equipped (they show only in 'attack')
     const partKeys = [...this._playerParts];
-    if (hasWeapon) partKeys.push('sword');
+    if (hasWeapon) { const wp = this._weaponPart(); partKeys.push(this.textures.exists(`${PARTS[wp].layers[0].tex}__attack`) ? wp : 'sword'); }
     if (hasShield) partKeys.push('shield');
     const wornB = !this.isChild && this.inv && this.inv.equipped('body'), worn = wornB && (itemDef(wornB) || {}).worn;
     if (worn && PARTS[worn] && this.textures.exists(`${PARTS[worn].layers[0].tex}__idle`)) partKeys.push(worn);   // worn armour on the doll too

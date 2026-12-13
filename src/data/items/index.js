@@ -5,7 +5,7 @@
 //   value: base gold value (regional price modifiers in src/data/economy.js)
 //   effects: [{ atk,def,heal,food,fuel,teaches,skillPoint,rent,... }]
 //   equipSlot: 'weapon' | 'body' | 'trinket' (equippable types only)
-//   worn: the character part drawn while it is equipped (body armour; WARDROBE-SPEC slice 3) — a PARTS key in assets.js
+//   worn: the character part drawn while it is equipped (body armour, a weapon's own swing; WARDROBE-SPEC slice 3) — a PARTS key in assets.js
 // Consumed by Inventory (holdings) + Economy (transactions). No logic here.
 // =============================================================================
 
@@ -13,12 +13,12 @@ export const ITEMS = [
   // --- weapons -------------------------------------------------------------
   // The PRACTICE SWORD — a blunt wooden trainer. childSafe: a child may buy/own it (fists → stick → practice
   // sword); blunt: equipping it swings like a sword but does NOT cut/harvest (a trainer, not a live blade).
-  { id: 'wooden_sword', name: 'Wooden Practice Sword', type: 'weapon', tier: 1, value: 15, equipSlot: 'weapon', childSafe: true, blunt: true, effects: [{ atk: 3 }], note: 'A blunt wooden trainer — swings like a sword, bites like a stick. Safe for small hands.' },
+  { id: 'wooden_sword', name: 'Wooden Practice Sword', type: 'weapon', tier: 1, value: 15, equipSlot: 'weapon', worn: 'swing_wooden_sword', childSafe: true, blunt: true, effects: [{ atk: 3 }], note: 'A blunt wooden trainer — swings like a sword, bites like a stick. Safe for small hands.' },
   { id: 'steel_sword',  name: 'Steel Sword',  type: 'weapon', tier: 2, value: 80, equipSlot: 'weapon', effects: [{ atk: 8 }] },
-  { id: 'crag_maul',    name: 'Crag Maul',    type: 'weapon', tier: 3, value: 250, equipSlot: 'weapon', effects: [{ atk: 14 }] }, // SP2 bounty
-  { id: 'tideglass_blade', name: 'Tideglass Blade', type: 'weapon', tier: 3, value: 260, equipSlot: 'weapon', effects: [{ atk: 13 }] }, // ST4 bounty
+  { id: 'crag_maul',    name: 'Crag Maul',    type: 'weapon', tier: 3, value: 250, equipSlot: 'weapon', worn: 'swing_crag_maul', effects: [{ atk: 14 }] }, // SP2 bounty
+  { id: 'tideglass_blade', name: 'Tideglass Blade', type: 'weapon', tier: 3, value: 260, equipSlot: 'weapon', worn: 'swing_tideglass_blade', effects: [{ atk: 13 }] }, // ST4 bounty
   // dark gear — only stocked where the player is Corrupt (gating on the shop entry)
-  { id: 'corrupt_blade', name: 'Bloodbound Blade', type: 'weapon', tier: 3, value: 200, equipSlot: 'weapon', effects: [{ atk: 15, lifesteal: true }] },
+  { id: 'corrupt_blade', name: 'Bloodbound Blade', type: 'weapon', tier: 3, value: 200, equipSlot: 'weapon', worn: 'swing_corrupt_blade', effects: [{ atk: 15, lifesteal: true }] },
 
   // --- keepsakes (story mementos; not sold, not equipped) ------------------
   { id: 'wooden_toy', name: 'Wooden Toy', type: 'trinket', tier: 1, value: 0, effects: [], note: "Bram carved it for you. Not a sword — splinters are adventure enough at your age." },
@@ -38,9 +38,9 @@ export const ITEMS = [
   { id: 'pearl_circlet',  name: 'Pearl Circlet',  type: 'trinket', tier: 3, value: 220, equipSlot: 'trinket', effects: [{ cha: 2 }] }, // ST2
   { id: 'skyiron_charm',  name: 'Sky-Iron Charm', type: 'trinket', tier: 2, value: 150, equipSlot: 'trinket', effects: [{ luck: 1 }] }, // SP4
   // LEGENDARIES (src/data/legendaries.js): earned from a person, never sold (value 0), each changes HOW you fight
-  { id: 'hodge_masterwork', name: "Hodge's Masterwork", type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', effects: [{ atk: 11, stagger: 0.3 }], desc: 'Hits like a mule: one blow in three staggers the foe.' },
+  { id: 'hodge_masterwork', name: "Hodge's Masterwork", type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', worn: 'swing_hodge_masterwork', effects: [{ atk: 11, stagger: 0.3 }], desc: 'Hits like a mule: one blow in three staggers the foe.' },
   { id: 'hen_feather', name: "Henrietta's Feather", type: 'trinket', tier: 4, value: 0, legendary: true, equipSlot: 'trinket', effects: [{ quickDodge: 0.5 }], desc: 'Your dodge recovers twice as fast.' },
-  { id: 'quiet_knife', name: 'The Quiet Knife', type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', effects: [{ atk: 9, firstStrike: 2 }], desc: 'The first cut on an unhurt foe deals double.' },
+  { id: 'quiet_knife', name: 'The Quiet Knife', type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', worn: 'swing_quiet_knife', effects: [{ atk: 9, firstStrike: 2 }], desc: 'The first cut on an unhurt foe deals double.' },
   { id: 'shiny_pebble', name: 'Shiny Pebble', type: 'trinket', tier: 1, value: 4, stack: true, effects: [] },   // M4 dare: what Tam brought back out
   { id: 'humming_trinket', name: 'Humming Trinket', type: 'trinket', tier: 1, value: 0, equipSlot: 'trinket', effects: [] }, // CAM5 (priceless junk)
   // blessed gear — only stocked where the player is Pure

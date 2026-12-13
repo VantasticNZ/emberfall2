@@ -183,6 +183,12 @@ for (const [key, layers] of [['armour_leather', [['armour_leather', Z.torso + 1]
   if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
   PARTS[key] = { slot: 'armour', label: 'Armour', lazy: true, layers: layers.map(([tex, z]) => ({ tex, z })) };
 }
+// A SWING PER WEAPON (WARDROBE-SPEC slice 3b): scripts/bake_weapons.py recolours the sword's blade + trail per weapon.
+for (const wid of ['wooden_sword', 'crag_maul', 'tideglass_blade', 'corrupt_blade', 'hodge_masterwork', 'quiet_knife']) {
+  const key = `swing_${wid}`; if (PARTS[key]) throw new Error(`[assets] generated part ${key} collides with an existing part`);
+  PARTS[key] = { slot: 'weapon', label: 'Weapon', lazy: true, layers: [
+    { tex: `${key}_behind`, z: Z.weaponBehind, fw: 128, states: ['attack'] }, { tex: `${key}_front`, z: Z.weaponFront, fw: 128, states: ['attack'] }] };
+}
 // THE TAILOR'S CLOTHES (WARDROBE-SPEC slice 2): scripts/bake_cloth.py; the hero's own blue/black stay the original parts.
 for (const [list, partOf, slot, label, z] of [[SHIRT_COLOURS, shirtPart, 'torso', 'Shirt', Z.torso], [TROUSER_COLOURS, trouserPart, 'legs', 'Pants', Z.legs]]) {
   for (const c of list) {
