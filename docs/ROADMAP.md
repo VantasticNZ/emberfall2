@@ -31,7 +31,7 @@ Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items 
 ### Van's wishlist, 2026-12-13 (mapped onto the milestones; nothing here is dropped)
 | Wish (Van's words, short) | Where it lands | State / first step |
 |---|---|---|
-| "a mix of costs and benefits to all paths, all moralities" | 2 (Greenhollow), then every region in 3-6 | Phase 1 BUILT: `CHOICE-WEIGHT-SPEC.md`; 45/45 Greenhollow choices pay and cost; standing moves shop prices; the CHOICE-WEIGHT gate tracks whole-game coverage (45/132). Next: one region per pass; the dark-road fence vendor |
+| "a mix of costs and benefits to all paths, all moralities" | 2 (Greenhollow), then every region in 3-6 | BUILT for the whole game: `CHOICE-WEIGHT-SPEC.md`; 132/132 choices pay and cost; standing moves prices at Pem, the forges, Pell, Hesk and Saltbreak's market (which favours smugglers); the CHOICE-WEIGHT gate covers every quest file. Next: the dark-road fence vendor; dialogue that reads standing |
 | "the jokes and tricks and funny stuff still in" | standing rule | BUILT: `src/data/jokes.js` + the JOKES-PRESENT gate (16 gags); cameos CAM1-7, GAG1, EDG1-2 still in the quest data |
 | "Fable-esque chores to earn money" | 4 | The economy engine already has jobs (woodcutting, fishing, Hodge's helper, Pem's deliveries, a bounty board) but no scene runs them. Next: spec "Work" (a short timing game per chore: the anvil, the woodpile, the fishing spot, the delivery round), paid by the existing `doJob` |
 | "epic items actually worth (or needing) to get" | 4 | Today the best gear is tier 3 (atk 13-15); nothing is a must-have. Next: a few named legendaries each tied to a hard optional challenge, with a real use (a gate, a boss counter), shown on the progress page |

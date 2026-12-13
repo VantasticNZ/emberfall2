@@ -1,6 +1,8 @@
 # CHOICE WEIGHT — every choice costs something and pays something (HARD RULE 12)
 
-Status: SPEC + phase 1 build (2026-12-13). Van: "make sure there are mix of costs and benefits to all paths, all
+Status: BUILT for the whole game (2026-12-13): 132/132 choices cost and pay; shops in Greenhollow, Mirefen, the Peaks
+and Saltbreak read standing (Saltbreak's market reads the SMUGGLERS: the dark road shops cheap there). Phase 1 was
+Greenhollow; the Marsh, Peaks, Coast, Emberwood, Spire and cameos followed the same day. Van: "make sure there are mix of costs and benefits to all paths, all
 moralities ... if people decide to be bad and get bad prices and stuff there are some rewards ... all choices and
 actions should have decisions with costs and rewards ... really make people feel it and think." And: "make sure all
 the jokes and tricks and funny stuff is still in too." Decisions in §8 taken under the loop rule; Van may overturn.
