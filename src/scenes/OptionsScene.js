@@ -6,6 +6,7 @@
 // FLAG: controller navigation + on-screen glyphs are Gate-N polish (later).
 // =============================================================================
 
+import { saveSettings } from '../systems/settingsStore.js';
 import Phaser from 'phaser';
 import { ACTION_LABELS, bindings, resetBindings } from '../constants/controls.js';
 
@@ -78,7 +79,7 @@ export class OptionsScene extends Phaser.Scene {
   _wireInput() {
     const kb = this.input.keyboard;
     kb.on('keydown', (e) => {
-      if (this.rebinding) { if (e.code !== 'Escape') { this.im?.rebind(this.rebinding, keyName(e)); } this.rebinding = null; this._render(); return; }
+      if (this.rebinding) { if (e.code !== 'Escape') { this.im?.rebind(this.rebinding, keyName(e)); } this.rebinding = null; this._render(); this._save(); return; }
       if (this.confirming) { if (e.code === 'KeyY') { this.mods.confirmAdult(true); this.mods.set('adult_mode', true); } this.confirming = false; this._confirmTxt.setVisible(false); this._render(); return; }
       const code = e.code;
       if (code === 'Escape') return this._close();
@@ -101,14 +102,14 @@ export class OptionsScene extends Phaser.Scene {
   }
   _adjust(d) {
     const row = this.rows[this.sel];
-    if (row.k === 'slider') { const a = bindings.options.audio; a[row.key] = Phaser.Math.Clamp(+(a[row.key] + d * 0.1).toFixed(2), 0, 1); this.game.sound.volume = a.master; }
+    if (row.k === 'slider') { const a = bindings.options.audio; a[row.key] = Phaser.Math.Clamp(+(a[row.key] + d * 0.1).toFixed(2), 0, 1); const c = this.caller && this.scene.get(this.caller); if (c && c._applyVolumes) c._applyVolumes(); }   // every sound already scales by master: never ALSO set the global volume (it applied master twice)
     else if (row.k === 'aimInvert') bindings.options.aimInvert = !bindings.options.aimInvert;
     else if (row.k === 'threatInd') bindings.options.threatIndicators = !bindings.options.threatIndicators;
     else if (row.k === 'objArrow') bindings.options.objArrow = !bindings.options.objArrow;
     else if (row.k === 'weatherFx') bindings.options.weatherFx = bindings.options.weatherFx === false;
     else if (row.k === 'conscience') this._toggleConscience();
     else if (row.k === 'mod') this._toggleMod(row.id);
-    this._render();
+    this._render(); this._save();
   }
   _activate() {
     const row = this.rows[this.sel];
@@ -122,7 +123,9 @@ export class OptionsScene extends Phaser.Scene {
     else if (row.k === 'adultMaster') { this.mods.setAdultMaster(!this.mods.adultMasterEnabled); this._render(); }
     else if (row.k === 'reset') { resetBindings(); this._render(); }
     else if (row.k === 'close') this._close();
+    this._save();
   }
+  _save() { saveSettings(undefined, this.mods); }   // SETTINGS-SAVE-SPEC: saved on every change
   _toggleConscience() { const ow = this.caller && this.scene.get(this.caller); if (ow && ow.setConscience) ow.setConscience(!ow.conscienceOn()); }
   _toggleMod(id) {
     if (id === 'adult_mode' && !this.mods.adultConfirmed && this.mods.adultMasterEnabled && !this.mods.isOn('adult_mode')) {
@@ -134,7 +137,7 @@ export class OptionsScene extends Phaser.Scene {
     this.caller && this.scene.get(this.caller)?._applyBigHead?.();   // re-apply visible modifiers live
     this._render();
   }
-  _close() { if (this.caller) this.scene.resume(this.caller); this.scene.stop(); }
+  _close() { this._save(); if (this.caller) this.scene.resume(this.caller); this.scene.stop(); }
 
   _render() {
     for (let i = 0; i < VISIBLE; i++) {

@@ -8,7 +8,11 @@ import { OptionsScene } from './scenes/OptionsScene.js';
 import { PrototypeScene } from './scenes/PrototypeScene.js';   // ⚠ THROWAWAY world-migration Phase-0 prototype (NOT in the boot flow; start via scene.start('Prototype'))
 import { AssetSpikeScene } from './scenes/AssetSpikeScene.js'; // ⚠ THROWAWAY asset-load spike (NOT in the boot flow; start via scene.start('AssetSpike'))
 import { OverworldScene } from './scenes/OverworldScene.js';   // world-migration Phase 1 foundation (additive; NOT in boot flow; start via scene.start('Overworld'))
-import { TitleScene } from './scenes/TitleScene.js';           // game-start shell: title → char-select → intro → Overworld
+import { TitleScene } from './scenes/TitleScene.js';
+import { loadSettings } from './systems/settingsStore.js';
+import { bindings } from './constants/controls.js';
+
+loadSettings();   // SETTINGS-SAVE-SPEC: the player's volumes, keys and toggles, before any scene reads them           // game-start shell: title → char-select → intro → Overworld
 
 // Native render resolution; the canvas is FIT-scaled up to the window with
 // crisp pixels. Wide framing (24x13.5 tiles of 32px) so a 64px hero reads as a
@@ -45,7 +49,7 @@ const config = {
 const game = new Phaser.Game(config);
 
 // Dev aid: expose the game for live verification / gate testing in the browser.
-if (import.meta.env.DEV) window.__EMBER = game;
+if (import.meta.env.DEV) { window.__EMBER = game; game.__bindings = bindings; }   // the LIVE bindings (a test's own import() can get a separate module copy)
 
 // STALE-SCENE PREVENTATIVE (dev only) — Phaser scenes do NOT hot-reload; a long-lived tab would keep
 // running OLD code while Vite re-injects a fresh build stamp (PROCESS-RETRO: "new stamp, old world").

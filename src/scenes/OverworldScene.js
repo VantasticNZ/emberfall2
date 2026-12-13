@@ -22,6 +22,7 @@ import { creditRows } from '../data/credits.js';
 import { pieceInChest, HEART_PIECES, PIECES_PER_HEART, heartMapSpots } from '../data/hearts.js';
 import { progressOf } from '../data/progress.js';
 import { weatherAt } from '../data/weather.js';
+import { applySavedMods } from '../systems/settingsStore.js';
 import { WeatherLayer } from '../systems/WeatherLayer.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
@@ -286,7 +287,7 @@ export class OverworldScene extends Phaser.Scene {
     // (the iron shield is granted at the adult return — _doTimeSkip — not to a fresh CHILD; player-pass 2026-12-11)
     this.player_isAdult = true;
     this.pc = new PlayerCombat();
-    this.mods = new ModifierRegistry(undefined, { dev: false });   // for the Options menu (audio/modifier toggles)
+    this.mods = new ModifierRegistry(undefined, { dev: false }); applySavedMods(this.mods);   // for the Options menu (audio/modifier toggles)
     this.npcLife = new NpcLife(this);
     // combat runtime state (live only in a non-safe region; Greenhollow is safe)
     this.combat = null; this._bossActive = false; this.boss = null;
@@ -2616,6 +2617,8 @@ export class OverworldScene extends Phaser.Scene {
   }
   // THE BED LEVEL: full, ducked under a sting (50%), or ducked under the danger layer (40%), whichever is lower.
   _bedTarget() { const a = bindings.options.audio; let k = 1; if (this._tensionOn) k = Math.min(k, 0.4); if (this.time.now < (this._bedDuckUntil || 0)) k = Math.min(k, 0.5); return 0.55 * a.master * a.music * k; }
+  // a volume slider moved: re-level the live beds (music, ambient, danger layer) at once
+  _applyVolumes() { const a = bindings.options.audio; this._applyBedLevel(150); if (this._amb) { this.tweens.killTweensOf(this._amb); this._amb.setVolume(0.5 * a.master * a.music); } if (this._tension && this._tensionOn) { this.tweens.killTweensOf(this._tension); this._tension.setVolume(0.5 * a.master * a.music); } }
   _applyBedLevel(ms = 600) { if (!this._mus) return; this.tweens.killTweensOf(this._mus); this.tweens.add({ targets: this._mus, volume: this._bedTarget(), duration: ms }); }
   // THE DANGER LAYER (MUSIC-SPEC §4): any awake enemy (or a boss fight) ducks the bed and fades in a low pulse; it eases
   // out 2.5 s after the last enemy sleeps or dies, so an enemy roaming at the edge does not make it flutter.
