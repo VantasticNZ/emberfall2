@@ -12,6 +12,7 @@
 import { defaultStorage } from './storage.js';
 import { item } from '../data/items/index.js';
 import { BALANCE, BODY_STATES } from '../data/economy.js';
+import { heartBonus } from '../data/hearts.js';
 
 export class Inventory {
   constructor(opts = {}) {
@@ -35,6 +36,7 @@ export class Inventory {
     this.foodMeter = 50;    // 0..foodMax; ~middle = 'normal'
     this.bodyState = 'normal';
     this.property = {};     // id -> { rent }
+    this.heartPieces = [];  // found heart-piece ids (docs/HEART-PIECES-SPEC.md); whole hearts raise maxHp
     return this;
   }
 
@@ -75,8 +77,11 @@ export class Inventory {
       (item(id).effects || []).forEach((e) => { if (e.atk) atk += e.atk; if (e.def) def += e.def; });
     }
     const body = BODY_STATES[this.bodyState] || BODY_STATES.normal;
-    return { atk, def, maxHp: Math.round(BALANCE.baseMaxHp * body.maxHpMult), speed: body.speed };
+    return { atk, def, maxHp: Math.round((BALANCE.baseMaxHp + heartBonus(this.heartPieces)) * body.maxHpMult), speed: body.speed };
   }
+  /** Record a found heart piece; returns { count, grew } or null if already found. */
+  addHeartPiece(id) { if (this.heartPieces.includes(id)) return null; const before = heartBonus(this.heartPieces); this.heartPieces.push(id);
+    return { count: this.heartPieces.length, grew: heartBonus(this.heartPieces) > before }; }
   heal(n) { this.hp = Math.min(this.stats().maxHp, this.hp + Math.round(n)); return this.hp; }
 
   // ---- attributes -----------------------------------------------------------
@@ -93,7 +98,7 @@ export class Inventory {
     return {
       v: 1, gold: this.gold, level: this.level, hp: this.hp, items: this.items,
       equipment: this.equipment, skills: this.skills, skillPoints: this.skillPoints,
-      attrs: this.attrs, foodMeter: this.foodMeter, bodyState: this.bodyState, property: this.property,
+      attrs: this.attrs, foodMeter: this.foodMeter, bodyState: this.bodyState, property: this.property, heartPieces: this.heartPieces,
     };
   }
   hydrate(d) {
@@ -109,6 +114,7 @@ export class Inventory {
     this.foodMeter = d.foodMeter ?? 50;
     this.bodyState = d.bodyState || 'normal';
     this.property = d.property || {};
+    this.heartPieces = Array.isArray(d.heartPieces) ? d.heartPieces : [];
     return true;
   }
   save() { this.storage.write(this.key(), JSON.stringify(this.serialize())); return this; }

@@ -165,4 +165,19 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
   pass('save -> reload: gold + items + equipment + skills all restored (property persists in the deed system)');
 }
 
+// HEART PIECES (docs/HEART-PIECES-SPEC.md): only whole hearts raise max HP; a piece counts once; they survive a save.
+{
+  const store = memoryStorage(); const inv = new Inventory({ storage: store }); const base = inv.stats().maxHp;
+  const r1 = inv.addHeartPiece('hp_a'); inv.addHeartPiece('hp_b'); inv.addHeartPiece('hp_c');
+  assert.equal(inv.stats().maxHp, base, 'three pieces do not raise max HP');
+  assert.deepEqual(r1, { count: 1, grew: false });
+  assert.equal(inv.addHeartPiece('hp_a'), null, 'the same piece twice gives nothing');
+  const r4 = inv.addHeartPiece('hp_d');
+  assert.deepEqual(r4, { count: 4, grew: true }); assert.equal(inv.stats().maxHp, base + 20, 'the fourth grows a heart (+20)');
+  inv.save(); const inv2 = new Inventory({ storage: store }); inv2.load();
+  assert.equal(inv2.heartPieces.length, 4); assert.equal(inv2.stats().maxHp, base + 20);
+  const old = new Inventory({ storage: memoryStorage() }); old.hydrate({ gold: 5 }); assert.deepEqual(old.heartPieces, []);
+  pass('heart pieces: whole hearts only (+20 per four), a piece counts once, saved + reloaded, old saves load with none');
+}
+
 console.log(`\nALL ${n} CHECKS PASSED ✅`);
