@@ -300,7 +300,7 @@ export class EnemyController {
       if (e.mon.canBeInterrupted()) { e.mon.interrupt(); out.push({ e, outcome: 'interrupted' }); this._flash(e); continue; }
       const angle = this._angleTo(e, player);                    // 'flank' bypasses a guard
       const aoe = e.mon.count > 1;                                // swarm: clear several per swing
-      const r = e.mon.hit(dmg, { angle, tool: opts.tool, aoe, aoeCount: 99 });
+      const r = e.mon.hit(opts.dmgFor ? opts.dmgFor(e, dmg) : dmg, { angle, tool: opts.tool, aoe, aoeCount: 99 });   // dmgFor: per-foe damage (GEAR-SPEC §5, the Quiet Knife's first cut)
       if (r.reason === 'invulnerable') { this.onPlayerRecoil(r.recoil || e.stats.dmg); out.push({ e, outcome: 'recoil' }); continue; }
       if (r.blocked) { out.push({ e, outcome: r.reason }); this._guardSpark(e); continue; }
       // a clean hit (or swarm kills)

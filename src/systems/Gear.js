@@ -16,12 +16,13 @@ export const GEAR = Object.freeze({
 
 // sum the equipped items' effects (slot -> item id map)
 export function gearStats(equipment = {}) {
-  const s = { atk: 0, def: 0, block: null, lifesteal: false, frostResist: false, fireResist: false };
+  const s = { atk: 0, def: 0, block: null, lifesteal: false, frostResist: false, fireResist: false, stagger: 0, quickDodge: 1, firstStrike: 1 };
   for (const [slot, id] of Object.entries(equipment)) {
     if (!id) continue; let it; try { it = item(id); } catch (_) { continue; } if (!it) continue;
     for (const e of it.effects || []) {
       if (e.atk) s.atk += e.atk; if (e.def) s.def += e.def;
       if (slot === 'shield' && e.block != null) s.block = e.block;
+      if (e.stagger) s.stagger = Math.max(s.stagger, e.stagger); if (e.quickDodge) s.quickDodge = Math.min(s.quickDodge, e.quickDodge); if (e.firstStrike) s.firstStrike = Math.max(s.firstStrike, e.firstStrike);
       if (e.lifesteal) s.lifesteal = true; if (e.frostResist) s.frostResist = true; if (e.fireResist) s.fireResist = true;
     }
   }

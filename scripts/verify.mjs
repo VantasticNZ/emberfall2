@@ -329,6 +329,7 @@ const tile = (px) => Math.round(px / TILE);
     block: [['src/systems/Gear.js', 'e.block'], [S, 'shieldBlock(']], lifesteal: [['src/systems/Gear.js', 'e.lifesteal'], [S, 'lifestealHeal(']],
     heal: [[S, 'e.heal']], food: [[S, 'e.food']], sharpen: [[S, 'e.sharpen']],
     teaches: [['src/systems/Economy.js', 'eff.teaches'], [S, 'learnBook(']],
+    stagger: [['src/systems/Gear.js', 'e.stagger'], [S, 'gs.stagger']], quickDodge: [['src/systems/Gear.js', 'e.quickDodge'], [S, '.quickDodge']], firstStrike: [['src/systems/Gear.js', 'e.firstStrike'], [S, 'gs.firstStrike']],
   };
   const DEFERRED_EFFECTS = ['frostResist', 'fireResist', 'luck', 'cha', 'purityAura', 'fuel', 'light', 'skillPoint', 'rent'];   // GEAR-SPEC §4 + DEFERRED row
   const items = await import(pathToFileURL(join(ROOT, 'src/data/items/index.js')).href);

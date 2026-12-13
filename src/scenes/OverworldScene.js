@@ -58,7 +58,8 @@ import { buildingDeed, BUILDING_DEEDS, HOME_SELL_PCT, RENT_LEVELS } from '../dat
 import { shop as shopDef, buyPrice, sellPrice, availableStock, doJob, learnBook } from '../systems/Economy.js';
 import { JOBS } from '../data/economy.js';
 import { WorkGame } from '../systems/WorkGame.js';
-import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from '../systems/Gear.js';   // GEAR-SPEC: equipment reaches combat
+import { gearStats, attackDamage, damageTaken, shieldBlock, lifestealHeal } from '../systems/Gear.js';
+import { LEGENDARIES } from '../data/legendaries.js';   // GEAR-SPEC: equipment reaches combat
 import { ShopStock } from '../systems/ShopStock.js';
 import { ENTRANCES } from '../data/entrances.js';
 import { generateDungeon, generateCave } from '../data/gen/index.js';
@@ -2217,6 +2218,22 @@ export class OverworldScene extends Phaser.Scene {
     const line = W.w.lines && W.w.lines[g.verdict()];
     if (line) this._banner(W.w.who ? `${W.w.who}: "${line}"` : line, 2600);
     this._lastWork = { job: W.job.id, gold: r.gold, verdict: g.verdict(), hits: g.hits() };
+    if (W.job.id === 'smithing_help' && g.verdict() === 'great') { const sy = this.save.state.systems || (this.save.state.systems = {}); sy.counters = sy.counters || {}; sy.counters.anvilGreat = (sy.counters.anvilGreat || 0) + 1; if (this.saveGame) this.saveGame(); }   // toward Hodge's Masterwork
+  }
+  // LEGENDARIES (GEAR-SPEC §5): the giver hands over an earned legendary once, in their own words
+  _legendCtx() {
+    const sy = this.save.state.systems || {};
+    return { adult: !this.isChild, counters: sy.counters || {}, fence: sy.fence || {}, deed: (d) => this.karma.hasDeed(d), standing: (k) => this._standing(k) };
+  }
+  _legendGift(n) {
+    if (this._dlg || this._shopOpen || this._topicsOpen) return false;
+    const sy = this.save.state.systems || (this.save.state.systems = {}); const got = sy.legends || (sy.legends = {});
+    const L = LEGENDARIES.find((l) => l.giver === n.name && !got[l.id] && l.earned(this._legendCtx())); if (!L) return false;
+    got[L.id] = true; this.inv.add(L.item, 1); if (this.inv.save) this.inv.save(); if (this.saveGame) this.saveGame();
+    this._startGreeting(n.name, L.lines);
+    const it = itemDef(L.item); this._sfx('sting_secret', 0.8);
+    this._showChoiceLedger(`LEGENDARY: ${it.name}. ${it.desc || ''}`, null);
+    return true;
   }
   // THE FENCE (docs/FENCE-SPEC.md) --------------------------------------------------------------------------------
   _fenceDef(shopId = this._shopId) { const sh = shopDef(shopId); return (sh && sh.fence) || null; }
@@ -2359,11 +2376,13 @@ export class OverworldScene extends Phaser.Scene {
     // COMBAT damage only OUTSIDE a safe zone AND outside the town safe-hub (Peaks town = sword inert for combat).
     if (!this.combat || this.region?.safeZone || this._inSafeHub() || this.isChild) return;   // a CHILD deals no combat damage (age-gate, sys 1) — they can still cut foliage above
     const gs = gearStats(this.inv.equipment), sharp = this._sharpHits > 0 && this.inv.equipped('weapon') ? 2 : 0, dmg = attackDamage(COMBAT.ATTACK_DAMAGE, gs.atk + sharp);   // GEAR-SPEC §3: the weapon in hand sets the damage
-    const out = this.combat.playerAttack(this.player, dmg, { tool: this.playerAttackTool() });
+    const first = gs.firstStrike > 1 ? (e, d) => (e.mon && e.mon.count <= 1 && e.mon.hp >= e.mon.maxHp ? Math.round(d * gs.firstStrike) : d) : null;   // the Quiet Knife: the first cut on an unhurt foe
+    const out = this.combat.playerAttack(this.player, dmg, { tool: this.playerAttackTool(), dmgFor: first });
     this._lastSwingDmg = dmg;
     for (const r of out) {
       if (r.outcome === 'hit' || r.outcome === 'swarm') {
         if (sharp) this._sharpHits--;   // the whetstone's edge wears with use
+        if (gs.stagger && !r.killed && r.e && (this._rand || Math.random)() < gs.stagger) { this.combat.stagger(r.e); this._lastStagger = this.time.now; }   // Hodge's Masterwork rattles them
         if (gs.lifesteal) { const h = lifestealHeal(dmg, true), mx = this.inv.stats().maxHp; if (this.inv.hp < mx) this.inv.hp = Math.min(mx, this.inv.hp + h); }   // the Bloodbound Blade drinks
         this._sfx('sfx_hit', r.killed ? 0.85 : 0.7);
         if (r.e && r.e.spr) this._bloodFx(r.e.spr.x, r.e.spr.y, r.killed);   // gore modifier (item 2)
@@ -2396,7 +2415,10 @@ export class OverworldScene extends Phaser.Scene {
   _tryDodge() {
     const now = this.time.now; let { dx, dy } = this._inputDir;
     if (!dx && !dy) { const f = FACE_VEC[this.player.facing] || FACE_VEC.down; dx = f.x; dy = f.y; }
-    if (this.pc.dodge(now, dx, dy)) this._rollFx(dx, dy);   // a real TUMBLE (built from the live composite; was a squash stopgap)
+    if (this.pc.dodge(now, dx, dy)) {
+      const q = gearStats(this.inv.equipment).quickDodge; if (q < 1) this.pc.dodgeReadyAt = now + (this.pc.dodgeReadyAt - now) * q;   // Henrietta's Feather
+      this._rollFx(dx, dy);
+    }   // a real TUMBLE (built from the live composite; was a squash stopgap)
   }
   // ROLL (Van 2026-12-11 "could you custom make... roll?"): no library sheet has a roll, and per-layer sheets
   // would be needed for every outfit/weapon. Instead SNAPSHOT the player's live composite (whatever they wear),
@@ -2627,6 +2649,7 @@ export class OverworldScene extends Phaser.Scene {
     // whole confront ladder; a deliberate "I'll settle up" instead of waiting out the comply window).
     if (n.role === 'guard' && this._fineOwed > 0) { this._confront = null; this._guardConfront(null); return; }
     this._tallyGreet(n);   // talking to ANYONE is saying hello (M1 'greet'): quest-givers and keepers count too
+    if (this._legendGift(n)) return;       // a LEGENDARY earned from this person (src/data/legendaries.js): given once, in their words
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
     if (n.shop && !this._fenceOpensFor(n.shop)) { if (n.topics) this._openTopics(n); else this._startGreeting(n.name, n.greeting || ['...']); return; }   // the fence plays dumb (FENCE-SPEC §2)

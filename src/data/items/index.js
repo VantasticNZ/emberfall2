@@ -36,6 +36,10 @@ export const ITEMS = [
   // --- trinkets ------------------------------------------------------------
   { id: 'pearl_circlet',  name: 'Pearl Circlet',  type: 'trinket', tier: 3, value: 220, equipSlot: 'trinket', effects: [{ cha: 2 }] }, // ST2
   { id: 'skyiron_charm',  name: 'Sky-Iron Charm', type: 'trinket', tier: 2, value: 150, equipSlot: 'trinket', effects: [{ luck: 1 }] }, // SP4
+  // LEGENDARIES (src/data/legendaries.js): earned from a person, never sold (value 0), each changes HOW you fight
+  { id: 'hodge_masterwork', name: "Hodge's Masterwork", type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', effects: [{ atk: 11, stagger: 0.3 }], desc: 'Hits like a mule: one blow in three staggers the foe.' },
+  { id: 'hen_feather', name: "Henrietta's Feather", type: 'trinket', tier: 4, value: 0, legendary: true, equipSlot: 'trinket', effects: [{ quickDodge: 0.5 }], desc: 'Your dodge recovers twice as fast.' },
+  { id: 'quiet_knife', name: 'The Quiet Knife', type: 'weapon', tier: 4, value: 0, legendary: true, equipSlot: 'weapon', effects: [{ atk: 9, firstStrike: 2 }], desc: 'The first cut on an unhurt foe deals double.' },
   { id: 'shiny_pebble', name: 'Shiny Pebble', type: 'trinket', tier: 1, value: 4, stack: true, effects: [] },   // M4 dare: what Tam brought back out
   { id: 'humming_trinket', name: 'Humming Trinket', type: 'trinket', tier: 1, value: 0, equipSlot: 'trinket', effects: [] }, // CAM5 (priceless junk)
   // blessed gear — only stocked where the player is Pure

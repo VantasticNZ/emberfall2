@@ -24,4 +24,10 @@ pass('gearStats sums ATK/DEF, takes the shield block, flags lifesteal/resists, i
 assert.equal(lifestealHeal(26, true), 5); assert.equal(lifestealHeal(26, false), 0); assert.equal(lifestealHeal(2, true), 1);
 pass('lifesteal heals 20% of damage dealt (at least 1), only with the flag');
 
+{
+  const m = gearStats({ weapon: 'hodge_masterwork', trinket: 'hen_feather' }), q = gearStats({ weapon: 'quiet_knife' }), none = gearStats({});
+  assert.equal(m.stagger, 0.3); assert.equal(m.quickDodge, 0.5); assert.equal(m.atk, 11); assert.equal(q.firstStrike, 2); assert.equal(q.atk, 9);
+  assert.equal(none.stagger, 0); assert.equal(none.quickDodge, 1); assert.equal(none.firstStrike, 1);
+  pass('legendaries: the Masterwork staggers (30%), the Feather halves the dodge cooldown, the Quiet Knife doubles the first cut; nothing equipped = no effect');
+}
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

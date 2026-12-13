@@ -14,5 +14,7 @@ export const ITEM_IDS = ids(
   'meat_pie', 'minor_potion', 'peak_mail', 'pearl_circlet', 'rope', 'saltbreak_shop', 'skyiron_charm',
   'steel_sword', 'stew', 'tideglass_blade', 'timber', 'torch', 'whetstone', 'wooden_sword',
   'wooden_shield', 'iron_shield', 'tower_shield', 'wooden_toy',
-  'hen_egg', 'honey_twist', 'shiny_pebble',   // CHOICE-WEIGHT gains (docs/CHOICE-WEIGHT-SPEC.md)
+  'hen_egg', 'honey_twist', 'shiny_pebble',
+  'hodge_masterwork', 'hen_feather', 'quiet_knife',   // LEGENDARIES (src/data/legendaries.js, GEAR-SPEC §5)
+    // CHOICE-WEIGHT gains (docs/CHOICE-WEIGHT-SPEC.md)
 );
