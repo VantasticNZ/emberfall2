@@ -18,4 +18,7 @@ export const JOKES = [
   { id: 'pie_blow',       file: 'src/data/items/index.js',              find: 'blow on it',                      what: 'the meat pie (CAM7)' },
   { id: 'poke_kids',      file: 'src/scenes/OverworldScene.js',         find: 'Ow! Quit it!',                    what: 'poking villagers' },
   { id: 'ada_always',     file: 'src/data/quests/greenhollow.js',       find: 'Ada will ALWAYS have seen.',      what: 'the hen\'s owner' },
+  { id: 'mike_hunt',      file: 'src/data/quests/sunderedpeaks.side.js', find: 'Mike Hunt',                      what: 'the mine owner\'s name (SP3)' },
+  { id: 'barber',         file: 'src/data/quests/tidewreck.side.js',     find: 'The Barber of Saltbreak',        what: 'the barber paradox (PH2)' },
+  { id: 'frog',           file: 'src/data/quests/ashenmarsh.side.js',    find: 'Beaten by a frog',               what: 'the Frog of the Fen (SA4)' },
 ];

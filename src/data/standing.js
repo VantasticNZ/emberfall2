@@ -12,6 +12,8 @@ export const SHOP_STANDING = Object.freeze({
   hodge_forge: ['greenhollow', 'hodge'],
   bram_forge: ['greenhollow', 'bram'],
   mirefen_trader: ['mirefen', 'pell'],
+  peaks_merchant: ['peaks', 'miners'],         // Pedlar Hesk trades with the town and its miners
+  saltbreak_market: ['saltbreak', 'smugglers'], // "contraband's cheaper cousin": the free-traders' friends shop cheap (a dark-road reward)
 });
 
 // the buy-price multiplier for a shop, from a standing lookup

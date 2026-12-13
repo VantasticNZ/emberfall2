@@ -25,10 +25,10 @@ export const SUNDERED_PEAKS = [
       { id: 'route', desc: 'Find the route up — a local knows it, but the town is split.' },
     ],
     choices: [
-      { id: 'lean_workers', label: 'Stand with the miners', impact: 'good',
+      { id: 'lean_workers', gain: { standing: { miners: 2 }, text: 'The miners guide you up (Pedlar Hesk\'s friend price)' }, price: { standing: { owner: -2 }, text: 'The mine owner will not forget whose side you took' }, label: 'Stand with the miners', impact: 'good',
         karma: { morality: 10 }, deed: 'lean_workers', unlocks: ['SP1', 'SP2', 'SP3'], ending: '',
         note: 'The miners guide you up + open the Peaks side web; seeds the SP3 dispute.' },
-      { id: 'lean_owner', label: 'Side with the owner (Mike Hunt)', impact: 'dark',
+      { id: 'lean_owner', gain: { gold: 30, standing: { owner: 2 }, text: 'The owner\'s retainer (+30g)' }, price: { standing: { miners: -3 }, text: 'The miners close ranks; Hesk marks you up' }, label: 'Side with the owner (Mike Hunt)', impact: 'dark',
         karma: { purity: -10 }, deed: 'lean_owner', ending: 'T-lean',
         note: 'Power has its uses; the miners close ranks against you.' },
     ],
@@ -71,7 +71,7 @@ export const SUNDERED_PEAKS = [
       { id: 'shard', desc: 'Claim Shard #2.' },
     ],
     choices: [
-      { id: 'clear', label: 'Grapple + defeat the Sentinel -> Shard #2 + the truth', impact: 'neutral',
+      { id: 'clear', gain: { text: 'The grapple, the second shard, and a new heart' }, price: { text: 'Proof the Order chose the lie. It is heavy to carry.' }, label: 'Grapple + defeat the Sentinel -> Shard #2 + the truth', impact: 'neutral',
         karma: {}, ending: '',
         note: 'The grapple tool, the second shard, and proof the Order chose the lie.' },
     ],

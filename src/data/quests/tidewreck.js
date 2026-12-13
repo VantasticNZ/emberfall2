@@ -24,10 +24,10 @@ export const TIDEWRECK_COAST = [
       { id: 'lean', desc: 'Lean toward the smugglers or the harbour authority.' },
     ],
     choices: [
-      { id: 'lean_smugglers', label: 'Lean toward the smugglers', impact: 'dark',
+      { id: 'lean_smugglers', gain: { standing: { smugglers: 2 }, text: 'The free-traders take you in (contraband prices at Saltbreak\'s market)' }, price: { standing: { harbour: -2 }, text: 'The harbourmaster watches you now' }, label: 'Lean toward the smugglers', impact: 'dark',
         karma: { purity: -10 }, deed: 'lean_smugglers', ending: '',
         note: 'The free-traders take you in; the harbourmaster watches you.' },
-      { id: 'lean_authority', label: 'Lean toward the harbour authority', impact: 'good',
+      { id: 'lean_authority', gain: { standing: { harbour: 2 }, gold: 15, text: 'The harbourmaster\'s trust, and a warden\'s fee (+15g)' }, price: { standing: { smugglers: -2 }, text: 'The smugglers go quiet around you (the market\'s cheap stock dries up)' }, label: 'Lean toward the harbour authority', impact: 'good',
         karma: { purity: 10 }, deed: 'lean_authority', ending: '',
         note: 'The harbourmaster trusts you; the smugglers go quiet around you.' },
     ],
@@ -66,7 +66,7 @@ export const TIDEWRECK_COAST = [
       { id: 'shard', desc: 'Claim Shard #3.' },
     ],
     choices: [
-      { id: 'clear', label: 'Hookshot + defeat the Tideward -> Shard #3 + the betrayal truth', impact: 'neutral',
+      { id: 'clear', gain: { text: 'The hookshot, the third shard, and a new heart' }, price: { text: 'A betrayal under the water, and it looks familiar' }, label: 'Hookshot + defeat the Tideward -> Shard #3 + the betrayal truth', impact: 'neutral',
         karma: {}, ending: '',
         note: 'The hookshot tool, the third shard, and the betrayal that foreshadows Sela (M17).' },
     ],
