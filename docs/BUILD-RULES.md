@@ -172,3 +172,10 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   always hit 12), the house was sold as a do-nothing shop item, books could not be read. A consumer in a system the
   scene never calls does not count. Enforced by: verify ITEM-EFFECTS-CONSUMED; `src/systems/Gear.js` (+ unit test);
   runtime T29 (a real J: steel out-hits wood; armour and the shield's block cut a hit).
+- **I38 — The HUD's words match the story's words, and every hint is readable.** The clock read "Midday" over the first
+  quest, "A Greenhollow Morning", because the label came from the gameplay phase ('day' runs 7am-5pm), not the hour. The
+  HUD now takes its words from the clock (`timeLabel` in `src/data/time.js`: Morning / Midday / Afternoon / Evening /
+  Night). Key hints ("Enter select · Esc back") were #6a6050 on near-black, about 3:1, below the 4.5:1 small-text bar;
+  every hint now uses `HINT_COLOUR` from `src/constants/standards.js` (about 6.5:1). Never hand-pick a dim hint colour.
+  Found 2026-12-14 in a first-hour audit (fresh save, title to first quest, real keys). Enforced by:
+  `TimeOfDay.test.js` (a new game reads Morning); the shared constant; eyes-on.
