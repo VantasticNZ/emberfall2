@@ -7,6 +7,8 @@ import { Character } from '../systems/Character.js';
 import { defaultStorage } from '../systems/storage.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { AssetLoader } from '../art/AssetLoader.js';
+import { ColdOpen } from './ColdOpen.js';
+import { HERO } from '../data/hero.js';
 
 const SAVE_KEY = 'emberfall:world:overworld';
 const PRESET_KEY = 'ember:childPreset';
@@ -36,6 +38,10 @@ const INTRO_CARDS = [
   'Then the First Flame — the Ember — came up out of the deep, and gave the world its warmth.\n\nThe Oracles shared it: a kept hearth-fire for every village, so none would be cold again.',
   'They built the chapels to bless the flames, and the land took the Ember\'s name.\n\nEmberfall.',
 ];
+
+// the bridge from the flash-forward back to the childhood (OPENING-HOOK-SPEC §3 step 6)
+const COLD_OPEN_BRIDGE = 'Ten winters before that, and a few more...';
+const COLD_SEEN_KEY = 'ember:coldOpenSeen';
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -168,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
     const n = BASES[this._bsel].styles.length; this._ssel = (this._ssel + d + n) % n;
     this._buildPreview(); this._render();
   }
-  _onEsc() { if (this._mode === 'select') { this._buildMenu(); this._mode = 'menu'; } else if (this._mode === 'cards') this._skipCards(); }
+  _onEsc() { if (this._mode === 'select') { this._buildMenu(); this._mode = 'menu'; } else if (this._mode === 'cards') this._skipCards(); else if (this._mode === 'coldopen') this._skipColdOpen(); }
 
   _curParts() {
     const b = BASES[this._bsel];
@@ -183,7 +189,7 @@ export class TitleScene extends Phaser.Scene {
       if (k === 'new') return this._buildSelect();
     } else if (this._mode === 'select') {
       store.write(PRESET_KEY, this._curParts().join('|'));   // full L1-complete parts list
-      this._playCards(INTRO_CARDS, () => this._startGame(true));
+      this._playColdOpen(() => this._playCards([COLD_OPEN_BRIDGE, ...INTRO_CARDS], () => this._startGame(true)));
     } else if (this._mode === 'cards') this._advanceCard();
   }
 
@@ -209,6 +215,20 @@ export class TitleScene extends Phaser.Scene {
       this.add.existing(ch); if (ch.body) ch.body.enable = false; ch.setScale(4); this._preview = ch;
     } catch (_) { this._preview = null; }
   }
+
+  // ---- COLD OPEN (docs/OPENING-HOOK-SPEC.md): the grown hero climbs the Spire stair, then the myth cards -------
+  // Esc does nothing the first time (the same rule as the myth cards); after 'ember:coldOpenSeen', it skips it.
+  _playColdOpen(onDone) {
+    this._mode = 'coldopen';
+    this._coldSkippable = !!store.read(COLD_SEEN_KEY);
+    this._clear(); if (this._backdrop) this._backdrop.setVisible(false);
+    this._cold = new ColdOpen(this, { parts: HERO, onDone: () => {
+      store.write(COLD_SEEN_KEY, '1'); this._cold = null;
+      if (this._backdrop) this._backdrop.setVisible(true);
+      onDone();
+    } });
+  }
+  _skipColdOpen() { if (this._cold && this._coldSkippable) this._cold.finish(); }
 
   // ---- S3/S4: INTRO MYTH via the reusable CardSequence system ----------------
   // Esc full-skips only AFTER the first viewing (S3 spec) — a persisted 'introSeen' flag. First time, you

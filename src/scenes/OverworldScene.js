@@ -84,7 +84,7 @@ const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its 
 // is rendered at one attack column (the HELD pose), which is the only way the weapon aligns with the hand.
 const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon frame uncropped)
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
-const HERO = ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_chestnut', 'shirt_blue', 'pants_black', 'shoes_brown'];
+import { HERO } from '../data/hero.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
 const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
