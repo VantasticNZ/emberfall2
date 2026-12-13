@@ -1896,6 +1896,28 @@ const TESTS = [
     const inside = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.9); s._inInterior = true; await new Promise((z) => setTimeout(z, 200)); const v = s._daylight.visible; s._inInterior = false; s.tod.setFrac(0.4); return v; });
     R.check('[clock] interiors stay lit at night', inside === false, String(inside));
   },
+  // T49 — BOSS PHASES (docs/BOSS-PHASES-SPEC.md): every boss runs 3+ different phases; each change is a beat (it turns,
+  // holds, the banner shows its line) and the boss acts again after it (no stuck state). Uses the debug boss path.
+  async function t49_boss_phases(page, R) {
+    await toGH(page);
+    const r = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const W = (ms) => new Promise((z) => setTimeout(z, ms)); const out = [];
+      for (let i = 0; i < 5; i++) {
+        if (s.boss) s.boss.mon.hp = 0; s._bossActive = false; s.boss = null; if (s.combat) s.combat.destroyAll(); if (s._dlg) s._cancelDialogue();
+        s._debugBoss(i); for (let k = 0; k < 120 && !s._bossActive; k++) await W(250); await W(400);
+        if (!s.boss) { out.push({ i, fail: 'no fight' }); continue; }
+        const m = s.boss.mon, row = { id: m.id, ok: true, seq: [m.behaviour()] };
+        for (const ph of m.phases.slice(1)) {
+          for (let k = 0; k < 80 && (m.isInvulnerable() || m.isTurning()); k++) await W(100);
+          m.hit(m.hp - (Math.floor(m.maxHp * ph.belowHp) - 1), { angle: 'flank' }); await W(200);
+          const turned = m.behaviour() === ph.behaviour && m.isTurning() && s.banner.text === ph.line;
+          await W(1100); const st0 = m.state + m.elapsed; let acts = false; for (let k = 0; k < 30 && !acts; k++) { await W(120); acts = (m.state + m.elapsed) !== st0; }
+          row.seq.push(ph.behaviour + (turned ? '' : ':NO-BEAT') + (acts ? '' : ':STUCK')); if (!turned || !acts) row.ok = false;
+        }
+        out.push(row);
+      }
+      if (s.boss) s.boss.mon.hp = 0; s._bossActive = false; return out; });
+    R.check('[boss phases] all five bosses change through 3+ phases, each with a held, flashing beat and its line, then fight on', r.length === 5 && r.every((x) => x.ok && x.seq.length >= 3), JSON.stringify(r));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];
