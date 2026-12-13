@@ -15,7 +15,7 @@
 // audited from the childhood (M1-M7) + GH1-4 dialogue. The line is AUTHORITATIVE: the NPC must be PLACED in the
 // claimed region. The `location-claims` verify gate checks each entry against the live placements, so a line
 // can never again claim an NPC is somewhere they are not (the Bram-at-the-forge bug). Place/item tasks ("the
-// coin-purse by the market", "the cave at the meadow", "the orchard den", brook chores) claim no NPC → exempt.
+// coin-purse by the fountain", "the cave at the meadow", "the orchard den", brook chores) claim no NPC → exempt.
 export const LOCATION_CLAIMS = [
   { quest: 'M1', npc: 'Bram',  region: 'Greenhollow', line: "Bram's down at the forge already, asking after you. (Bram is at the forge building, tx10,24)" },
   { quest: 'M1', npc: 'Bram',  region: 'Greenhollow', line: "Find Bram at the forge. (step)" },
@@ -159,12 +159,12 @@ export const GREENHOLLOW_CHILDHOOD = [
   // ---------------------------------------------------------------------------
   {
     id: 'M3', title: 'The Coin', region: 'Greenhollow', act: 1,
-    hint: 'Something glints in the mud by the market stalls.',
+    hint: 'Something glints in the mud just south of the village fountain.',   // the fountain: the plaza's one landmark (there are no stalls yet: DEFERRED 'Phil\'s market stall')
     type: 'main', tone: 'wholesome', perm: true,
     unlocks: ['M4'],
     reward: {},
     steps: [
-      { id: 'find', desc: 'Pick up the dropped coin-purse by the market.' },
+      { id: 'find', desc: 'Pick up the dropped coin-purse south of the fountain.' },
       { id: 'decide', desc: 'Decide what to do — the merchant is searching nearby.' },
     ],
     choices: [
@@ -180,17 +180,30 @@ export const GREENHOLLOW_CHILDHOOD = [
     ],
     dialogue: { start: 'find', nodes: {
       find: { speaker: '', text:
-        "By the market stalls, a fat coin-purse lies in the mud, its old brass clasp stamped with a flame " +
+        "Just past the fountain, a fat coin-purse lies in the mud, its old brass clasp stamped with a flame " +
         "inside a ring of chain. A few steps off, a sweating merchant is patting his pockets in a rising panic.",
         options: [ { label: '(Pick it up.)', to: 'merchant' } ] },
       merchant: { speaker: 'Phil McCracken', here: true, text:   // 'a few steps off': he hurries over
         "My purse — oh, my purse — I'm ruined, RUINED! A season's takings! ...unless some kind little " +
         "soul happens to have seen it?",
         options: [
-          { label: 'Here, sir. You dropped this.', choice: { quest: 'M3', id: 'return' }, end: true },
-          { label: '(Say nothing. Slip it into your pocket.)', choice: { quest: 'M3', id: 'keep' }, end: true },
-          { label: '(Take one coin — buy Tam that sweet.)', choice: { quest: 'M3', id: 'gift' }, end: true },
+          { label: 'Here, sir. You dropped this.', choice: { quest: 'M3', id: 'return' }, to: 'thanked' },
+          { label: '(Say nothing. Slip it into your pocket.)', choice: { quest: 'M3', id: 'keep' }, to: 'pocketed' },
+          { label: '(Take one coin — buy Tam that sweet.)', choice: { quest: 'M3', id: 'gift' }, to: 'sweet' },
         ] },
+      // THE REACTION (2026-12-13 first-hour audit): every choice lands on a beat you can see, before the quest closes
+      thanked: { speaker: 'Phil McCracken', text:
+        "*he clutches it to his chest, counts it twice, and every coin is there* ...An honest child. In THIS " +
+        "village. Well. I don't forget a face, little one, and I won't forget yours.",
+        options: [{ label: '(Smile.)', end: true }] },
+      pocketed: { speaker: '', text:
+        "The purse is heavy against your leg. Phil turns out his pockets again, then the gutter, then looks " +
+        "straight at you for a long moment. You look at the fountain until he goes.",
+        options: [{ label: '(Walk away.)', end: true }] },
+      sweet: { speaker: '', text:
+        "You hand the purse back one coin lighter. Phil is too relieved to count. Later, by the green, Tam " +
+        "gets the biggest honey-twist in the village and swears you are the best friend anyone ever had.",
+        options: [{ label: '(Grin.)', end: true }] },
     } },
   },
 

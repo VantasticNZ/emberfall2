@@ -310,7 +310,7 @@ export const WORLD = {
       ],
       schedule: sched([['dawn', 22, 16, 'idle'], ['day', 25, 18, 'chat'], ['dusk', 28, 21, 'idle'], ['night', 28, 22, 'sleep']]) },
     { tx: 15, ty: 16, facing: 'down', name: 'Phil McCracken', speed: 70, expression: 'neutral', parts: PHIL, quest: 'M3', questNode: 'merchant',
-      questWaiting: ['Phil pats every pocket he owns. "My purse — I had it by the stalls not a minute ago! Have you seen it, little one?"'],
+      questWaiting: ['Phil pats every pocket he owns. "My purse — I had it by the fountain not a minute ago! Have you seen it, little one?"'],
       greeting: ['Coin\'s coin, friend. Mind you don\'t lose any.'],
       // DEAD-END FIX (cohesion #5): coin_gifted (M3 — gave the coin away, not kept, not returned) had no adult read.
       greetByDeed: [
