@@ -17,6 +17,8 @@
 import { AUDIO_BEDS } from '../data/audioManifest.js';
 import Phaser from 'phaser';
 import { Character } from '../systems/Character.js';
+import { CreditsRoll } from '../systems/CreditsRoll.js';
+import { creditRows } from '../data/credits.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
 import { DepthSort, DEPTH } from '../systems/DepthSort.js';
@@ -2211,13 +2213,16 @@ export class OverworldScene extends Phaser.Scene {
     if (this._endSeq) return;
     const key = ['warden', 'saint', 'tyrant', 'liberator', 'ashbearer'].map((id, i) => [id, 'WSTLA'[i]]).find(([id]) => this.karma.hasDeed(`ending_${id}`))?.[1] || 'W';
     const twists = epilogueCards(this.karma, key).map((c) => c.card);
-    const beats = [...(ENDING_SCENES[key] || []), ...twists, 'EMBERFALL', 'Thank you for playing.'].map((text, i) => ({ text, hold: i === 0 ? 3200 : 6500 }));
+    const beats = [...(ENDING_SCENES[key] || []), ...twists, 'EMBERFALL'].map((text, i) => ({ text, hold: i === 0 ? 3200 : 6500 }));
     Movement.stop(this.player); this._setMusic && this._setMusic('mus_sacral');
     this.save.state.ending = key; if (this.saveGame) this.saveGame();
     this._endSeq = new CardSequence(this, beats, { manual: false, hint: 'E ▸', fontSize: '24px', depth: DEPTH.OVERLAY + 60, onDone: () => {
       const seq = this._endSeq;
-      this.tweens.add({ targets: [seq.cover, seq.txt, seq.hint], alpha: 0, duration: 1400, onComplete: () => { seq.destroy(); this._endSeq = null;
+      // THE CREDITS (the CC-BY / OGA-BY / GPL art REQUIRES them): the roll rises over the last card, then the world returns
+      this._credits = new CreditsRoll(this, creditRows(), { depth: DEPTH.OVERLAY + 62, register: (c) => { (this._uiList = this._uiList || []).push(c); this.cameras.main.ignore(c); this._reconcileCameras(); }, onDone: () => {
+        if (this._credits) this._unregisterUIPanel(this._credits.root); this._credits = null;
         this._banner('The story is told. The world is still yours to walk.', 3600); } });
+      this.time.delayedCall(900, () => { seq.destroy(); this._endSeq = null; });
     } });
   }
   // ---- CHOICE WEIGHT (docs/CHOICE-WEIGHT-SPEC.md) -----------------------------------------------------------------
@@ -3939,7 +3944,8 @@ export class OverworldScene extends Phaser.Scene {
   }
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
-    this.input.keyboard.on('keydown-E', () => { if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._stylist) { this._stylistPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keyup-E', () => { if (this._credits) this._credits.hurry(false); });
+    this.input.keyboard.on('keydown-E', () => { if (this._credits) { this._credits.hurry(true); return; } if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._stylist) { this._stylistPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
@@ -3965,7 +3971,8 @@ export class OverworldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-T', () => { if (!this._dlg && !this._menuOpen) this._trkState = (this._trkState + 2) % 3; });   // cycle tracker: full→title→off
     this.input.keyboard.on('keydown-H', () => { if (!this._dlg && !this._menuOpen) { this._hudHidden = !this._hudHidden; this.hud2.setVisible(!this._hudHidden); } });
     // Esc = the GAME MENU (Items/Gear/Map/Settings). Toggles it; ignored while a panel/dialog is open (use B/Q).
-    this.input.keyboard.on('keydown-ESC', () => { if (this._shopOpen || this._topicsOpen || this._dlg) return; if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._renderMenu(); } else this._closeMenu(); } else this._openMenu(); });
+    this.input.keyboard.on('keydown-ESC', () => { if (this._credits) { this._credits.skip(); return; } if (this._endSeq) return;   // the ending is not pausable (ESC used to open the menu over it)
+      if (this._shopOpen || this._topicsOpen || this._dlg) return; if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._renderMenu(); } else this._closeMenu(); } else this._openMenu(); });
     this._setupDebug();   // dev-only world-skeleton walkthrough aids (gated by ?debug)
   }
 
@@ -4094,7 +4101,7 @@ export class OverworldScene extends Phaser.Scene {
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
-    const dlgOpen = !!this._work || !!this._stylist || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
+    const dlgOpen = !!this._work || !!this._stylist || !!this._dlg || !!this._shopOpen || !!this._topicsOpen || !!this._menuOpen || !!this._endSeq || !!this._credits || !!this._bootPending || !!this._solveShow;   // shop/topic/game-menu freezes movement like a dialogue
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 

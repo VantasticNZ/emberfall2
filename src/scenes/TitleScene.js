@@ -6,6 +6,8 @@
 import { Character } from '../systems/Character.js';
 import { defaultStorage } from '../systems/storage.js';
 import { CardSequence } from '../systems/CardSequence.js';
+import { CreditsRoll } from '../systems/CreditsRoll.js';
+import { creditRows } from '../data/credits.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { ColdOpen } from './ColdOpen.js';
 import { HERO } from '../data/hero.js';
@@ -68,6 +70,8 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-RIGHT', () => this._navX(1));
     this.input.keyboard.on('keydown-ENTER', () => this._confirm());
     this.input.keyboard.on('keydown-E', () => this._confirm());
+    for (const k of ['ENTER', 'E', 'SPACE']) this.input.keyboard.on(`keyup-${k}`, () => { if (this._roll) this._roll.hurry(false); });
+    this.input.keyboard.on('keydown-SPACE', () => { if (this._roll) this._roll.hurry(true); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); this._navStyle(1); });
     this.input.keyboard.on('keydown-ESC', () => this._onEsc());
   }
@@ -143,6 +147,7 @@ export class TitleScene extends Phaser.Scene {
     this._items = [{ k: 'new', label: 'New Game' }];
     if (this.hasSave) this._items.push({ k: 'continue', label: 'Continue' });
     this._items.push({ k: 'settings', label: 'Settings' });
+    this._items.push({ k: 'credits', label: 'Credits' });
     this._sel = 0; this._rows = [];
     this._items.forEach((it, i) => {
       const t = this.add.text(cx, this._H * 0.52 + i * 42, it.label, { fontFamily: 'monospace', fontSize: '22px', color: '#cfc3a8', stroke: '#07060c', strokeThickness: 5 }).setOrigin(0.5);
@@ -177,7 +182,7 @@ export class TitleScene extends Phaser.Scene {
     const n = BASES[this._bsel].styles.length; this._ssel = (this._ssel + d + n) % n;
     this._buildPreview(); this._render();
   }
-  _onEsc() { if (this._mode === 'select') { this._buildMenu(); this._mode = 'menu'; } else if (this._mode === 'cards') this._skipCards(); else if (this._mode === 'coldopen') this._skipColdOpen(); }
+  _onEsc() { if (this._mode === 'select') { this._buildMenu(); this._mode = 'menu'; } else if (this._mode === 'cards') this._skipCards(); else if (this._mode === 'coldopen') this._skipColdOpen(); else if (this._mode === 'credits' && this._roll) this._roll.skip(); }
 
   _curParts() {
     const b = BASES[this._bsel];
@@ -190,6 +195,8 @@ export class TitleScene extends Phaser.Scene {
       if (k === 'continue') return this._startGame(false);
       if (k === 'settings') { this.scene.launch('Options', { caller: 'Title', mods: null, im: null }); return; }
       if (k === 'new') return this._buildSelect();
+      if (k === 'credits') { this._mode = 'credits'; this._roll = new CreditsRoll(this, creditRows(), { depth: 5000, hint: 'hold Enter to read faster  ·  Esc back', onDone: () => { this._roll = null; this._mode = 'menu'; } }); return; }
+    } else if (this._mode === 'credits') { if (this._roll) this._roll.hurry(true);
     } else if (this._mode === 'select') {
       store.write(PRESET_KEY, this._curParts().join('|'));   // full L1-complete parts list
       this._playColdOpen(() => this._playCards([COLD_OPEN_BRIDGE, ...INTRO_CARDS], () => this._startGame(true)));
