@@ -1390,6 +1390,58 @@ const TESTS = [
     R.check('[gear] books can be Read; haggling takes 10% off at Pem\'s store', hag.acts.includes('Read') && Math.abs(hag.m0 - 1) < 1e-9 && Math.abs(hag2.m1 - 0.9) < 1e-9, JSON.stringify({ hag, hag2 }));
   },
 
+  // GEAR-SPEC §5: legendaries are GIVEN by a person once earned (real E), once only. Ada: caught Henrietta gently + ada 2.
+  // Hodge: five great anvil shifts. Not earned -> no gift.
+  async function t30_legend_gifts(page, R) {
+    await toGH(page);
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await wait(1800); }
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    const talk = async (name) => {
+      await evalGame(page, async ({ name }) => { const s = window.__EMBER.scene.getScene('Overworld');
+        if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics(); if (s._shopOpen) s._closeShop();
+        const np = (s.npcLife?.movers || []).map((m) => m.npc).find((n) => n && (n.getData('def') || {}).name === name);
+        s.player.x = np.x; s.player.y = np.y + 30; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
+        await new Promise((r) => setTimeout(r, 300)); }, { name });
+      await press(page, 'E', 10);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { feather: s.inv.items.hen_feather || 0, master: s.inv.items.hodge_masterwork || 0, text: (s._dlg && s.dlgBody && s.dlgBody.text) || '' }; });
+    };
+    const a0 = await talk('Ada');
+    R.check('[legend] not earned: Ada gives nothing', a0.feather === 0, JSON.stringify(a0));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.recordDeed('chicken_helped'); s.save.state.systems.standing = { ada: 2 }; });
+    const a1 = await talk('Ada'), a2 = await talk('Ada');
+    R.check('[legend] Ada hands over Henrietta\'s Feather with a real E, in her words, once only', a1.feather === 1 && /Henrietta/.test(a1.text) && a2.feather === 1, JSON.stringify({ a1, a2 }));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.counters = { anvilGreat: 5 }; s.tod.setFrac(0.45); });
+    const h1 = await talk('Hodge');
+    R.check('[legend] five great anvil shifts: Hodge hands over his Masterwork', h1.master === 1 && /oilcloth/.test(h1.text), JSON.stringify(h1));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue(); s.save.state.systems.standing = {}; });
+  },
+  // GEAR-SPEC §5 in a real fight (orchard den): the Quiet Knife's first cut on an unhurt foe is double, the next normal;
+  // Hodge's Masterwork staggers (forced roll); Henrietta's Feather halves the dodge cooldown.
+  async function t31_legend_effects(page, R) {
+    await toDen(page);
+    const hit = async (weapon, fresh) => {
+      await evalGame(page, ({ weapon, fresh }) => { const s = window.__EMBER.scene.getScene('Overworld');
+        if (!s.inv.has(weapon)) s.inv.add(weapon, 1); s.inv.equip(weapon); s._syncEquipVisual(); s._rand = () => 0;
+        const e = (fresh ? s.combat.live.find((m) => !m.mon.dead && m.mon.count <= 1 && m.mon.hp >= m.mon.maxHp) : s.combat.enemies[s._tIdx]) || s.combat.live[0];
+        s._tIdx = s.combat.enemies.indexOf(e); e.staggerFrames = 0;
+        s.player.x = e.spr.x; s.player.y = e.spr.y + 22; s.player.facing = 'up'; if (s.player.body) s.player.body.reset(s.player.x, s.player.y);
+        s._hitFreeze = 0; s._atkReady = 0; s._preHp = e.mon.hp; s.inv.hp = s.inv.stats().maxHp; }, { weapon, fresh });
+      await page.keyboard.press('j'); await frames(page, 2);
+      const r = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const e = s.combat.enemies[s._tIdx]; return { lost: s._preHp - (e ? e.mon.hp : 0), dmg: s._lastSwingDmg, stag: e ? e.staggerFrames : -1, maxHp: e ? e.mon.maxHp : 0 }; });
+      await frames(page, 40); return r;
+    };
+    const k1 = await hit('quiet_knife', true), k2 = await hit('quiet_knife', false);
+    R.check('[legend] the Quiet Knife: a real J on an unhurt foe cuts double (19 -> 38, capped by its hp), the next cut is normal', k1.dmg === 19 && k1.lost === Math.min(38, k1.maxHp) && (k1.lost >= k1.maxHp || k2.lost === 19), JSON.stringify({ k1, k2 }));
+    const m1 = await hit('hodge_masterwork', true);
+    R.check('[legend] Hodge\'s Masterwork: a landed hit staggers the foe (22 dmg)', m1.dmg === 22 && (m1.stag > 0 || m1.lost >= m1.maxHp), JSON.stringify(m1));
+    const dg = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const out = {};
+      for (const [k, t] of [['plain', null], ['feather', 'hen_feather']]) { s.inv.unequip('trinket'); if (t) { s.inv.add(t, 1); s.inv.equip(t); }
+        s.pc.dodgeReadyAt = 0; s.pc.dodgeIframeUntil = 0; const now = s.time.now; s._tryDodge(); out[k] = Math.round(s.pc.dodgeReadyAt - now); }
+      s.inv.unequip('trinket'); s._rand = null; return out; });
+    R.check('[legend] Henrietta\'s Feather halves the dodge cooldown', dg.plain > 0 && Math.abs(dg.feather - dg.plain / 2) <= 20, JSON.stringify(dg));
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
