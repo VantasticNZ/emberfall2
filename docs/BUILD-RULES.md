@@ -222,3 +222,6 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   no hair (outside a helm) on more than two, every part exists; dress by role (overalls = farm, cardigan + glasses =
   elder, buttoned + bowtie = merchant). A lazy part (a barber's cut) worn by an NPC loads itself and never shows the
   missing-texture box. Enforced by: verify CAST-DISTINCT (fails on the old cast); Character.equip lazy-load guard.
+- **I47 — One slow boot never kills the suite.** Under load a page missed the 90s Title wait once and the uncaught
+  timeout ended all 48 tests (rt57). The harness retries a boot once; a second miss is that test's recorded FAILURE and
+  the run goes on. Enforced by: harness.mjs boot() + the runner's boot catch.

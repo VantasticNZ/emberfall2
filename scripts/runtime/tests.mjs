@@ -1943,7 +1943,8 @@ try {
     // unplanned reload, drop that attempt's assertions, say so, and retry once on a fresh page. A throw with no reload,
     // or a second reload, stays a FAILURE (never a silent green).
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const page = await boot(browser);   // fresh save + full reload per test (Van's exact state)
+      let page; try { page = await boot(browser); }   // fresh save + full reload per test (Van's exact state)
+      catch (e) { R.check(`[${test.name}] the game boots to the Title (twice tried)`, false, String(e).split('\n')[0]); break; }
       let navs = 0; const vite = [];
       page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs++; });
       page.on('console', (m) => { const t = m.text(); if (/\[vite\]/i.test(t)) vite.push(t.slice(0, 120)); });

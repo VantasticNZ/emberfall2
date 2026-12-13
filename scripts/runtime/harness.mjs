@@ -54,8 +54,17 @@ export async function launch() { return chromium.launch({ headless: true, args: 
 export function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 // LAYER 1 — boot the game to a FRESH save (Van's exact state: cleared save + full load) and wait for the Title.
+// A SLOW BOOT IS RETRIED ONCE (rt57, 2026-12-14: one boot under the long suite's load missed the 90s Title wait and the
+// uncaught timeout killed all 48 tests). A second miss throws; the runner records it as that test's FAILURE and goes on.
 export async function boot(browser) {
+  try { return await bootOnce(browser); }
+  catch (e) { console.error(`   boot missed (${String(e).split('\n')[0].slice(0, 80)}); retrying once`); return await bootOnce(browser); }
+}
+async function bootOnce(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  try { return await bootPage(page); } catch (e) { await page.close().catch(() => {}); throw e; }
+}
+async function bootPage(page) {
   page._errors = [];
   page.on('pageerror', (e) => page._errors.push(String(e)));
   await page.goto(APP_URL, { waitUntil: 'load', timeout: 90000 });
