@@ -53,7 +53,7 @@ import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
 import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, REGION_LIVE_MAX, CORNER_SLIDE_PX } from '../constants/standards.js';
-import { DAY_LENGTH, RATE, timeLabel, lightAt } from '../data/time.js';
+import { DAY_LENGTH, RATE, timeLabel, lightAt, sleepyLine } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
@@ -2834,6 +2834,14 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   // ---- interaction → dialogue branch (mirror the discrete-scene logic) --------
+  _sleepyLine(n) {   // n = the NPC's DATA (as _npcInteract gets it); its sprite is the mover whose 'def' it is
+    const spr = this.npcLife && (this.npcLife.movers.find((m) => m.npc === n || (m.npc.getData && m.npc.getData('def') === n)) || {}).npc;
+    if (this.isChild || !spr || !this.npcLife.asleep(spr)) return false;
+    if ([n.quest, ...(n.quests || [])].some((id) => id && ['available', 'active'].includes(this.quests.status(id)))) return false;
+    n._sleepyN = (n._sleepyN || 0) + 1;
+    this._emote(spr, 'zz'); this._startGreeting(n.name, [sleepyLine(n.name, n._sleepyN - 1)]);
+    return true;
+  }
   _npcInteract(n) {
     if (this._dlg || this._shopOpen || this._topicsOpen) return;
     // GUARD + fine owed: talking to the guard IS complying — open the fine dialog now (interactable through the
@@ -2843,6 +2851,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this._legendGift(n)) return;       // a LEGENDARY earned from this person (src/data/legendaries.js): given once, in their words
     if (this._resumeFor(n.name)) return;   // they pick up a conversation that paused for them
     if (this._offerReturn(n)) return;      // you took from them: a chance to give it back (SPEC-OWNERSHIP §2.3)
+    if (this._sleepyLine(n)) return;       // DAY-NIGHT-SPEC slice 2: asleep at the night post (any quest beat they host still runs)
     if (n.stylist && !this.isChild) { this._openStylist(n); return; }   // WARDROBE-SPEC: the chair (a child just gets the greeting)
     if (n.shop && !this._fenceOpensFor(n.shop)) { if (n.topics) this._openTopics(n); else this._startGreeting(n.name, n.greeting || ['...']); return; }   // the fence plays dumb (FENCE-SPEC §2)
     if (n.shop) { this._openShop(n.shop, n.name); return; }   // a keeper at the counter → the buy menu (shop buying v1)

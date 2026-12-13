@@ -63,6 +63,8 @@ export class NpcLife {
     });
   }
   has() { return this.movers.length > 0; }
+  /** asleep = at its night post with the 'sleep' activity (arrived, not still walking there) — DAY-NIGHT-SPEC slice 2 */
+  asleep(npc) { const m = this.movers.find((x) => x.npc === npc); return !!(m && m.act === 'sleep' && !m.target && !(m.delay > 0) && !m.investigate && !m.trip); }
 
   /**
    * SUMMON an NPC to INVESTIGATE a point (event reaction — e.g. a guard hearing a forced door). The NPC
@@ -272,7 +274,9 @@ export class NpcLife {
         break;
       }
       case 'sleep':
-        npc.facing = 'down'; npc.setState('idle'); break;
+        npc.facing = 'down'; npc.setState('idle');
+        if (now >= (m.nextZz || 0)) { m.nextZz = now + this._roll(4, 7, m); if (this.scene && this.scene._emote && !this.scene.isChild) this.scene._emote(npc, 'zz'); }   // a 'zz' now and then: you can SEE they sleep
+        break;
       default:                                                  // even idlers glance about now and then — calmest cadence
         if (now >= m.nextGlance) { m.nextGlance = now + this._roll(M.IDLE_GLANCE_MIN_S, M.IDLE_GLANCE_MAX_S, m); npc.facing = ['left', 'right', 'down'][(m.rng() * 3) | 0]; npc.setState('idle'); }
     }

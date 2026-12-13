@@ -12,6 +12,16 @@ export const RATE = 60;                   // legacy fast rate (tests/scripted be
 // 7:12pm, 835 game min) takes ~14 real minutes; night (605 game min) ~4, so you are never stuck waiting in the dark.
 export const RATE_DAY = 1.0;              // game minutes per real second while it is light (dawn, day, dusk)
 export const RATE_NIGHT = 2.5;            // ... at night
+// DAY-NIGHT-SPEC slice 2: what a villager asleep at their night post says when woken (never silence; a quest beat
+// they host still runs first). Picked per person so each keeps a voice, cycling on repeat visits.
+export const SLEEPY_LINES = Object.freeze([
+  "Mmph... it's the middle of the night. Come back when the sun's up.",
+  "*yawn* Whatever it is, it'll keep till morning.",
+  "Wha-? Oh. It's you. Bed. Go to bed.",
+  "Zzz... no... five more minutes...",
+  "Some of us work at dawn, you know. Goodnight.",
+]);
+export function sleepyLine(name, n = 0) { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SLEEPY_LINES[(h + n) % SLEEPY_LINES.length]; }
 export function rateAt(frac) { return phaseAt(frac) === 'night' ? RATE_NIGHT : RATE_DAY; }
 
 // THE LIGHT (world tint by the hour, a multiply colour; white = untouched). Keyframes ease into each other, never a jump.

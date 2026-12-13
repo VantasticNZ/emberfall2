@@ -121,4 +121,12 @@ function play(engine, karma, qid, choiceId) {
   pass('played pace: ~14 min of daylight, ~4 of night; the light eases from clear day through amber dusk to a blue night');
 }
 
+{ // DAY-NIGHT slice 2: a sleepy line per person, stable, cycling, never empty
+  const { sleepyLine, SLEEPY_LINES } = await import('../data/time.js');
+  assert.equal(sleepyLine('Hodge'), sleepyLine('Hodge'), 'same person, same first line');
+  assert.notEqual(sleepyLine('Hodge', 0), sleepyLine('Hodge', 1), 'a second wake gets the next line');
+  assert.ok(SLEEPY_LINES.every((l) => l.length > 10) && sleepyLine('') && sleepyLine(undefined));
+  pass('a sleeper answers with their own sleepy line, cycling on repeat, never silence');
+}
+
 console.log(`\nALL ${n} CHECKS PASSED ✅`);
