@@ -180,4 +180,16 @@ pass('regional pricing: same item costs/sells differently by region; buy > sell 
   pass('heart pieces: whole hearts only (+20 per four), a piece counts once, saved + reloaded, old saves load with none');
 }
 
+// THE MAP TICK: every heart cache can be placed on the world map (outdoors: its spot; indoors: its overworld door); only found ones show
+{
+  const { REGIONS } = await import('../data/worldmap.js');
+  const { heartMapSpots, HEART_PIECES } = await import('../data/hearts.js');
+  const all = heartMapSpots(REGIONS, HEART_PIECES.map((h) => h.id));
+  assert.equal(all.length, HEART_PIECES.length, 'every heart cache has a place on the map: ' + JSON.stringify(all.map((a) => a.id)));
+  assert.ok(all.every((a) => Number.isFinite(a.x) && Number.isFinite(a.y)));
+  assert.deepEqual(heartMapSpots(REGIONS, []), [], 'unfound pieces are never shown');
+  assert.equal(heartMapSpots(REGIONS, [HEART_PIECES[0].id]).length, 1);
+  pass('heart map ticks: all 8 caches placeable, only found ones drawn');
+}
+
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

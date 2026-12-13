@@ -19,7 +19,7 @@ import Phaser from 'phaser';
 import { Character } from '../systems/Character.js';
 import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
-import { pieceInChest, HEART_PIECES, PIECES_PER_HEART } from '../data/hearts.js';
+import { pieceInChest, HEART_PIECES, PIECES_PER_HEART, heartMapSpots } from '../data/hearts.js';
 import { progressOf } from '../data/progress.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { Movement } from '../systems/Movement.js';
@@ -4330,9 +4330,21 @@ export class OverworldScene extends Phaser.Scene {
     }
     this._fullMapTitle = this.add.text(fx, fy - 26, 'WORLD MAP — the whole plan  (M / O to close)', { fontFamily: 'monospace', fontSize: '14px', color: '#ffe9c2', fontStyle: 'bold' }).setScrollFactor(0);
     this._fullMap.add(this._fullMapTitle);   // hidden when the map is shown via the Esc-menu Map tab (the menu's tab bar is the header there)
-    this._fullMap.add(this.add.text(fx, fy + fh + 8, '● you  ·  ▭ region  ·  light tan = road  ·  🔒 = tool-gate  ·  ○ entrance', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb89a' }).setScrollFactor(0));
+    this._fullMap.add(this.add.text(fx, fy + fh + 8, '● you  ·  ▭ region  ·  light tan = road  ·  🔒 = tool-gate  ·  ○ entrance  ·  ♥ heart piece found', { fontFamily: 'monospace', fontSize: '11px', color: '#9fb89a' }).setScrollFactor(0));
     this._fmDots = this.add.graphics().setScrollFactor(0); this._fullMap.add(this._fmDots);
     this._fmBox = box;
+  }
+
+  // THE MAP TICK (QUEUE 15): a small red heart where each FOUND heart piece was (indoors: at the door you go in by).
+  // Unfound pieces never show; the Journal says how many are left. The spots are cached until the found list changes.
+  _drawHeartTicks(g, b) {
+    const found = this.inv.heartPieces || [], key = found.join(',');
+    if (key !== this._heartSpotsKey) { this._heartSpotsKey = key; this._heartSpots = heartMapSpots(REGIONS, found); }
+    for (const p of this._heartSpots) {
+      const x = b.x + (p.x - b.wx) * b.scale, y = b.y + (p.y - b.wy) * b.scale;
+      g.fillStyle(0x3a0a10, 1).fillCircle(x - 2.5, y - 1.5, 4).fillCircle(x + 2.5, y - 1.5, 4).fillTriangle(x - 6.4, y - 0.5, x + 6.4, y - 0.5, x, y + 6.5);
+      g.fillStyle(0xe8404f, 1).fillCircle(x - 2.5, y - 1.5, 2.8).fillCircle(x + 2.5, y - 1.5, 2.8).fillTriangle(x - 5.2, y - 0.8, x + 5.2, y - 0.8, x, y + 5);
+    }
   }
 
   // draw the WORLD PLAN — base + each region footprint + the walkable CORRIDORS (from the nav grids,
@@ -4471,7 +4483,7 @@ export class OverworldScene extends Phaser.Scene {
     }
     // player dot on the minimap (+ full map if open)
     this._mmDots.clear().fillStyle(0xffe66d, 1).fillCircle(this._mm.x + this.player.x * this._mm.scale, this._mm.y + this.player.y * this._mm.scale, 3);
-    if (this._fullMap.visible) { const b = this._fmBox; this._fmDots.clear().fillStyle(0xffe66d, 1).fillCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5).lineStyle(2, 0x4a3a00, 1).strokeCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5); }
+    if (this._fullMap.visible) { const b = this._fmBox; this._fmDots.clear(); this._drawHeartTicks(this._fmDots, b); this._fmDots.fillStyle(0xffe66d, 1).fillCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5).lineStyle(2, 0x4a3a00, 1).strokeCircle(b.x + (this.player.x - b.wx) * b.scale, b.y + (this.player.y - b.wy) * b.scale, 5); }
     this._updateObjective();
     this._objectiveReachTick();   // objective engine: auto-advance on reaching a step's physical objective
   }

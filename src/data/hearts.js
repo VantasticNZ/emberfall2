@@ -15,3 +15,19 @@ export const HEART_PIECES = [
 export const pieceInChest = (chestId) => HEART_PIECES.find((p) => p.chest === chestId) || null;
 // max-HP bonus from found pieces: whole hearts only (Zelda)
 export const heartBonus = (found) => Math.floor((found || []).length / PIECES_PER_HEART) * HEART_HP;
+
+// WHERE each found piece sits on the world map (QUEUE 15: the map tick): an outdoor cache at its own spot; one inside a
+// town or dungeon at the overworld door you walk in by. Only FOUND pieces are returned: the map never gives away an
+// unfound one (the Journal's count says how many are left). Pure: the scene passes REGIONS in.
+export function heartMapSpots(regions, found = []) {
+  const out = [];
+  for (const hp of HEART_PIECES) {
+    if (!found.includes(hp.id)) continue;
+    const R = regions.find((r) => (r.chests || []).some((c) => c.id === hp.chest)); if (!R) continue;
+    if (!R.interior) { const c = R.chests.find((c) => c.id === hp.chest); if (c.x != null) out.push({ id: hp.id, x: c.x, y: c.y }); continue; }
+    let door = null;
+    for (const Q of regions) { if (Q.interior) continue; for (const o of Q.interactables || []) if (o.to === R.key && o.x != null) { door = o; break; } if (door) break; }
+    if (door) out.push({ id: hp.id, x: door.x, y: door.y, inside: R.key });
+  }
+  return out;
+}
