@@ -1381,6 +1381,13 @@ const TESTS = [
         s.inv.hp = s.inv.stats().maxHp; s.pc.dodgeIframeUntil = 0; s.pc.blocking = false; const h0 = s.inv.hp; s._onPlayerHit(16, { fromFront: false, dir: { x: 0, y: 1 } }); out[k] = h0 - s.inv.hp; out[k + 'Block'] = s.pc.blockNegate; }
       for (const sl of ['body', 'shield']) s.inv.unequip(sl); s.inv.hp = s.inv.stats().maxHp; return out; });
     R.check('[gear] armour takes the edge off: a 16 hit costs 16 bare, 9 in peak mail + tower shield; the tower blocks 90%', arm.bare === 16 && arm.armoured === 9 && Math.abs(arm.armouredBlock - 0.9) < 1e-9 && Math.abs(arm.bareBlock - 0.35) < 1e-9, JSON.stringify(arm));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.add('whetstone', 1); s._useItem('whetstone'); });
+    await frames(page, 40); const sh = await swing('steel_sword');
+    const hag = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.standing = {}; const m0 = s._shopMult('pem_store');
+      s.inv.add('book_haggling', 1); const acts = s._itemActionsFor('book_haggling'); return { m0, acts }; });
+    const hag2 = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.learnSkill('haggle'); return { m1: s._shopMult('pem_store'), whet: s.inv.has('whetstone'), sharpLeft: s._sharpHits }; });
+    R.check('[gear] the whetstone: steel + edge hits for 20, the stone is used up, the edge wears (19 hits left)', sh.dmg === 20 && !hag2.whet && hag2.sharpLeft === 19, JSON.stringify({ sh, hag2 }));
+    R.check('[gear] books can be Read; haggling takes 10% off at Pem\'s store', hag.acts.includes('Read') && Math.abs(hag.m0 - 1) < 1e-9 && Math.abs(hag2.m1 - 0.9) < 1e-9, JSON.stringify({ hag, hag2 }));
   },
 
 ];
