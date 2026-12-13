@@ -994,6 +994,7 @@ const TESTS = [
     ];
     const bad = [];
     for (const [qid, area, giver] of CASES) {
+      if (process.env.RT_VERBOSE) console.error(`      t21 case ${qid} @ ${area} (${giver || "site"}) +${Math.round(performance.now() / 1000)}s fps=${await evalGame(page, () => Math.round(window.__EMBER.loop.actualFps))} errs=${(page._errors || []).length} ${(page._errors || []).slice(-1).join("").slice(0, 160)}`);
       if (qid === 'SA1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const c = s.quests.defs.M8.choices.find((x) => x.deed === 'bogfolk_kind'); s.quests.chosen.M8 = c.id; s.quests.refresh(); });   // SA1+SA2 open from M8's kind choice (as a save records it)
       if (qid === 'NIGHT1') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.tod.setFrac(0.95); s.quests.refresh(); });   // after dark (the clock now reaches the engine)
       if (qid === 'PH3') await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.quests.state.SG3 = 'complete'; s.quests.refresh();
@@ -1831,8 +1832,16 @@ try {
       page.on('framenavigated', (f) => { if (f === page.mainFrame()) navs++; });
       page.on('console', (m) => { const t = m.text(); if (/\[vite\]/i.test(t)) vite.push(t.slice(0, 120)); });
       const mark = R.results.length; let retry = false;
-      try { await test(page, R); }
+      // A TEST NEVER HANGS THE SUITE (BUILD-RULES H16): an uncaught page error froze the game loop and t21 waited 50 min.
+      // Each test gets TEST_LIMIT_MS; over it is a FAILURE. Any uncaught page error during the test is a failure too.
+      const TEST_LIMIT_MS = 15 * 60 * 1000; let limitTimer;   // t21 (34 quest givers across the world) takes ~9 min headless
+      const limit = new Promise((_, rej) => { limitTimer = setTimeout(() => rej(new Error(`timed out after ${TEST_LIMIT_MS / 60000} min`)), TEST_LIMIT_MS); });
+      const err0 = (page._errors || []).length;
+      try { await Promise.race([test(page, R), limit]); clearTimeout(limitTimer);
+        const errs = (page._errors || []).slice(err0);
+        if (errs.length) R.check(`${test.name}: no uncaught page errors`, false, errs.slice(0, 2).map((x) => x.split('\n')[0]).join(' | ')); }
       catch (e) {
+        clearTimeout(limitTimer);
         if (navs > 0 && attempt === 1) { R.results.splice(mark); retry = true; console.error(`    ! ${test.name}: the page was reloaded mid-test (${vite.slice(-3).join(' | ') || 'no vite message'}); retrying once`); }
         else { R.check(test.name + ' (threw)' + (navs ? ' after a page reload' : ''), false, String(e).split('\n')[0]); await shot(page, test.name + '-ERROR.png').catch(() => {}); }
       }

@@ -190,3 +190,9 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   "Rain" and nothing fell. Anything put on the screen camera (`_toScreen`) waits for `this.uiCamera`. Also: a fading
   effect fades OUT too (the first build cut the rain off at a doorway instead of easing it away). Found 2026-12-14
   (weather slice, eyes-on). Enforced by: the `_applyWeather` guard; runtime T43 (streaks drawn on a rain day).
+- **I41 — Kill a sound's tweens before destroying it; a test never hangs the suite.** The new ambient fade-in tweened the
+  bed's volume; a region change destroyed the sound mid-fade and the tween threw "Cannot set properties of null" every
+  frame. The full suite then sat on t21 for over an hour instead of failing. Fix: `_setAmbient` calls `killTweensOf`
+  before `destroy` (as the music bed already did). The harness now gives every test a 15-minute limit (over it is a
+  FAILURE) and fails any test that raised an uncaught page error. Found 2026-12-14 (rt52 hang). Enforced by: the
+  runner's TEST_LIMIT_MS + "no uncaught page errors" check in scripts/runtime/tests.mjs.
