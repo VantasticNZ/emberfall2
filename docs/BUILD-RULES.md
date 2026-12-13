@@ -210,3 +210,7 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   spawn (Van: "NPCs flashing and going back to their first position"). Outdoors, a neighbour is now ADDED and one
   leaving range STAYS loaded (up to REGION_LIVE_MAX); a forced rebuild puts NPCs back where they stood. Enforced by:
   runtime T45 (proven to fail with the old behaviour).
+- **I44 — A runtime check measures the real physics body, and never assumes a fresh respawn.** The Belt test called
+  two monsters "not on open ground" because it boxed the SPRITE centre (offset from the body) and, since I43, monsters
+  are no longer respawned at each teleport: they had chased the player to a ledge. Check the body itself (inset 2px)
+  and assume entities keep their state across streaming. Enforced by: runtime T24 (rewritten).

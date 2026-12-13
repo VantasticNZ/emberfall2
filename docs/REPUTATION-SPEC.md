@@ -1,5 +1,6 @@
 # REPUTATION (Van 2026-12-14: "prices soften too soon, after one easy quest; good deeds in one area affect that area;
 # one place can like you and another hate you; plus a global overall morality")
+> **STATUS 2026-12-14: slice 1 BUILT** (tiers, tier prices, keeper rule, Hated refuses, shift/crime standing, the HUD word on a plate; runtime T47, unit standing.test.js). Slice 2: Journal page + "your nature", slow fade, first-impression nudge.
 
 ## What exists (src/data/standing.js)
 - **Standing** is already kept per PERSON (bram, hodge, phil, ...) and per PLACE (greenhollow, mirefen, peaks,
@@ -21,6 +22,15 @@
   where you are still a Stranger ("they've heard of you").
 - **Standing fades toward neutral very slowly** if you never return (one point per 10 days away), never past Known
   or Wary: places remember, but a grudge from years ago softens.
+
+## Calibration (balance-check, 2026-12-14: best reachable standing from ALL quest choices)
+Greenhollow 9 · Mirefen 5 · Saltbreak 4 · Emberwood 3 · Peaks 2 (worst: Greenhollow -11, Mirefen -6). Quests alone
+cannot carry a place past Known outside Greenhollow, so standing ALSO grows from everyday deeds in that place:
+- **a work shift** done well there: +0.25 (four good shifts = one point); **a gift or a favour** (later) +0.5;
+- **theft seen / vandalism** there: -1 (already a fine; now also standing); **trading fairly** nothing (no grind).
+- Tiers (points): Known 3 · Liked 6 · Beloved 9 · Wary -1 · Disliked -4 · Hated -8.
+- **The keeper's own standing** adds one tier only once the PLACE is at least Known (Phil's +3 for the returned purse
+  no longer drops Pem's prices on its own: Van's "after one easy quest" case).
 
 ## Showing it
 - **HUD (grown-ups only):** a small reputation mark beside the clock: the tier word of the place you are in

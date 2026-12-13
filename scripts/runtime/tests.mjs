@@ -723,7 +723,7 @@ const TESTS = [
 
     await closeAll();   // a new game may open on a line
     const lesson = await evalGame(page, () => (window.__EMBER.scene.getScene('Overworld').quests.defs.M1.dialogue.nodes.mine || {}).text || '');
-    R.check('[ownership] Mara teaches it in M1 (the "isn\'t yours" lesson line exists)', /isn't yours/.test(lesson), lesson.slice(0, 60));
+    R.check('[ownership] Mara sends you off with the good-impression line in M1 (the theft warning comes at the first take, Van 2026-12-14)', /good impression/.test(lesson) && /truest self/.test(lesson), lesson.slice(0, 60));
 
     const free = await toChest('cave_f1');
     R.check('[ownership] a wild cave chest is a plain cream "Open the chest" (free, not red)', free.text === 'E  Open the chest' && free.color === '#ffe9c2', JSON.stringify(free));
@@ -1186,8 +1186,10 @@ const TESTS = [
     // the rest clearing is a no-aggro spot, and Mirefen's safe streets stay safe while the Belt is loaded too
     await tp(3, 18.5, 'left'); await realFrames(60);
     const enc = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), BO = { x: 7168, y: 9376 };
-      const solid = (x, y) => s.physics.overlapRect(x - 13, y - 10, 26, 20, false, true).some((b) => s.solids.contains(b.gameObject));
-      const en = s.combat.live.filter((e) => e.spr.x > BO.x && e.spr.x < 9216).map((e) => ({ n: e.name, tx: (e.spr.x - BO.x) / 32, open: !solid(e.spr.x, e.spr.y), vis: e.spr.visible }));
+      // EMBEDDED = the monster's own physics body sinks into a solid by more than 2px (touching a ledge it chased you to
+      // is fine: since streaming keeps regions loaded (I43) monsters are not respawned fresh at each teleport)
+      const embedded = (e) => { const b = e.spr.body; return s.physics.overlapRect(b.x + 2, b.y + 2, b.width - 4, b.height - 4, false, true).some((o) => s.solids.contains(o.gameObject)); };
+      const en = s.combat.live.filter((e) => e.spr.x > BO.x && e.spr.x < 9216).map((e) => ({ n: e.name, tx: (e.spr.x - BO.x) / 32, open: !embedded(e), vis: e.spr.visible }));
       return { en, rest: s.combat._inSafe(BO.x + 33 * 32, BO.y + 20.5 * 32), mirefen: (s._activeRegions || []).some((r) => r.key === 'Marsh') ? s.combat._safes.length >= 2 : null }; });
     R.check('[belt] an adult meets the route\'s three named monsters, visible, on open ground, all west of the halfway (calm near town)', enc.en.length === 3 && enc.en.every((e) => e.open && e.vis && e.tx < 32) && ['Grass Adder', 'Hollow Bats', 'Bog Watcher'].every((n) => enc.en.some((e) => e.n === n)), JSON.stringify(enc.en));
     R.check('[belt] the rest clearing is a safe spot, and Mirefen keeps its own safe zone while the Belt is loaded', enc.rest && enc.mirefen !== false, JSON.stringify({ rest: enc.rest, mirefen: enc.mirefen }));
@@ -1275,7 +1277,7 @@ const TESTS = [
     // CHOICE-WEIGHT (CHOICE-WEIGHT-SPEC §5): the return paid its gain (Phil's 3g coin + standing) and showed both halves; Pem's store
     // (Phil supplies it) now gives the friend's price
     const cw = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { ledger: s._lastChoiceLedger, phil: s._standing('phil'), mult: s._shopMult('pem_store'), gainShown: s.choiceGain.visible, priceShown: s.choicePrice.visible }; });
-    R.check('[choice weight] returning the purse pays Phil\'s coin, shows gain + price, and Pem\'s store gives a friend\'s price', !!cw.ledger && /finder/.test(cw.ledger.gain || '') && /30g/.test(cw.ledger.price || '') && cw.phil === 3 && cw.mult < 1 && cw.gainShown && cw.priceShown, JSON.stringify(cw));
+    R.check('[choice weight] returning the purse pays Phil\'s coin, shows gain + price, and ONE errand does not move Pem\'s prices (REPUTATION-SPEC)', !!cw.ledger && /finder/.test(cw.ledger.gain || '') && /30g/.test(cw.ledger.price || '') && cw.phil === 3 && cw.mult === 1 && cw.gainShown && cw.priceShown, JSON.stringify(cw));
   },
 
   // FENCE-SPEC §7: Honest Rolo, upstairs at the Tankard (adult era). A clean adult is turned away (topics, no satchel);
@@ -1844,6 +1846,22 @@ const TESTS = [
             if (ix > 2 && iy > 2) out.push(`${Rg.key}: ${d.getData('pkey')} behind ${f.getData('pkey')} (${Math.round(ix)}x${Math.round(iy)}px)`); } } }
       return { rooms: n, out }; });
     R.check('[placement] in every room, wall decor hangs clear of furniture (real sprite bounds)', bad.rooms > 20 && bad.out.length === 0, JSON.stringify(bad));
+  },
+  // T47 — REPUTATION TIERS (docs/REPUTATION-SPEC.md, Van 2026-12-14 "prices soften too soon"). An adult arriving in
+  // Greenhollow sees the place's tier word on a plate; a child never does; a HATED keeper will not open the shop.
+  async function t47_reputation_tiers(page, R) {
+    await toGH(page);
+    const r = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); const W = (ms) => new Promise((z) => setTimeout(z, ms));
+      const sy = s.save.state.systems || (s.save.state.systems = {});
+      sy.standing = {}; s.isChild = true; s._showRep(true); const childWord = s._repText.alpha > 0 ? s._repText.text : '';
+      s.isChild = false; s.player.isAdult = true; sy.standing = { greenhollow: 2.75 }; s._addStanding({ greenhollow: 0.25 });
+      const known = { text: s._repText.text, alpha: s._repText.alpha, plate: s._repPlate.alpha, mult: s._shopMult('pem_store') };
+      sy.standing = { greenhollow: -9 }; s._openShop('pem_store', 'Pem'); const refused = !s._shopOpen;
+      if (s._shopOpen) s._closeShop && s._closeShop(); sy.standing = {}; await W(50);
+      return { childWord, known, refused }; });
+    R.check('[reputation] a child never sees the tier word; a grown-up reaching Known sees "Greenhollow: Known" on its plate, and prices drop 5%',
+      r.childWord === '' && /Greenhollow: Known/.test(r.known.text) && r.known.alpha === 1 && r.known.plate === 1 && Math.abs(r.known.mult - 0.95) < 1e-9, JSON.stringify(r));
+    R.check('[reputation] a Hated place: the keeper will not open the shop', r.refused, JSON.stringify(r));
   },
   async function t39_journal(page, R) {
     await toGH(page);
