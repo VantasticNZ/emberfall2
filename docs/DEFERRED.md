@@ -45,6 +45,7 @@ through its streets seamlessly). Apply the SAME pattern to the rest.
 | **Fenwick · Lost Cemetery** | Marsh (W) | next pass |
 | **Stonereach · Cragfoot** | Peaks (N) | next pass |
 | **Saltbreak · Cribbins** | Coast (E) | next pass |
+| **Gear stats with no consumer yet** (GEAR-SPEC §4): `frostResist`, `fireResist` (no cold/fire hazard exists), `luck` (no loot roll reads it), `cha` (no haggling), `purityAura` (no aura). ATK/DEF/block/lifesteal are LIVE since 2026-12-13. | GEAR-SPEC audit 2026-12-13 | Milestone 4 (the Peaks cold + Emberwood fire hazards; loot luck with the legendaries) | DEFERRED |
 | **Thornwell** | Emberwood (S) | next pass |
 | **Mirage Oasis** | needs a Desert region (M3) | M3 |
 
