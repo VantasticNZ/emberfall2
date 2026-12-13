@@ -1441,6 +1441,50 @@ const TESTS = [
       s.inv.unequip('trinket'); s._rand = null; return out; });
     R.check('[legend] Henrietta\'s Feather halves the dodge cooldown', dg.plain > 0 && Math.abs(dg.feather - dg.plain / 2) <= 20, JSON.stringify(dg));
   },
+  // WARDROBE-SPEC §4-§5: a tan, ginger child grows up tan + ginger (not the one fixed hero); Snips turns a child away;
+  // as an adult, real arrows preview a cut ON the player, E pays 15g and saves it, B walks away unchanged; the next person
+  // notices once; and no character anywhere is drawn as a missing texture (generated parts once overwrote NPC hair).
+  async function t32_barber(page, R) {
+    await toGH(page);
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), P = s.player;
+      const tex = (slot) => { const L = P._slotLayers && P._slotLayers[slot]; return L && L[0] ? L[0].texture.key : null; };
+      const missing = []; for (const c of [P, ...(s.npcLife?.movers || []).map((m) => m.npc)]) { if (!c || !c.list) continue;
+        for (const spr of c.list) if (spr.texture && spr.texture.key === '__MISSING') missing.push(((c.getData && c.getData('def')) || {}).name || 'player'); }
+      return { child: s.isChild, body: tex('body'), head: tex('head'), hair: P.equippedIn('hair'), hairTex: tex('hair'), gold: s.inv.gold, barber: !!s._barber,
+        look: (s.save.state.systems || {}).look || null, text: (s._dlg && s.dlgBody && s.dlgBody.text) || '', missing }; });
+    const toNpc = (name) => evalGame(page, async ({ name }) => { const s = window.__EMBER.scene.getScene('Overworld');
+      if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics();
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+      const np = (s.npcLife?.movers || []).map((m) => m.npc).find((n) => n && (n.getData('def') || {}).name === name);
+      s.player.x = np.x; s.player.y = np.y + 30; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
+      await new Promise((r) => setTimeout(r, 300)); }, { name });
+    await evalGame(page, () => { localStorage.setItem('ember:childPreset', 'child_body_tan_green|child_head|child_hair_ginger'); });
+    await toNpc('Snips the Barber'); await press(page, 'E', 10);
+    const c0 = await st();
+    R.check('[barber] a child is turned away by Snips with a joke (no chair)', c0.child && !c0.barber && /sprout/.test(c0.text), JSON.stringify(c0));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue();
+      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); s.inv.addGold(40 - s.inv.gold); });
+    await frames(page, 20);
+    const g0 = await st();
+    R.check('[barber] the tan, ginger child grows up tan with a ginger cowlick (rendered textures, not the fixed ivory hero)',
+      !g0.child && /^body_tan__/.test(g0.body) && /^head_tan__/.test(g0.head) && g0.hair === 'cut_cowlick_ginger' && /^cut_cowlick_ginger__/.test(g0.hairTex), JSON.stringify(g0));
+    await toNpc('Snips the Barber'); await press(page, 'E', 10);
+    for (let i = 0; i < 4; i++) await press(page, 'DOWN', 3);
+    for (let i = 0; i < 3; i++) await press(page, 'LEFT', 3);
+    await frames(page, 30);
+    const p0 = await st();
+    R.check('[barber] real arrows preview Long, black ON the player before paying (gold untouched)', p0.barber && p0.hair === 'cut_long_black' && /^cut_long_black__/.test(p0.hairTex) && p0.gold === 40, JSON.stringify(p0));
+    await press(page, 'E', 10);
+    const p1 = await st();
+    R.check('[barber] E pays 15g and keeps the cut, saved in the look', !p1.barber && p1.gold === 25 && p1.hair === 'cut_long_black' && p1.look && p1.look.style === 'long' && p1.look.colour === 'black', JSON.stringify(p1));
+    await press(page, 'E', 10); await press(page, 'DOWN', 3); await frames(page, 20); await press(page, 'B', 10);
+    const p2 = await st();
+    R.check('[barber] B walks away unchanged: old cut back, no charge', !p2.barber && p2.gold === 25 && p2.hair === 'cut_long_black' && p2.look.style === 'long', JSON.stringify(p2));
+    const talkAda = async () => { let r; for (let i = 0; i < 3; i++) { await toNpc('Ada'); await press(page, 'E', 12); r = await st(); if (r.text) break; } return r; };   // a talk = a dialogue that OPENED
+    const a1 = await talkAda(), a2 = await talkAda();
+    R.check('[barber] the next person notices the new cut, once', /brave/.test(a1.text) && !/brave/.test(a2.text), JSON.stringify({ a1: a1.text, a2: a2.text }));
+    R.check('[barber] no character anywhere renders a missing texture', p2.missing.length === 0 && a2.missing.length === 0, JSON.stringify(p2.missing.concat(a2.missing)));
+  },
 
 ];
 
