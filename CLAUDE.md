@@ -18,7 +18,7 @@ until you know which SLICE ORDER step you are on.
   regions or NPCs; when a report exposes a new class, ADD the rule in the same commit as the fix.
 - **`docs/THE-SLICE.md`** — ★ the governing one-pager (scope = GH slice only; the per-system method:
   build → exhaustive PIXEL-TRUTH table → 5-min VAN-TEST → sign-off → FROZEN; the ORDER; the discipline).
-- **`docs/ROADMAP.md`** — ★ the SEQUENCED full-steam backlog (all remaining work → a complete game): the
+- **`docs/ROADMAP.md`** — ★ opens with THE PLAN TO 1.0 (the seven milestones, the high-level plan); then the SEQUENCED full-steam backlog (all remaining work → a complete game): the
   critical path, phases (slice sign-off → cohesion → world build-out → wealth-legacy), per-item MAY/VAN/ART +
   size + gate, and the batched Van-decisions/art-gaps. The build loop PICKS the next item from here.
 - **`docs/PLAN.md`** — SSOT. The locked master plan + the CURRENT STEP (what this

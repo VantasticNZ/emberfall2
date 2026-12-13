@@ -12,7 +12,29 @@
 
 ---
 
-## ★ THE CRITICAL PATH (build in this order for the most progress)
+## ★★ THE PLAN TO 1.0 (current, 2026-12-13; Van: "make sure you have a high level plan")
+Where we are: the story (M1 to M20, three endings) plays end to end in the live world and the runtime suite
+proves it (24 tests, 106 checks). What is missing is size, grip and finish. Seven milestones, in build order.
+Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items listed under each.
+
+| # | Milestone | Done when | Queue / doc | State |
+|---|---|---|---|---|
+| 1 | **Routes that feel like a journey** (world phase 1) | the West Belt is a real route (DONE), area changes do not freeze (DONE, steps 1-2), the Belt has adult monsters and a safe rest spot | BUILD-LOOP 11, WORLD-SCALE-SPEC | in progress |
+| 2 | **A first hour that grips** | a flash-forward opening, mystery threads in the first 10 min, region music + monster tension layer, the first-hour audit through the first fight with no confusing step | 12, 13, 10 | next |
+| 3 | **The spokes** (world phase 2) | Foothill Pass, East Road, South Downs built to the route anatomy; the Peaks/Spire/Coast/Emberwood moved out per the layout; a WORLD-FOOTPRINT gate | 11, WORLD-LAYOUT-MASTER section 6 | planned |
+| 4 | **Fights worth having, rewards worth chasing** | 2-3 enemy behaviours per region, bosses with phases and a fair difficulty pass, ember shards (heart upgrades), charms, a progress page | 14, 15, 9 | planned |
+| 5 | **The pockets + a bigger Marsh** (world phase 3) | Greenhollow Wood, Eastmeadow, Brookside, Old Barrows (cemetery) built; the Marsh grown to 80 x 96 | WORLD-LAYOUT-MASTER | planned |
+| 6 | **A world that remembers and lives** | deed echoes (villager lines, prices, notices), NPC daily routines, weather, then the ring links (world phase 4) | 16, 17, 11 | planned |
+| 7 | **Professional finish + release candidate** | animated title, settings (volume, rebinding, text speed), accessibility pass, save robustness, performance budget held, credits; a full clean playthrough by Van | 18, QUALITY-BIBLE index | planned |
+| after | **Wealth and Legacy** (the deep optional layer, Phase 3 below) | spec reviewed by Van, then built | Phase 3 below | parked until 1.0 |
+
+Rules for the order: never start a milestone's world-building while the one before it has a known freeze or
+soft-lock; filler items (16, 17, 18) run between big items when a big item is blocked on Van. Van decisions
+stay batched (BUILD-LOOP "Questions for Van") and never block the loop. Each milestone updates this table.
+
+---
+
+## THE CRITICAL PATH (June plan, kept for history; superseded by THE PLAN TO 1.0 above)
 1. **Slice sign-off** — combat-feel → audio/polish → the 30-min playthrough (Phase 0). *Makes the GH slice a
    complete, shippable demo — the "the game is real" milestone.*
 2. **Cohesion quick-wins** — Wisp · purity-independent choices · the mid-game branch · Ashbearer condition
