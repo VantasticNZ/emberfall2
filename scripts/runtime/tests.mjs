@@ -1327,6 +1327,39 @@ const TESTS = [
     R.check('[chores] Hodge\'s anvil is closed at night (no work game)', !night.work, JSON.stringify(night));
   },
 
+  // STANDING-TALK-SPEC §4: a plain Greenhollow villager (greeting only) says a neutral line at standing 0, the warm
+  // village line at +3, the cold one at -3 (real E each time); Phil's personal line wins at phil +2.
+  async function t28_standing_talk(page, R) {
+    await toGH(page);
+    const v = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await wait(1800); }
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;
+      const plain = (s.npcLife?.movers || []).map((m) => m.npc).filter((n) => n && n.active).map((n) => ({ n, d: n.getData('def') || {} }))
+        .find(({ d }) => d.name && !d.shop && !d.quest && !(d.quests || []).length && !d.topics && !d.greetByDeed && !d.social && !d.questNode && (d.greeting || []).length);
+      if (!plain) return { err: 'no plain villager' };
+      return { ok: true, name: plain.d.name, base: plain.d.greeting }; });
+    R.check('[standing-talk] a plain Greenhollow villager exists to ask', !!v.ok, JSON.stringify(v));
+    if (!v.ok) return;
+    const talk = async (st) => {
+      await evalGame(page, async ({ name, st }) => { const s = window.__EMBER.scene.getScene('Overworld'); const sys = s.save.state.systems || (s.save.state.systems = {}); sys.standing = { ...(sys.standing || {}), ...st };
+        if (s._dlg && s._cancelDialogue) s._cancelDialogue(); if (s._topicsOpen) s._closeTopics();
+        const np = (s.npcLife?.movers || []).map((m) => m.npc).find((n) => n && (n.getData('def') || {}).name === name);
+        s.player.x = np.x; s.player.y = np.y + 30; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up'; np.body && np.body.setVelocity && np.body.setVelocity(0, 0);
+        await new Promise((r) => setTimeout(r, 300)); }, { name: v.name, st });
+      await press(page, 'E', 10);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const t = (s._dlg && s.dlgBody && s.dlgBody.text) || (s._topicsOpen && s._topicSaid && s._topicSaid.text) || ''; return t; });
+    };
+    const { STANDING_GREET } = await evalGame(page, async () => ({ STANDING_GREET: (await import('/src/data/standing.js')).STANDING_GREET }));
+    const has = (txt, arr) => arr.some((l) => txt.includes(l.slice(0, 24)));
+    const n0 = await talk({ greenhollow: 0 }), w = await talk({ greenhollow: 3 }), c = await talk({ greenhollow: -3 });
+    R.check('[standing-talk] at village standing 0 the villager says their own line', !!n0 && !has(n0, STANDING_GREET.greenhollow.warm) && !has(n0, STANDING_GREET.greenhollow.cold), n0);
+    R.check('[standing-talk] at +3 a warm village line; at -3 a cold one', has(w, STANDING_GREET.greenhollow.warm) && has(c, STANDING_GREET.greenhollow.cold), JSON.stringify({ w, c }));
+    const lines = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.standing = { greenhollow: -3, phil: 2 };
+      return s._greetSet({ name: 'Phil McCracken', greeting: ['plain'] }); });
+    R.check('[standing-talk] Phil\'s personal standing (+2) wins over the cold village', has(lines.join(' '), STANDING_GREET.phil.warm), JSON.stringify(lines));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.save.state.systems.standing = {}; if (s._dlg && s._cancelDialogue) s._cancelDialogue(); });
+  },
+
 ];
 
 // ---- runner ----------------------------------------------------------------
