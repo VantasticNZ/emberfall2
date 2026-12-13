@@ -1524,6 +1524,37 @@ const TESTS = [
     R.check('[tailor] a later haircut keeps the new clothes (the stylists never undo each other)', !b1.open && b1.shirt === 'cloth_shirt_red' && b1.legs === 'cloth_pants_gray'
       && b1.look.shirt === 'red' && b1.hair !== g0.hair, JSON.stringify(b1));
   },
+  // WARDROBE-SPEC slice 3: body armour is DRAWN while worn: equipping Peak Mail through the real Items menu (keys) puts the
+  // mail on the adult (rendered texture), a cloak swaps it, unequipping clears it; a child's armour stays hidden.
+  async function t34_worn_armour(page, R) {
+    await toGH(page);
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), P = s.player;
+      const L = P._slotLayers && P._slotLayers.armour;
+      return { child: s.isChild, body: s.inv.equipped('body'), part: P.equippedIn('armour'), tex: L ? L.map((x) => x.texture.key) : [], def: s.inv.stats().def, menu: !!s._menuOpen, mailTex: s.textures.exists('armour_mail__idle'), loading: s.load.isLoading(), tok: s._armourTok }; });
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.add('leather_jerkin', 1); s.inv.equip('leather_jerkin'); s._syncEquipVisual(); });
+    await frames(page, 30);
+    const c0 = await st();
+    R.check('[armour] a child\'s jerkin counts (DEF) but is not drawn on the small body', c0.child && c0.body === 'leather_jerkin' && !c0.part, JSON.stringify(c0));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('body'); s._syncEquipVisual();
+      for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
+      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000));
+      s.inv.items = { peak_mail: 1 }; s.inv.unequip('body'); s._syncEquipVisual(); if (s.inv.save) s.inv.save(); });
+    await frames(page, 20);
+    await press(page, 'ESC', 10);
+    // Peak Mail is the only item, so it is the first row: E opens its actions, E picks the first (Equip)
+    await press(page, 'E', 8); await press(page, 'E', 8); await press(page, 'ESC', 10);
+    await frames(page, 40);
+    const a1 = await st();
+    R.check('[armour] Peak Mail equipped with real menu keys is DRAWN on the adult (DEF +6)', !a1.child && a1.body === 'peak_mail' && a1.part === 'armour_mail' && a1.tex.some((t) => /^armour_mail__/.test(t)) && a1.def >= 6, JSON.stringify(a1));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.add('frost_cloak', 1); s.inv.equip('frost_cloak'); s._syncEquipVisual(); });
+    await frames(page, 40);
+    const a2 = await st();
+    R.check('[armour] a cloak swaps the mail: both cape layers drawn (lining behind, hem in front)', a2.part === 'cloak_frost' && a2.tex.length === 2 && a2.tex.every((t) => /^cloak_frost/.test(t)), JSON.stringify(a2));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('body'); s._syncEquipVisual(); });
+    await frames(page, 10);
+    const a3 = await st();
+    R.check('[armour] unequipping clears it', !a3.body && !a3.part, JSON.stringify(a3));
+  },
 
 ];
 

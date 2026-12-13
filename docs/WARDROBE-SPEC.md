@@ -72,6 +72,20 @@ the barber turns a child away with a joke). A helmet hides hair (later slice).
 - **Noticed once:** the next person comments on new clothes (or a new cut).
 - **Reference:** Fable's clothing shops (try before you buy), Stardew's dye pots (colour as the choice).
 
+## 8c. Slice 3: armour you can see (BUILT 2026-12-13, runtime T34)
+- **Rule:** a stat on the screen is a promise (I37); armour that changes DEF must also change how you LOOK. The four body
+  armours are drawn while worn: Leather Jerkin (a leather vest over the shirt), Peak Mail (chainmail), Frost Cloak (a
+  white cape), Cinderhide Cloak (a maroon cape). Items name their look (`worn:` in items/index.js).
+- **Art (HAVE):** Universal-LPC torso armour + capes, `scripts/bake_armour.py`: the walk cycle maps straight across; idle
+  and the swing re-seat one shape per direction on the head every frame (the hair method). Capes are two layers: the
+  lining behind the body and the hem/back in front; the lining is left out facing you mid-swing (it showed through the
+  gaps). Eyes-on contact sheet: all four in every direction, idle/walk/attack.
+- **A child's armour counts but is not drawn** (the art is cut for the grown body). Equip/unequip/swap update at once; the
+  Gear & Stats doll shows it.
+- **Loader fix found here:** lazy parts now wait on their OWN files, not the loader's batch 'complete' (H11).
+- **Not yet (DEFERRED):** hats/helmets (no hat items exist yet; the art does), a distinct look per weapon (every weapon
+  draws the one sword), shield looks per shield.
+
 ## 9. Decisions taken (loop rule; Van may overturn)
 1. Universal LPC hair seated on ElizaWy heads (no new downloads), proven by the spike.
 2. 12 styles x 8 colours to start (96 cuts): enough to feel customisable without a 2,000-entry list.
