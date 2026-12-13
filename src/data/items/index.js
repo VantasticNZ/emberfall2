@@ -36,6 +36,7 @@ export const ITEMS = [
   // --- trinkets ------------------------------------------------------------
   { id: 'pearl_circlet',  name: 'Pearl Circlet',  type: 'trinket', tier: 3, value: 220, equipSlot: 'trinket', effects: [{ cha: 2 }] }, // ST2
   { id: 'skyiron_charm',  name: 'Sky-Iron Charm', type: 'trinket', tier: 2, value: 150, equipSlot: 'trinket', effects: [{ luck: 1 }] }, // SP4
+  { id: 'shiny_pebble', name: 'Shiny Pebble', type: 'trinket', tier: 1, value: 4, stack: true, effects: [] },   // M4 dare: what Tam brought back out
   { id: 'humming_trinket', name: 'Humming Trinket', type: 'trinket', tier: 1, value: 0, equipSlot: 'trinket', effects: [] }, // CAM5 (priceless junk)
   // blessed gear — only stocked where the player is Pure
   { id: 'blessed_charm',  name: 'Hearth-Blessed Charm', type: 'trinket', tier: 3, value: 180, equipSlot: 'trinket', effects: [{ def: 3, purityAura: true }] },
@@ -50,6 +51,8 @@ export const ITEMS = [
   { id: 'cheese',   name: 'Wedge of Cheese', type: 'food', tier: 1, value: 5, stack: true, effects: [{ heal: 14, food: 8 }] },
   { id: 'apple',    name: 'Apple',        type: 'food', tier: 1, value: 2, stack: true, effects: [{ heal: 8, food: 4 }] },
   { id: 'stew',     name: 'Bog Stew',      type: 'food', tier: 1, value: 6, stack: true, effects: [{ heal: 18, food: 10 }] },
+  { id: 'hen_egg',  name: 'Frightened Egg', type: 'food', tier: 1, value: 2, stack: true, effects: [{ heal: 6, food: 3 }] },   // M2 kick: she laid it in fright
+  { id: 'honey_twist', name: 'Honey-twist', type: 'food', tier: 1, value: 3, stack: true, effects: [{ heal: 8, food: 2 }] },   // M3 gift: the sweet you bought Tam (one for you)
   { id: 'meat_pie', name: 'Meat Pie',      type: 'food', tier: 1, value: 8, stack: true, effects: [{ heal: 25, food: 12 }] }, // CAM7 (blow on it)
   // --- general wares (store) + a forge upkeep item ---
   { id: 'torch',    name: 'Torch',        type: 'consumable', tier: 1, value: 4,  stack: true, effects: [{ light: true }] },

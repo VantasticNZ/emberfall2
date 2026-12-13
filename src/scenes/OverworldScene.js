@@ -84,7 +84,8 @@ const ROOM_WALL_PX = 48;   // a built room's back wall rises this far ABOVE its 
 // is rendered at one attack column (the HELD pose), which is the only way the weapon aligns with the hand.
 const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon frame uncropped)
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
-import { HERO } from '../data/hero.js';   // the grown look (shared with the title's cold open)
+import { HERO } from '../data/hero.js';
+import { standingMult } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
 const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
@@ -263,6 +264,7 @@ export class OverworldScene extends Phaser.Scene {
     const storage = memoryStorage();   // per-session; the SaveManager owns durable composition via link()
     this.karma = new KarmaEngine({ storage });
     this.quests = new QuestEngine({ karma: this.karma, storage, quests: [...GREENHOLLOW_CHILDHOOD, ...GREENHOLLOW_SLICE, ...GREENHOLLOW_SIDE, ...ASHEN_MARSH, ...ASHEN_MARSH_SIDE, ...PEAKS_QUESTS, ...SUNDERED_PEAKS_SIDE, ...TIDEWRECK_COAST, ...TIDEWRECK_COAST_SIDE, ...EMBERWOOD_QUESTS, ...EMBERWOOD_SIDE, ...SPIRE_QUESTS, ...CAMEOS] });   // the Spire (M17-M20, the endgame) — was never loaded: unreachable
+    this.quests.onChoice((qid, c) => this._onChoiceMade(qid, c));   // CHOICE-WEIGHT: every choice pays its gain + its price
     this.tod = new TimeOfDay({ storage });
     // the engine's day/night axis (requires.phase): it was never given the clock, so night-only quests (NIGHT1) could never open
     this.quests.time = this.tod; this.quests._offTime = this.tod.onPhaseChange(() => this.quests.refresh());
@@ -2144,6 +2146,35 @@ export class OverworldScene extends Phaser.Scene {
         this._banner('The story is told. The world is still yours to walk.', 3600); } });
     } });
   }
+  // ---- CHOICE WEIGHT (docs/CHOICE-WEIGHT-SPEC.md) -----------------------------------------------------------------
+  _standing(k) { const st = (this.save.state.systems || {}).standing || {}; return st[k] || 0; }
+  _addStanding(map) {
+    if (!map) return; const sy = this.save.state.systems || (this.save.state.systems = {}); const st = sy.standing || (sy.standing = {});
+    for (const [k, v] of Object.entries(map)) st[k] = (st[k] || 0) + v;
+  }
+  _shopMult(shopId = this._shopId) { return standingMult(shopId, (k) => this._standing(k)); }
+  // pay a committed choice's gain and price (fires once per choice, from QuestEngine.onChoice), then show the ledger
+  _onChoiceMade(qid, c) {
+    const g = c.gain, p = c.price; if (!g && !p) return;
+    const known = (id) => { try { return !!itemDef(id); } catch (_) { return false; } };
+    if (g) { if (g.gold) this.inv.addGold(g.gold); if (g.item && known(g.item)) this.inv.add(g.item, g.qty || 1); this._addStanding(g.standing); }
+    if (p) {
+      if (p.gold) this.inv.addGold(-Math.min(p.gold, this.inv.gold));
+      if (p.item && this.inv.items && this.inv.items[p.item]) this.inv.remove(p.item, 1);
+      if (p.hp && this.inv.hp != null) this.inv.hp = Math.max(1, this.inv.hp - p.hp);
+      this._addStanding(p.standing);
+    }
+    if (this.inv.save) this.inv.save(); if (this.saveGame) this.saveGame();
+    this._lastChoiceLedger = { quest: qid, choice: c.id, gain: g && g.text, price: p && p.text };
+    this._showChoiceLedger(g && g.text, p && p.text);
+  }
+  _showChoiceLedger(gain, price) {
+    if (!this.choiceGain) return;
+    this.choiceGain.setText(gain ? '+ ' + gain : '').setVisible(!!gain); this.choicePrice.setText(price ? '- ' + price : '').setVisible(!!price);
+    if (gain) this._sfx('sfx_coin', 0.5);
+    if (this._choiceLedgerT) this._choiceLedgerT.remove(false);
+    this._choiceLedgerT = this.time.delayedCall(4200, () => { this.choiceGain.setVisible(false); this.choicePrice.setVisible(false); });
+  }
   _banner(text, ms = 2000) { if (!this.banner) return; this.banner.setText(text).setVisible(true); this.time.delayedCall(ms, () => this.banner && this.banner.setVisible(false)); }
 
   // ---- PLAYER COMBAT (ported from RegionScene; live only in a non-safe region) ----
@@ -2157,6 +2188,9 @@ export class OverworldScene extends Phaser.Scene {
     this.playerHpUI.add([panel, this._hpBarBg, this._hpBarFill, this._hpLabel]);
     // CONTEXT PROMPT — what E will do here ('E  Open the chest'); RED for someone else's things (the Fable/Skyrim tell)
     this._ixPrompt = this.add.text(this.scale.width / 2, this.scale.height - 58, '', { fontFamily: 'monospace', fontSize: '13px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
+    // THE CHOICE LEDGER (CHOICE-WEIGHT-SPEC §5): what a choice gave (gold) and what it cost (red), under the banner
+    this.choiceGain = this.add.text(this.scale.width / 2, 128, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ffd76a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
+    this.choicePrice = this.add.text(this.scale.width / 2, 154, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ff8a7a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
   _canAct() { return !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
@@ -2639,7 +2673,7 @@ export class OverworldScene extends Phaser.Scene {
       }).filter(Boolean);
     } else {
       this._shopStock = availableStock(this._shopId, { inv: this.inv, karma: this.karma }).map((id) => {
-        const it = itemDef(id); return { id, name: it ? it.name : id, price: buyPrice(id, this._shopRegion, 5), qty: this.shopStock ? this.shopStock.qtyOf(this._shopId, id) : 99 };
+        const it = itemDef(id); return { id, name: it ? it.name : id, price: Math.max(1, Math.round(buyPrice(id, this._shopRegion, 5) * this._shopMult())), qty: this.shopStock ? this.shopStock.qtyOf(this._shopId, id) : 99 };
       });
     }
     this._shopSel = Phaser.Math.Clamp(this._shopSel, 0, Math.max(0, this._shopStock.length - 1));
@@ -2648,7 +2682,8 @@ export class OverworldScene extends Phaser.Scene {
   _renderShop() {
     if (!this._shopOpen) return;
     const sell = this._shopMode === 'sell';
-    this._shopTitle.setText(`${this._shopName}    ${sell ? '[ SELL ]  ·  buy (TAB)' : '[ BUY ]  ·  sell (TAB)'}`);   // the BUY/SELL toggle is always visible + labelled
+    const m = this._shopMult(), mood = sell ? '' : m < 0.995 ? '  (friend\'s price)' : m > 1.005 ? '  (marked up: they remember)' : '';
+    this._shopTitle.setText(`${this._shopName}${mood}    ${sell ? '[ SELL ]  ·  buy (TAB)' : '[ BUY ]  ·  sell (TAB)'}`);   // the BUY/SELL toggle is always visible + labelled
     this._shopGold.setText(`Your gold: ${this.inv.gold}g`);
     this._shopHint.setText(`↑↓ choose · E ${sell ? 'sell' : 'buy'} · TAB ${sell ? 'buy' : 'sell'} · B/Q close`);
     this._shopRows.forEach((t, i) => {
