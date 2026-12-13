@@ -15,6 +15,8 @@
 // Panel rule (L5): the cover fills the viewport; text is origin-centred with wordWrap clamped to the viewport,
 // so it stays balanced + on-screen at any size.
 // =============================================================================
+import { HINT_COLOUR } from '../constants/standards.js';
+
 export class CardSequence {
   constructor(scene, beats, opts = {}) {
     this.scene = scene;
@@ -31,7 +33,7 @@ export class CardSequence {
     }).setOrigin(0.5).setScrollFactor(0).setDepth(depth + 1);
     const hintText = opts.hint != null ? opts.hint : (this.manual ? 'Enter / E ▸   ·   Esc skip' : '');
     this.hint = scene.add.text(W / 2, H - 40, hintText, {
-      fontFamily: 'monospace', fontSize: '12px', color: '#6a6050',
+      fontFamily: 'monospace', fontSize: '12px', color: HINT_COLOUR,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(depth + 1);
     if (opts.register) opts.register([this.cover, this.txt, this.hint]);
     this.advance();

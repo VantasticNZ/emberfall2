@@ -13,6 +13,7 @@ import { ColdOpen } from './ColdOpen.js';
 import { HERO } from '../data/hero.js';
 import { AUDIO_BEDS } from '../data/audioManifest.js';
 import { bindings } from '../constants/controls.js';
+import { HINT_COLOUR } from '../constants/standards.js';
 
 const SAVE_KEY = 'emberfall:world:overworld';
 const PRESET_KEY = 'ember:childPreset';
@@ -153,7 +154,7 @@ export class TitleScene extends Phaser.Scene {
       const t = this.add.text(cx, this._H * 0.52 + i * 42, it.label, { fontFamily: 'monospace', fontSize: '22px', color: '#cfc3a8', stroke: '#07060c', strokeThickness: 5 }).setOrigin(0.5);
       this._rows.push(t); this._made.push(t);
     });
-    this._hint = this.add.text(cx, this._H - 36, '↑↓ choose · Enter select', { fontFamily: 'monospace', fontSize: '12px', color: '#6a6050' }).setOrigin(0.5);
+    this._hint = this.add.text(cx, this._H - 36, '↑↓ choose · Enter select', { fontFamily: 'monospace', fontSize: '12px', color: HINT_COLOUR }).setOrigin(0.5);
     this._made.push(this._hint);
     this._render();
   }
@@ -215,7 +216,7 @@ export class TitleScene extends Phaser.Scene {
     // colour + style read-outs
     this._colourLabel = this.add.text(cx, this._H * 0.78, '', { fontFamily: 'monospace', fontSize: '15px', color: '#cfc3a8' }).setOrigin(0.5); this._made.push(this._colourLabel);
     this._styleLabel  = this.add.text(cx, this._H * 0.78 + 26, '', { fontFamily: 'monospace', fontSize: '15px', color: '#cfc3a8' }).setOrigin(0.5); this._made.push(this._styleLabel);
-    this._hint = this.add.text(cx, this._H - 30, '←→ kind   ↑↓ colour   Tab style   Enter begin   Esc back', { fontFamily: 'monospace', fontSize: '12px', color: '#6a6050' }).setOrigin(0.5); this._made.push(this._hint);
+    this._hint = this.add.text(cx, this._H - 30, '←→ kind   ↑↓ colour   Tab style   Enter begin   Esc back', { fontFamily: 'monospace', fontSize: '12px', color: HINT_COLOUR }).setOrigin(0.5); this._made.push(this._hint);
     this._buildPreview(); this._render();
   }
   _buildPreview() {

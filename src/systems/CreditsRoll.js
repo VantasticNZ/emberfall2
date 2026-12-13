@@ -10,6 +10,8 @@
 //   Controller: .hurry(on) (hold E / Enter / Space to read faster)  .skip()  .destroy()
 // It ends by itself once the last row (the thank-you) has risen to the middle and held a moment.
 // =============================================================================
+import { HINT_COLOUR } from '../constants/standards.js';
+
 const PACE = 30;        // px per second: a comfortable reading speed at 768x432
 const HURRY = 6;        // held key multiplier
 const STYLE = {
@@ -36,7 +38,7 @@ export class CreditsRoll {
         this.strip.add(t); this._last = t; y += Math.max(st.gap, t.height + 6);
       } else y += st.gap;
     }
-    this.hint = scene.add.text(W / 2, H - 12, opts.hint || 'hold E to read faster  ·  Esc skip', { fontFamily: 'monospace', fontSize: '11px', color: '#7a7060' }).setOrigin(0.5, 1);
+    this.hint = scene.add.text(W / 2, H - 12, opts.hint || 'hold E to read faster  ·  Esc skip', { fontFamily: 'monospace', fontSize: '11px', color: HINT_COLOUR }).setOrigin(0.5, 1);
     const band = scene.add.rectangle(0, H - 26, W, 26, 0x05040a, 1).setOrigin(0, 0);   // rows pass UNDER the hint, never through it
     this.root.add([this.cover, this.strip, band, this.hint]);
     this.root.setAlpha(0); scene.tweens.add({ targets: this.root, alpha: 1, duration: 900 });

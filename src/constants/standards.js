@@ -42,6 +42,9 @@
 // (e.g. `INTERACTION_RADIUS * 1.5 /* big shrine, reachable from afar */`),
 // never a bare magic number — so the canonical value still flows through.
 // CONSCIENCE (Van 2026-12-12): every owned take asks first; after this many takes anyway, the Conscience toggle unlocks.
+// KEY-HINT TEXT colour (the small 'Enter select · Esc back' lines): >= 4.5:1 contrast on the game's near-black panels
+// (WCAG AA for small text). The old #6a6050 was ~3.2:1, too dim to read (2026-12-14 first-hour audit).
+export const HINT_COLOUR = '#a09478';   // ~6.5:1 on #0c0b14
 export const CONSCIENCE_UNLOCK_TAKES = 3;
 // WITNESSES (SPEC-OWNERSHIP §2.3): anyone this close (tiles) when you take what isn't yours SEES it.
 // CHILDHOOD LEASH: how far inside Greenhollow's bounds the child is stopped (px). Childhood quests all live in GH.
