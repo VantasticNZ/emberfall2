@@ -53,6 +53,10 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Wait for outcomes, never count frames** when behaviour is async. [H3]
 - **A test that holds an enemy still uses the game's own stagger/stun**, not a teleport that the AI immediately undoes.
 - **Read the game's OWN module state** in tests, never a copy. [I42]
+- **Parse before you boot.** A syntax error looks like "the game never loads" to a browser test and burns its whole
+  timeout per test. Bundle-parse the game (esbuild, ~0.5 s) at the start of the runtime runner and stop with file:line. [I52]
+- **Scripted edits: match LF or CRLF, exactly once, and never append a `//` comment mid-line.** Files can mix endings;
+  a line comment added to a one-line function silently comments out its tail. [I52, I53]
 - **A unit test that injects a helper hides the real wiring.** The pure function passed with a hand-made matcher
   while the game's own lookup compared 'Greenhollow' to 'greenhollow'. Keep one runtime test on the real path.
   Two names for one thing from different tables are compared only through one normaliser. [I51]

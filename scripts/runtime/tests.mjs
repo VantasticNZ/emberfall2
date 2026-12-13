@@ -1994,6 +1994,38 @@ const TESTS = [
       !!who && /You know what you took/.test(ask) && THEFT_LINES.cold.includes(cold) && THEFT_LINES.amends.includes(warm) && !THEFT_LINES.amends.includes(after),
       JSON.stringify({ who, ask: ask.slice(0, 50), cold, warm, after: after.slice(0, 60) }));
   },
+  // T53 — SAVE SLOTS (docs/SAVE-SLOTS-SPEC.md): with Slot 1 saved, New Game (real keys) asks for a slot and starts in
+  // Slot 2 without touching Slot 1; the Load list shows both; Continue opens the most recent (Slot 2).
+  async function t53_save_slots(page, R) {
+    await toOverworld(page);   // a fresh first run: straight into Slot 1, no slot screen
+    const one = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.saveGame(); return { slot: s._slot, raw: localStorage.getItem('emberfall:world:overworld') }; });
+    const toTitle = async () => { await page.reload(); await page.waitForFunction(() => window.__EMBER && window.__EMBER.scene.isActive('Title') && window.__EMBER.scene.getScene('Title')._rows, null, { timeout: 90000, polling: 200 }); await frames(page, 10); };
+    await toTitle();   // (the reload's save-on-hide writes Slot 1 once more: the baseline is taken here, on the title)
+    one.raw = await evalGame(page, () => localStorage.getItem('emberfall:world:overworld'));
+    const menu1 = await evalGame(page, () => window.__EMBER.scene.getScene('Title')._items.map((i) => i.label));
+    await press(page, 'ENTER', 8);   // New Game -> the slot list (a save exists)
+    const list = await evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'); return { mode: t._mode, sel: t._sel, rows: t._slotRows.map((r) => r.label) }; });
+    await press(page, 'ENTER', 8);   // the first EMPTY slot is pre-selected (Slot 2) -> character select
+    await press(page, 'ENTER', 8);   // -> the cold open
+    await endColdOpen(page);
+    for (let i = 0, t0 = Date.now(); i < 40 && Date.now() - t0 < 20000; i++) { if (await evalGame(page, () => window.__EMBER.scene.isActive('Overworld'))) break; await press(page, 'ENTER', 6); }
+    await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 });
+    await frames(page, 30);
+    const two = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.saveGame(); return { slot: s._slot, has2: !!localStorage.getItem('emberfall:world:slot2'), raw1: localStorage.getItem('emberfall:world:overworld') }; });
+    await toTitle();
+    const menu2 = await evalGame(page, () => window.__EMBER.scene.getScene('Title')._items.map((i) => i.label));
+    await press(page, 'DOWN', 4); await press(page, 'DOWN', 4); await press(page, 'ENTER', 8);   // Load Game
+    const load = await evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'); return { mode: t._mode, rows: (t._slotRows || []).map((r) => r.label) }; });
+    await press(page, 'ESC', 8); await press(page, 'DOWN', 4); await press(page, 'ENTER', 8);   // back, then Continue
+    await page.waitForFunction(() => { const g = window.__EMBER; return g.scene.isActive('Overworld') && g.scene.getScene('Overworld').player; }, null, { timeout: 30000, polling: 100 });
+    const cont = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._slot);
+    R.check('[slots] a first run goes straight into Slot 1; New Game with a save asks for a slot and starts in the empty Slot 2',
+      one.slot === 'overworld' && !!one.raw && list.mode === 'slots' && list.sel === 1 && /^Slot 1 · Day/.test(list.rows[0]) && list.rows[1] === 'Slot 2 · Empty' && two.slot === 'slot2' && two.has2,
+      JSON.stringify({ one: one.slot, list, two: { slot: two.slot, has2: two.has2 } }));
+    R.check('[slots] Slot 2\'s new game leaves Slot 1 untouched; the title then offers Load Game listing both, and Continue opens the latest (Slot 2)',
+      two.raw1 === one.raw && !menu1.includes('Load Game') && menu2.includes('Load Game') && load.mode === 'slots' && /^Slot 1 · Day/.test(load.rows[0]) && /^Slot 2 · Day 1/.test(load.rows[1]) && cont === 'slot2',
+      JSON.stringify({ menu1, menu2, load, cont, slot1Same: two.raw1 === one.raw }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];
@@ -2027,6 +2059,11 @@ catch (e) {
   console.error('   This is an HONEST skip, not a green — the data gates (npm run verify) still ran.');
   process.exit(2);   // distinct from 1 (a real assertion failure) — "could not run", not "ran and failed"
 }
+// FAIL FAST (BUILD-RULES I52): parse the game's whole import graph in ~0.5 s before any browser boots. A syntax error
+// otherwise shows up only as "the game boots to the Title" timing out, twice, per test (9 minutes for three tests).
+{ const esb = await import('esbuild');
+  try { await esb.build({ entryPoints: ['src/main.js'], bundle: true, write: false, logLevel: 'silent', loader: { '.png': 'empty', '.ogg': 'empty', '.wav': 'empty', '.mp3': 'empty' } }); }
+  catch (err) { console.error('❌ the game does not parse: ' + (err.errors || []).slice(0, 3).map((x) => `${x.text} @ ${x.location ? x.location.file + ':' + x.location.line : '?'}`).join(' | ')); process.exit(1); } }
 const srv = await ensureServer();
 const R = makeReporter();
 try {

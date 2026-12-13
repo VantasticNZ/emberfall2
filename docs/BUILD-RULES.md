@@ -241,3 +241,11 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   ('Greenhollow') with placeOf() ('greenhollow') and never fired; the unit test passed because it injected its own
   matcher. Ids that come from different tables (deed towns, region keys, place ids) are compared only after the same
   mapping, and the runtime test drives the game's REAL lookup. Enforced by: runtime T52 (rent gossip), 2026-12-14.
+- **I52 — Parse before you boot.** A scripted edit put a `//` comment inside a one-line method, commenting out its
+  tail; the runtime runner then spent 9 minutes timing out "boots to the Title" on three tests. Never append a
+  line comment to replacement text that does not end the line; the runner now parses the whole import graph with
+  esbuild (~0.5 s) and stops with the file and line before any browser starts. Enforced by: scripts/runtime/tests.mjs
+  fail-fast parse, 2026-12-14.
+- **I53 — A file can mix line endings; a scripted edit must match either.** TitleScene.js has CRLF and LF lines, so an
+  LF-only match silently failed half a patch. Patch helpers try the text with LF and with CRLF and assert exactly one
+  match. Enforced by: the patch-helper habit (playbook), 2026-12-14.
