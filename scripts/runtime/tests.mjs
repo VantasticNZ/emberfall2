@@ -1070,7 +1070,8 @@ const TESTS = [
     const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
     const place = (side) => evalGame(page, (side) => {
       const s = window.__EMBER.scene.getScene('Overworld'), G = { x: 9216, y: 9216, w: 1664, h: 1280 };
-      const solid = (x, y) => s.physics.overlapRect(x - 7, y - 4, 14, 8, false, true).some((b) => s.solids.contains(b.gameObject));
+      const fy = s.player.body.y + s.player.body.height / 2 - s.player.y;   // the FEET are below the sprite's y: test where the body actually is
+      const solid = (x, y) => s.physics.overlapRect(x - 8, y + fy - 4, 16, 8, false, true).some((b) => s.solids.contains(b.gameObject));
       const pts = [];
       if (side !== 'north') { const xin = side === 'west' ? G.x + 44 : G.x + G.w - 44, xout = side === 'west' ? G.x - 24 : G.x + G.w + 24;
         for (let y = G.y + 40; y < G.y + G.h - 40; y += 8) if (!solid(xin, y) && !solid(xout, y) && !solid((xin + xout) / 2, y)) pts.push([xin, y]); }
@@ -1097,11 +1098,16 @@ const TESTS = [
     R.check('[leash] the camera never shows past Greenhollow, and no monster exists in childhood', gaps.every((o) => o.cam && o.enemies === 0), JSON.stringify(gaps.map((o) => [o.side, o.cam, o.enemies])));
     // the ADULT walks out freely (the leash is childhood-only)
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
-    await place('west'); await realFrames(40);
+    // place twice: the first move streams in the West Belt (it is not loaded from the north edge), the second picks the
+    // open gap with the Belt's trees present (2026-12-13: a blind pick landed the feet inside the trunk's tree row)
+    await place('west'); await realFrames(40); await place('west'); await realFrames(40);
     await page.keyboard.down('Shift'); await page.keyboard.down('a');
     await realFrames(90);
     const a = await look(); await page.keyboard.up('a'); await page.keyboard.up('Shift');
-    R.check('[leash] an adult is not leashed: running west carries them out of Greenhollow', a.x < 0, `adult x=${Math.round(a.x)} (GH-local)`);
+    const why = a.x < 0 ? '' : await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), G = 9216;   // what stopped them (for the failure line)
+      const near = s.physics.overlapRect(s.player.x - 40, s.player.y - 20, 60, 40, false, true).filter((b) => s.solids.contains(b.gameObject)).map((b) => [Math.round(b.x - G), Math.round(b.y - G), b.width, b.height, b.gameObject.texture?.key || b.gameObject.type]);
+      return JSON.stringify({ y: Math.round(s.player.y - G), active: (s._activeRegions || []).map((r) => r.key), pend: (s._pendingRegions || []).map((r) => r.key), leash: s._leashSaid, near }); });
+    R.check('[leash] an adult is not leashed: running west carries them out of Greenhollow', a.x < 0, `adult x=${Math.round(a.x)} (GH-local) ${why}`);
   },
 
 
@@ -1125,13 +1131,17 @@ const TESTS = [
     await tp(37.5, 8, 'left'); await realFrames(10); await walk('a', 40, true);
     const s1 = await st();
     R.check('[belt] before the solve, the toll gate blocks the ridge (running west stops at it)', s1.x > 36.4, `x=${s1.x.toFixed(2)}`);
-    await tp(41, 8, 'left'); await realFrames(30);
-    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('a', 6); }
-    await tp(38, 9.2, 'up'); await realFrames(30);
-    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('w', 6); }
+    const trace = [];
+    const tr = async (tag) => { const t = await st(); trace.push([tag, t.x.toFixed(2), t.y.toFixed(2), t.blk ? t.blk.tx + ',' + t.blk.ty : '-']); };
+    await tp(41, 8, 'left'); await realFrames(30); await tr('L0');
+    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await tr('LE' + i); await walk('a', 6); await tr('Lw' + i); }
+    await tp(38, 9.2, 'up'); await realFrames(30); await tr('U0');
+    // UP: walk up against the boulder before each push, as a player does (a fixed short walk left the second press 40 px
+    // away, past the reach); walking square into it also proves the corner slide does not steer you off it
+    for (let i = 0; i < 2; i++) { await walk('w', 24); await tr('Uw' + i); await press(page, 'E', 10); await realFrames(12); await tr('UE' + i); }
     await realFrames(150);   // the solve-show pans to the gate and back
     const s2 = await st();
-    R.check('[belt] REAL E pushes put the boulder on the plate; the gate latches open and the puzzle is solved', s2.blk && s2.blk.tx === 38 && s2.blk.ty === 6 && s2.open && s2.solved, JSON.stringify(s2));
+    R.check('[belt] REAL E pushes put the boulder on the plate; the gate latches open and the puzzle is solved', s2.blk && s2.blk.tx === 38 && s2.blk.ty === 6 && s2.open && s2.solved, JSON.stringify(s2) + ' trace ' + JSON.stringify(trace));
     await tp(37.5, 8, 'left'); await realFrames(10); await walk('a', 40, true);
     const s3 = await st();
     R.check('[belt] after the solve, the ridge runs on west through the gate', s3.x < 33, `x=${s3.x.toFixed(2)}`);
