@@ -301,7 +301,8 @@ const tile = (px) => Math.round(px / TILE);
 // each with the text the player sees; every item resolves. Reports whole-game coverage so the gap stays visible.
 {
   const COVERED = ['greenhollow.js', 'greenhollow.side.js', 'greenhollow.slice.js', 'ashenmarsh.js', 'ashenmarsh.side.js',
-    'sunderedpeaks.js', 'sunderedpeaks.side.js', 'tidewreck.js', 'tidewreck.side.js'];   // phase 1; add a region file as it is weighted
+    'sunderedpeaks.js', 'sunderedpeaks.side.js', 'tidewreck.js', 'tidewreck.side.js',
+    'emberwood.js', 'emberwood.side.js', 'spire.js', 'cameos.js'];   // 2026-12-13: every quest file is covered   // phase 1; add a region file as it is weighted
   const { item: itemDef } = await import('../src/data/items/index.js');
   const known = (id) => { try { return !!itemDef(id); } catch (_) { return false; } };
   const bad = []; let total = 0, weighted = 0, covered = 0;

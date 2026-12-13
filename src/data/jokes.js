@@ -21,4 +21,8 @@ export const JOKES = [
   { id: 'mike_hunt',      file: 'src/data/quests/sunderedpeaks.side.js', find: 'Mike Hunt',                      what: 'the mine owner\'s name (SP3)' },
   { id: 'barber',         file: 'src/data/quests/tidewreck.side.js',     find: 'The Barber of Saltbreak',        what: 'the barber paradox (PH2)' },
   { id: 'frog',           file: 'src/data/quests/ashenmarsh.side.js',    find: 'Beaten by a frog',               what: 'the Frog of the Fen (SA4)' },
+  { id: 'widow_gusset',   file: 'src/data/quests/cameos.js',             find: 'Widow Gusset',                   what: 'the Midnight Raid (EDG1)' },
+  { id: 'goose',          file: 'src/data/quests/cameos.js',             find: 'The goose remembers you.',       what: 'farce achieved (EDG1)' },
+  { id: 'short_general',  file: 'src/data/quests/cameos.js',             find: '(on a stool)',                   what: 'the Short General (CAM3)' },
+  { id: 'boulder_foot',   file: 'src/data/quests/cameos.js',             find: 'Over your foot.',                what: 'the stone that won\'t stay (CAM2)' },
 ];
