@@ -44,7 +44,7 @@ import { Social } from '../systems/Social.js';
 import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
-import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN } from '../constants/standards.js';
+import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, CORNER_SLIDE_PX } from '../constants/standards.js';
 import { DAY_LENGTH, RATE } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
@@ -295,12 +295,20 @@ export class OverworldScene extends Phaser.Scene {
   // PRIMARY region (the one the player is inside, or null in the belt) for safe-zone /
   // combat / interaction decisions; `_activeRegions` = the full loaded set (visuals +
   // NPCs + combat). On any change to that set, rebuild (cheap; only at border crossings).
-  _maybeToggleRegion(immediate = false, primaryOnly = false) {
-    let inRange = REGIONS.filter((R) => {
-      const b = R.bounds;
-      const cx = Math.max(b.x, Math.min(this.player.x, b.x + b.w)), cy = Math.max(b.y, Math.min(this.player.y, b.y + b.h));
-      return Math.hypot(this.player.x - cx, this.player.y - cy) < CHUNK_PX;
+  // STREAMING RANGE (world-scale phase 1, measured 2026-12-13): a region loads when it overlaps a box round the player
+  // the size of the SCREEN plus REGION_LOAD_MARGIN. It was a 1024 px radius against a ~512 x 288 px half-screen, so
+  // Greenhollow's west side built five regions (the Peaks alone up to 9 s in a real browser). Regions already loaded
+  // keep a wider box (hysteresis) so a region does not flicker in and out at the line.
+  _regionsInRange() {
+    const px = this.player.x, py = this.player.y, cur = this._regionTarget || this._activeRegions || [];
+    const hw = this.scale.width / WORLD_ZOOM / 2, hh = this.scale.height / WORLD_ZOOM / 2;
+    return REGIONS.filter((R) => {
+      const b = R.bounds, m = REGION_LOAD_MARGIN + (cur.includes(R) ? REGION_KEEP_EXTRA : 0);
+      return b.x < px + hw + m && b.x + b.w > px - hw - m && b.y < py + hh + m && b.y + b.h > py - hh - m;
     });
+  }
+  _maybeToggleRegion(immediate = false, primaryOnly = false) {
+    let inRange = this._regionsInRange();
     // INTERIOR ISOLATION — inside a building, render ONLY the active interior (its bounds). The interiors
     // share a far-band, so proximity would stream several at once → you'd SEE other rooms in the black.
     if (this._inInterior) {
@@ -314,9 +322,17 @@ export class OverworldScene extends Phaser.Scene {
       const prim = regionAt(this.player.x, this.player.y);
       if (prim && inRange.includes(prim)) inRange = [prim];
     }
-    const cur = this._activeRegions || [];
+    const cur = this._regionTarget || this._activeRegions || [];
     const same = inRange.length === cur.length && inRange.every((R) => cur.includes(R));
-    if (!same) { this._unloadAllRegions(); this._loadRegions(inRange); this._wipe(); this._restream(true); }
+    if (!same) {
+      // STAGED BUILD: a walking crossing builds the region you stand in NOW and the neighbours one per frame (update
+      // drains _pendingRegions), so one long freeze becomes a few short steps. A teleport / door / reload (immediate)
+      // still builds everything at once: the callers expect the world complete on return.
+      const prim = regionAt(this.player.x, this.player.y);
+      const first = immediate || this._inInterior ? inRange : (prim && inRange.includes(prim) ? [prim] : inRange.slice(0, 1));
+      this._unloadAllRegions(); this._loadRegions(first); this._wipe(); this._restream(true);
+      this._pendingRegions = inRange.filter((R) => !first.includes(R)); this._regionTarget = inRange.slice();
+    }
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
     if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
     this._setAmbient((this.region?.mountain || this.region?.bog) ? 'amb_wind' : 'amb_birds');   // Peaks/Marsh = a desolate wind (no birds in the bog); green = birds
@@ -325,6 +341,11 @@ export class OverworldScene extends Phaser.Scene {
     if (this._worldResetNotice) this.time.delayedCall(600, () => this._banner('The world changed since your last save — returned to Greenhollow (your progress is kept).', 3400));
   }
 
+  _appendRegion(R) {   // a staged neighbour build (see _maybeToggleRegion): add ONE region to the live set
+    if (!R || (this._activeRegions || []).includes(R)) return;
+    this._activeRegions.push(R); this._buildRegion(R); this._unembedNpcs(); this.npcLife.setPhase(this.tod.phase());
+    this.region = regionAt(this.player.x, this.player.y);
+  }
   _loadRegions(list) {
     this._activeRegions = list.slice();
     this._regionObjs = []; this._chestSprites = []; this._npcByQuest = {}; this._cuttables = []; this._breakables = [];
@@ -1898,6 +1919,7 @@ export class OverworldScene extends Phaser.Scene {
 
   _unloadAllRegions() {
     for (const o of (this._regionObjs || [])) { DepthSort.untrack(o); if (o.body) this.solids.remove(o); o.destroy(); }
+    this._pendingRegions = []; this._regionTarget = null;   // a full unload cancels any staged neighbour builds
     this._puzzleSets = null;   // rebuilt from data + the save on the next build: an UNSOLVED puzzle starts fresh (no soft-lock)
     this._regionObjs = []; this._chestSprites = []; this._hen = null; this._m2Sites = null; this._childSites = null; this._eggs = null;   // M2 hen/eggs/sites + childhood-spine triggers belong to the loaded region
     if (this.combat) this.combat.destroyAll();   // despawn enemies (killed state persists in save deltas)
@@ -3774,13 +3796,18 @@ export class OverworldScene extends Phaser.Scene {
         this.player.body.setVelocity(sv.x, sv.y);
       }
       else if (this.pc.isBlocking()) Movement.stop(this.player);
-      else if (dx || dy) Movement.drive(this.player, dx, dy, run); else Movement.stop(this.player);
+      else if (dx || dy) Movement.drive(this.player, dx, dy, run, this._slideProbe ||= { maxShift: CORNER_SLIDE_PX, solidAt: (x, y, w, h) => this.physics.overlapRect(x, y, w, h, false, true).some((b) => { const c = b.checkCollision; return c.up && c.down && c.left && c.right && this.solids.contains(b.gameObject); }) }); else Movement.stop(this.player);   // one-way ledges never steer the slide
       // flush a BUFFERED attack the instant the swing is ready (crisp combat)
       if (this._atkBuffered && now <= this._atkBuffered && now >= this._atkReady && !this.player.isBusy()) { this._atkBuffered = 0; this._playerAttack(); }
     }
     if (!this._inInterior && this._leashCam !== this.isChild) { this._leashCam = this.isChild; this._applyInteriorCamera(false); }   // age changed (any path): re-bound the view
     if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);
     if (this._puzzleSets && !dlgOpen) this._puzzleTick();   // the child stays in Greenhollow (Van 2026-12-13)
+    if (this._pendingRegions && this._pendingRegions.length) this._appendRegion(this._pendingRegions.shift());   // one staged neighbour per frame
+    else if (!this._inInterior && !this._areaT && ((this._rgTick = (this._rgTick || 0) + 1) % 12) === 0) {   // the tighter range needs a check between chunk crossings
+      const want = this._regionsInRange(), cur = this._regionTarget || this._activeRegions || [];
+      if (want.length !== cur.length || !want.every((R) => cur.includes(R))) this._maybeToggleRegion();
+    }
     // FOOTSTEPS (WS3) — a soft step on a cadence while actually walking (quicker when running). Subtle volume.
     const F = OverworldScene.SFX, moving = !dlgOpen && this._hitFreeze <= 0 && this.player.body
       && (Math.abs(this.player.body.velocity.x) + Math.abs(this.player.body.velocity.y)) > 10;

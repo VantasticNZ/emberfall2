@@ -46,6 +46,13 @@ export const CONSCIENCE_UNLOCK_TAKES = 3;
 // WITNESSES (SPEC-OWNERSHIP §2.3): anyone this close (tiles) when you take what isn't yours SEES it.
 // CHILDHOOD LEASH: how far inside Greenhollow's bounds the child is stopped (px). Childhood quests all live in GH.
 export const CHILD_LEASH_MARGIN = 20;   // [TUNE]
+// REGION STREAMING: a region loads when it overlaps the screen box round the player grown by this (px); one already
+// loaded stays until it is REGION_KEEP_EXTRA further out (hysteresis). Measured 2026-12-13 (WORLD-SCALE-SPEC phase 1).
+export const REGION_LOAD_MARGIN = 192;   // 6 tiles past the screen edge [TUNE]
+export const REGION_KEEP_EXTRA = 128;    // [TUNE]
+// CORNER SLIDE: pressing straight into a solid's edge, a sideways shift up to this many px that clears it steers you
+// round the corner (Movement.cornerSlide). 10 = most of the player's 14 px feet. [TUNE]
+export const CORNER_SLIDE_PX = 10;
 export const WITNESS_TILES = 6;   // [VAN] 'if a player does a few times anyway'
 export const INTERACTION_RADIUS = 40;   // [DERIVED] ~1.25×TILE — one person-width from the entity: stand beside someone, not call across the lawn
 
