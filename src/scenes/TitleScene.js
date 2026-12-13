@@ -9,6 +9,8 @@ import { CardSequence } from '../systems/CardSequence.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { ColdOpen } from './ColdOpen.js';
 import { HERO } from '../data/hero.js';
+import { AUDIO_BEDS } from '../data/audioManifest.js';
+import { bindings } from '../constants/controls.js';
 
 const SAVE_KEY = 'emberfall:world:overworld';
 const PRESET_KEY = 'ember:childPreset';
@@ -55,6 +57,7 @@ export class TitleScene extends Phaser.Scene {
     this._W = this.scale.width; this._H = this.scale.height;
     this.hasSave = !!store.read(SAVE_KEY);
     this._mode = 'menu';
+    this._titleAudio();      // MUSIC-SPEC §5: the title theme + the cold open's wind, streamed after load
     this._buildBackdrop();   // RELEASE-PLAN-45 step 4: a night-village vista with rising embers (persists under menu + select)
     this._buildMenu();
     this.input.keyboard.on('keydown-UP', () => this._nav(-1));
@@ -216,12 +219,38 @@ export class TitleScene extends Phaser.Scene {
     } catch (_) { this._preview = null; }
   }
 
+  // ---- TITLE AUDIO (MUSIC-SPEC §5) ------------------------------------------------------------------------------
+  // Streamed by the title's own loader AFTER create (the menu works while it decodes; no boot cost). Music waits for
+  // the browser's audio unlock (the first key). Sounds are game-wide in Phaser: _stopTitleAudio before the Overworld.
+  _vol(ch) { const a = (bindings.options && bindings.options.audio) || { master: 1, music: 1, sfx: 1 }; return a.master * (a[ch] ?? 1); }
+  _titleAudio() {
+    this._tSnd = {};
+    const want = ['mus_sacral', 'amb_wind'].filter((k) => !this.cache.audio.exists(k));
+    want.forEach((k) => this.load.audio(k, AUDIO_BEDS[k].path));
+    // whichever screen we are on when the audio arrives gets its sound (a fast player can be in the cold open before the
+    // load finishes: the wind must still come in, 2026-12-13)
+    const go = () => {
+      if (this._mode === 'menu' || this._mode === 'select') this._playTitleSnd('mus_sacral', 0.45 * this._vol('music'), 1800);
+      else if (this._mode === 'coldopen' || this._mode === 'cards') this._playTitleSnd('amb_wind', 0.35 * this._vol('sfx'), 1500);
+    };
+    const ready = () => { if (this.sound.locked) this.sound.once('unlocked', go); else go(); };
+    if (want.length) { this.load.once('complete', ready); this.load.start(); } else ready();
+  }
+  _playTitleSnd(key, vol, fadeMs) {
+    if (!this.cache.audio.exists(key) || this._tSnd[key]) return;
+    const s = this.sound.add(key, { loop: true, volume: 0 }); s.play(); this._tSnd[key] = s;
+    this.tweens.add({ targets: s, volume: vol, duration: fadeMs });
+  }
+  _fadeTitleSnd(key, ms) { const s = this._tSnd && this._tSnd[key]; if (!s) return; this._tSnd[key] = null; this.tweens.killTweensOf(s); this.tweens.add({ targets: s, volume: 0, duration: ms, onComplete: () => { try { s.stop(); s.destroy(); } catch (_) {} } }); }
+  _stopTitleAudio() { for (const k of Object.keys(this._tSnd || {})) { const s = this._tSnd[k]; if (s) { try { this.tweens.killTweensOf(s); s.stop(); s.destroy(); } catch (_) {} } } this._tSnd = {}; }
+
   // ---- COLD OPEN (docs/OPENING-HOOK-SPEC.md): the grown hero climbs the Spire stair, then the myth cards -------
   // Esc does nothing the first time (the same rule as the myth cards); after 'ember:coldOpenSeen', it skips it.
   _playColdOpen(onDone) {
     this._mode = 'coldopen';
     this._coldSkippable = !!store.read(COLD_SEEN_KEY);
     this._clear(); if (this._backdrop) this._backdrop.setVisible(false);
+    this._fadeTitleSnd('mus_sacral', 1200); this._playTitleSnd('amb_wind', 0.35 * this._vol('sfx'), 1500);   // the wind carries on through the myth cards
     this._cold = new ColdOpen(this, { parts: HERO, onDone: () => {
       store.write(COLD_SEEN_KEY, '1'); this._cold = null;
       if (this._backdrop) this._backdrop.setVisible(true);
@@ -249,6 +278,7 @@ export class TitleScene extends Phaser.Scene {
   // ---- hand off --------------------------------------------------------------
   _startGame(fresh) {
     if (fresh) { try { store.remove(SAVE_KEY); } catch (_) {} }   // New Game starts clean → boots child
+    this._stopTitleAudio();   // the Overworld starts its own beds
     this.scene.start('Overworld');
   }
 

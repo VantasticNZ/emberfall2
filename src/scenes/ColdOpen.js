@@ -59,7 +59,7 @@ export class ColdOpen {
     this.keys = scene.input.keyboard.addKeys({ w: 'W', up: 'UP' });
     this._place();
     scene.tweens.add({ targets: this.black, alpha: 0, duration: 1800, onComplete: () => { this.state = 'walk'; this.lastInput = scene.time.now; scene.tweens.add({ targets: this.prompt, alpha: 1, duration: 500 }); } });
-    this._sound('amb_wind', 0.35, true);
+    // (the wind is the TITLE's: it plays under the cold open and on through the myth cards — TitleScene._playColdOpen)
     this._tick = (time, delta) => this.update(time, delta);
     scene.events.on('update', this._tick);
   }

@@ -1121,7 +1121,7 @@ export class OverworldScene extends Phaser.Scene {
       if (!fresh.length) continue;
       this.save.setChunkFlag(set.cx, set.cy, set.saveKey, set.P.toSave()); if (this.saveGame) this.saveGame();
       this._puzzleSync(set);
-      this._sfx('sfx_confirm', 0.8);
+      this._sting('sting_solve');
       const g = set.gates[fresh[0]];
       if (g) {   // the follow overrides a pan, so pause it: show the gate, hold, come back, then follow again
         const cam = this.cameras.main; cam.stopFollow(); this._solveShow = true;
@@ -1606,7 +1606,9 @@ export class OverworldScene extends Phaser.Scene {
         this.save.recordOpened(cx, cy, c.id);
         spr.setVisible(false).setActive(false); DepthSort.untrack(spr);
         if (csol.body) { csol.body.enable = false; this.solids.remove(csol); }   // the emptied chest is gone: so is its footprint
-        this._sfx('sfx_pickup', 0.85); this._itemGetFx(c.x, c.y - 4);   // feedback + the 2D item-get flourish
+        const secret = R && R.anatomy && ((R.anatomy.secrets || []).includes(c.id) || R.anatomy.falseTrail === c.id);   // a route's hidden cache: the secret sting
+        if (secret) this._sting('sting_secret'); else this._sfx('sfx_pickup', 0.85);
+        this._itemGetFx(c.x, c.y - 4);   // the 2D item-get flourish
         if (c.line) this._startGreeting('', [c.line]);
     };
   }
@@ -2368,6 +2370,37 @@ export class OverworldScene extends Phaser.Scene {
     this._hpLabel.setText(`HP ${hp}/${max}`);
   }
   _sfx(key, vol = 0.6) { if (this.cache.audio.exists(key)) { const a = bindings.options.audio; this.sound.play(key, { volume: vol * a.master * a.sfx }); } }
+  // A MUSICAL STING (MUSIC-SPEC §3): the sting at sfx volume, with the region bed dipped under it so it reads.
+  _sting(key) {
+    if (!this.cache.audio.exists(key)) return;
+    this._sfx(key, 0.75); this._lastSting = key;
+    const dur = (this.cache.audio.get(key)?.duration || 1.2) * 1000;
+    this._bedDuckUntil = this.time.now + dur; this._applyBedLevel();
+    this.time.delayedCall(dur + 30, () => this._applyBedLevel());
+  }
+  // THE BED LEVEL: full, ducked under a sting (50%), or ducked under the danger layer (40%), whichever is lower.
+  _bedTarget() { const a = bindings.options.audio; let k = 1; if (this._tensionOn) k = Math.min(k, 0.4); if (this.time.now < (this._bedDuckUntil || 0)) k = Math.min(k, 0.5); return 0.55 * a.master * a.music * k; }
+  _applyBedLevel(ms = 600) { if (!this._mus) return; this.tweens.killTweensOf(this._mus); this.tweens.add({ targets: this._mus, volume: this._bedTarget(), duration: ms }); }
+  // THE DANGER LAYER (MUSIC-SPEC §4): any awake enemy (or a boss fight) ducks the bed and fades in a low pulse; it eases
+  // out 2.5 s after the last enemy sleeps or dies, so an enemy roaming at the edge does not make it flutter.
+  _tensionTick(now) {
+    const live = this.combat ? this.combat.live : [];
+    const danger = !this.isChild && !this._inInterior && (this._bossActive || live.some((e) => e.awake));
+    if (danger) this._dangerAt = now;
+    const want = danger || (this._tensionOn && now - (this._dangerAt || 0) < 2500);
+    if (want === !!this._tensionOn) return;
+    this._tensionOn = want;
+    const a = bindings.options.audio;
+    if (want) {
+      if (!this.cache.audio.exists('mus_tension')) return;
+      if (!this._tension) { this._tension = this.sound.add('mus_tension', { loop: true, volume: 0 }); this._tension.play(); }
+      this.tweens.killTweensOf(this._tension); this.tweens.add({ targets: this._tension, volume: 0.5 * a.master * a.music, duration: 800 });
+      this._applyBedLevel(600);
+    } else if (this._tension) {
+      const t = this._tension; this.tweens.killTweensOf(t); this.tweens.add({ targets: t, volume: 0, duration: 1500 });
+      this._applyBedLevel(1500);
+    }
+  }
   // REGION AMBIENT bed (OGA CC0 loops): birds in the green, wind in the Peaks. Swapped on region
   // change; looped + low. (Music beds layer on top once Van downloads them — leave the hook.)
   _setAmbient(key) {
@@ -2430,7 +2463,7 @@ export class OverworldScene extends Phaser.Scene {
       this._ensureAudio(key, () => { if (this._musKey === key && !this._mus) { this._musKey = null; this._setMusic(key); } });
       return;
     }
-    const target = 0.55 * a.master * a.music;
+    const target = this._bedTarget();   // a new bed starts ducked if the danger layer / a sting is live
     this._mus = this.sound.add(key, { loop: true, volume: 0 });
     this._mus.play();
     this.tweens.add({ targets: this._mus, volume: target, duration: 1000 });   // fade the NEW in
@@ -3562,6 +3595,7 @@ export class OverworldScene extends Phaser.Scene {
     if (r.skill && this.inv.learnSkill) this.inv.learnSkill(r.skill);
     if (this.inv.save) this.inv.save();
     this._banner(got.length ? `Quest complete: ${def.title} — ${got.join(', ')}.` : `Quest complete: ${def.title}.`, 2200);
+    this._sting('sting_quest');
   }
   _buildDialogueUI() {
     this.dlgBox = this.add.container(0, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 11).setVisible(false);
@@ -3832,6 +3866,7 @@ export class OverworldScene extends Phaser.Scene {
     if (!this._inInterior && this._leashCam !== this.isChild) { this._leashCam = this.isChild; this._applyInteriorCamera(false); }   // age changed (any path): re-bound the view
     if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);
     if (this._watcher) this._watcherTick();
+    this._tensionTick(now);
     if (this._puzzleSets && !dlgOpen) this._puzzleTick();   // the child stays in Greenhollow (Van 2026-12-13)
     if (this._pendingRegions && this._pendingRegions.length) this._appendRegion(this._pendingRegions.shift());   // one staged neighbour per frame
     else if (!this._inInterior && !this._areaT && ((this._rgTick = (this._rgTick || 0) + 1) % 12) === 0) {   // the tighter range needs a check between chunk crossings
