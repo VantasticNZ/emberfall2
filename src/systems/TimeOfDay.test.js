@@ -95,4 +95,13 @@ function play(engine, karma, qid, choiceId) {
   pass('day-only shopkeeper: Hodge\'s forge is open by day, shut at night (shops without hours stay open)');
 }
 
+// THE HUD'S WORDS come from the clock: a fresh game (START_TIME, 'mid-morning') reads Morning, not Midday
+{
+  const { timeLabel, START_TIME, DAY_LENGTH } = await import('../data/time.js');
+  assert.equal(timeLabel(START_TIME / DAY_LENGTH), 'Morning', 'a new game starts in the Morning (the first quest is "A Greenhollow Morning")');
+  assert.equal(timeLabel(0.5), 'Midday'); assert.equal(timeLabel(0.65), 'Afternoon'); assert.equal(timeLabel(0.75), 'Evening');
+  assert.equal(timeLabel(0.1), 'Night'); assert.equal(timeLabel(0.9), 'Night');
+  pass('HUD time words: Morning at the start hour, then Midday, Afternoon, Evening, Night');
+}
+
 console.log(`\nALL ${n} CHECKS PASSED ✅`);

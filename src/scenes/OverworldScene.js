@@ -49,7 +49,7 @@ import { EnemyController } from '../systems/EnemyController.js';
 import { PlayerCombat } from '../systems/Combat.js';
 import { ModifierRegistry } from '../systems/Modifiers.js';
 import { COMBAT, INTERACTION_RADIUS, GUARD_HEARING, GUARD, REPAIR, DOOR, RECOVERY, CONSCIENCE_UNLOCK_TAKES, WITNESS_TILES, CHILD_LEASH_MARGIN, REGION_LOAD_MARGIN, REGION_KEEP_EXTRA, CORNER_SLIDE_PX } from '../constants/standards.js';
-import { DAY_LENGTH, RATE } from '../data/time.js';
+import { DAY_LENGTH, RATE, timeLabel } from '../data/time.js';
 import { bindings } from '../constants/controls.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { PROPS, PARTS, DIR_ROW, ANIMS, EXPRESSIONS, EXPR_COLS, EXPR_ROW, FRAME, solidBox, CHAR_FOOTPRINT } from '../data/assets.js';
@@ -3433,7 +3433,6 @@ export class OverworldScene extends Phaser.Scene {
   // The joiner's working mutters (an occasional line while hammering).
   static REPAIR_LINES = ['The joiner mutters: "Vandals. No respect."', 'Hammering: "Hold still, you — there."', 'The joiner: "New boards, new hinges. Half a day gone."', 'Tap, tap, tap — "Almost square now."'];
   // TIME-OF-DAY HUD — friendly labels + a sun/moon icon style per TimeOfDay phase.
-  static TIME_LABEL = { dawn: 'Morning', day: 'Midday', dusk: 'Evening', night: 'Night' };
   static TIME_STYLE = { dawn: { c: 0xffb066, moon: false }, day: { c: 0xffe08a, moon: false }, dusk: { c: 0xff8a5c, moon: false }, night: { c: 0x8ab6ff, moon: true } };
   _repairTick(now) {
     if (!this._repairs || !this._repairs.length) return;
@@ -4424,7 +4423,7 @@ export class OverworldScene extends Phaser.Scene {
     const hk = `${hp}/${max}`; if (hk !== this._heartsKey) { this._heartsKey = hk; this._drawHearts(hp, max); }
     this._sGold.setText(`${this.inv.gold}`);
     const ph = this.tod.phase();
-    const phLabel = this._burning ? 'Night' : (OverworldScene.TIME_LABEL[ph] || ph);   // the burning is at night, whatever the clock says
+    const phLabel = this._burning ? 'Night' : timeLabel(this.tod.frac());   // the CLOCK's words (data/time.js); the burning is at night, whatever the clock says
     this._sTime.setText(`${phLabel} · Day ${this.tod.dayCount() + 1}`);
     // the plate GROWS to fit its text (Van 2026-12-11: "Midday · Day 1" bled past the right edge) — BUILD-RULES I9
     if (this._statsPlate && this._statsPlateMin) {
