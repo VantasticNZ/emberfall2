@@ -5,6 +5,7 @@
 // =============================================================================
 import { Character } from '../systems/Character.js';
 import { defaultStorage } from '../systems/storage.js';
+import { SLOTS, listSlots, latestSlot, slotKey, presetKey, ACTIVE_SLOT_KEY } from '../systems/saveSlots.js';
 import { CardSequence } from '../systems/CardSequence.js';
 import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
@@ -58,7 +59,8 @@ export class TitleScene extends Phaser.Scene {
     // preview's play() was a no-op and every layer showed frame 0 = row 0 = the 'up'/BACK view. (PIXEL-TRUTH bug.)
     AssetLoader.build(this);
     this._W = this.scale.width; this._H = this.scale.height;
-    this.hasSave = !!store.read(SAVE_KEY);
+    this._slotList = listSlots((k) => store.read(k));   // SAVE-SLOTS-SPEC
+    this.hasSave = !!latestSlot(this._slotList);
     this._mode = 'menu';
     this._titleAudio();      // MUSIC-SPEC §5: the title theme + the cold open's wind, streamed after load
     this._buildBackdrop();   // RELEASE-PLAN-45 step 4: a night-village vista with rising embers (persists under menu + select)
@@ -147,6 +149,7 @@ export class TitleScene extends Phaser.Scene {
     this._made.push(this.add.text(cx, this._H * 0.26 + 56, 'a warm fire, and the cold truth beneath it', { fontFamily: 'Georgia, serif', fontSize: '16px', color: '#9a8f7a' }).setOrigin(0.5));
     this._items = [{ k: 'new', label: 'New Game' }];
     if (this.hasSave) this._items.push({ k: 'continue', label: 'Continue' });
+    if (this._slotList.filter((x) => !x.empty).length >= 2) this._items.push({ k: 'load', label: 'Load Game' });
     this._items.push({ k: 'settings', label: 'Settings' });
     this._items.push({ k: 'credits', label: 'Credits' });
     this._sel = 0; this._rows = [];
@@ -159,6 +162,8 @@ export class TitleScene extends Phaser.Scene {
     this._render();
   }
   _render() {
+    if (this._mode === 'slots' || this._mode === 'overwrite') this._rows.forEach((t, i) => { const s = i === this._sel, r = this._slotRows[i];
+      t.setColor(s ? '#ffe08a' : (r.dim ? '#6f6656' : '#cfc3a8')).setText((s ? '▸ ' : '  ') + r.label); });
     if (this._mode === 'menu') this._rows.forEach((t, i) => { const s = i === this._sel; t.setColor(s ? '#ffe08a' : '#cfc3a8').setText((s ? '▸ ' : '  ') + this._items[i].label); });
     if (this._mode === 'select') {
       this._baseTabs.forEach((t, i) => t.setColor(i === this._bsel ? '#ffe08a' : '#9a8f7a').setText((i === this._bsel ? '▸ ' : '  ') + BASES[i].label));
@@ -169,6 +174,7 @@ export class TitleScene extends Phaser.Scene {
   }
   _nav(d) {                                   // UP/DOWN: menu rows, OR colour variant in select
     if (this._mode === 'menu') { this._sel = Phaser.Math.Clamp(this._sel + d, 0, this._items.length - 1); this._render(); }
+    else if (this._mode === 'slots' || this._mode === 'overwrite') { this._sel = Phaser.Math.Clamp(this._sel + d, 0, this._slotRows.length - 1); this._render(); }
     else if (this._mode === 'select') { const n = BASES[this._bsel].colours.length; this._csel = (this._csel + d + n) % n; this._buildPreview(); this._render(); }
   }
   _navX(d) {                                  // LEFT/RIGHT: base KIND in select
@@ -183,7 +189,7 @@ export class TitleScene extends Phaser.Scene {
     const n = BASES[this._bsel].styles.length; this._ssel = (this._ssel + d + n) % n;
     this._buildPreview(); this._render();
   }
-  _onEsc() { if (this._mode === 'select') { this._buildMenu(); this._mode = 'menu'; } else if (this._mode === 'cards') this._skipCards(); else if (this._mode === 'coldopen') this._skipColdOpen(); else if (this._mode === 'credits' && this._roll) this._roll.skip(); }
+  _onEsc() { if (this._mode === 'select' || this._mode === 'slots' || this._mode === 'overwrite') { this._mode = 'menu'; this._buildMenu(); } else if (this._mode === 'cards') this._skipCards(); else if (this._mode === 'coldopen') this._skipColdOpen(); else if (this._mode === 'credits' && this._roll) this._roll.skip(); }
 
   _curParts() {
     const b = BASES[this._bsel];
@@ -193,13 +199,23 @@ export class TitleScene extends Phaser.Scene {
   _confirm() {
     if (this._mode === 'menu') {
       const k = this._items[this._sel].k;
-      if (k === 'continue') return this._startGame(false);
+      if (k === 'continue') { this._slot = latestSlot(this._slotList); return this._startGame(false); }
+      if (k === 'load') return this._buildSlots('load');
       if (k === 'settings') { this.scene.launch('Options', { caller: 'Title', mods: null, im: null }); return; }
-      if (k === 'new') return this._buildSelect();
+      if (k === 'new') { if (this._slotList.every((x) => x.empty)) { this._slot = 'overworld'; return this._buildSelect(); } return this._buildSlots('new'); }   // first run: straight in
       if (k === 'credits') { this._mode = 'credits'; this._roll = new CreditsRoll(this, creditRows(), { depth: 5000, hint: 'hold Enter to read faster  ·  Esc back', onDone: () => { this._roll = null; this._mode = 'menu'; } }); return; }
+    } else if (this._mode === 'slots') {
+      const r = this._slotList[this._sel];
+      if (this._slotsFor === 'load') { if (r.empty || r.damaged) return; this._slot = r.slot; return this._startGame(false); }
+      this._slot = r.slot;
+      if (r.empty) return this._buildSelect();
+      return this._buildOverwrite(r);
+    } else if (this._mode === 'overwrite') {
+      if (this._sel === 1) return this._buildSelect();   // Yes: start over in it (erased at _startGame(true))
+      return this._buildSlots('new');
     } else if (this._mode === 'credits') { if (this._roll) this._roll.hurry(true);
     } else if (this._mode === 'select') {
-      store.write(PRESET_KEY, this._curParts().join('|'));   // full L1-complete parts list
+      store.write(presetKey(this._slot || 'overworld'), this._curParts().join('|'));   // full L1-complete parts list, per slot (Slot 1 = PRESET_KEY)
       this._playColdOpen(() => this._playCards([COLD_OPEN_BRIDGE, ...INTRO_CARDS], () => this._startGame(true)));
     } else if (this._mode === 'cards') this._advanceCard();
   }
@@ -284,8 +300,32 @@ export class TitleScene extends Phaser.Scene {
   _skipCards() { if (this._cardSeq && this._introSkippable) this._cardSeq.skip(); }
 
   // ---- hand off --------------------------------------------------------------
+  // SAVE SLOTS (SAVE-SLOTS-SPEC): the list for Load or New Game, and the start-over confirm
+  _buildSlots(forWhat) {
+    this._clear(); this._mode = 'slots'; this._slotsFor = forWhat; this._sel = 0;
+    const cx = this._W / 2;
+    this._made.push(this.add.text(cx, this._H * 0.26, forWhat === 'load' ? 'Load Game' : 'New Game: choose a slot', { fontFamily: 'Georgia, serif', fontSize: '30px', color: '#ffcf6a' }).setOrigin(0.5));
+    this._slotRows = this._slotList.map((r) => ({ label: r.line, dim: forWhat === 'load' ? (r.empty || r.damaged) : r.damaged }));
+    if (forWhat === 'load') { const first = this._slotList.findIndex((r) => !r.empty && !r.damaged); this._sel = Math.max(0, first); }
+    else { const free = this._slotList.findIndex((r) => r.empty); this._sel = Math.max(0, free); }
+    this._rows = this._slotRows.map((r, i) => { const t = this.add.text(cx, this._H * 0.46 + i * 42, r.label, { fontFamily: 'monospace', fontSize: '20px', color: '#cfc3a8', stroke: '#07060c', strokeThickness: 5 }).setOrigin(0.5); this._made.push(t); return t; });
+    this._made.push(this.add.text(cx, this._H - 36, '↑↓ choose · Enter select · Esc back', { fontFamily: 'monospace', fontSize: '12px', color: HINT_COLOUR }).setOrigin(0.5));
+    this._render();
+  }
+  _buildOverwrite(r) {
+    this._clear(); this._mode = 'overwrite'; this._sel = 0;   // the default is No
+    const cx = this._W / 2, n = SLOTS.indexOf(r.slot) + 1;
+    this._made.push(this.add.text(cx, this._H * 0.3, `Start over in Slot ${n}?`, { fontFamily: 'Georgia, serif', fontSize: '28px', color: '#ffcf6a' }).setOrigin(0.5));
+    this._made.push(this.add.text(cx, this._H * 0.3 + 40, `${r.line}\nThis erases it.`, { fontFamily: 'monospace', fontSize: '14px', color: '#c98a7a', align: 'center' }).setOrigin(0.5));
+    this._slotRows = [{ label: 'No, keep it' }, { label: 'Yes, start over' }];
+    this._rows = this._slotRows.map((x, i) => { const t = this.add.text(cx, this._H * 0.56 + i * 42, x.label, { fontFamily: 'monospace', fontSize: '22px', color: '#cfc3a8', stroke: '#07060c', strokeThickness: 5 }).setOrigin(0.5); this._made.push(t); return t; });
+    this._render();
+  }
   _startGame(fresh) {
-    if (fresh) { try { store.remove(SAVE_KEY); } catch (_) {} }   // New Game starts clean → boots child
+    const slot = SLOTS.includes(this._slot) ? this._slot : 'overworld';
+    if (fresh) { try { store.remove(slotKey(slot)); } catch (_) {} }   // New Game starts clean → boots child (only THIS slot)
+    try { store.write(ACTIVE_SLOT_KEY, slot); } catch (_) {}
+    this.registry.set('saveSlot', slot);
     this._stopTitleAudio();   // the Overworld starts its own beds
     this.scene.start('Overworld');
   }

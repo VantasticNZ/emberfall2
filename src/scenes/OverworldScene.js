@@ -30,6 +30,7 @@ import { DepthSort, DEPTH } from '../systems/DepthSort.js';
 import { Collision } from '../systems/Collision.js';
 import { SaveManager } from '../systems/SaveManager.js';
 import { defaultStorage, memoryStorage } from '../systems/storage.js';
+import { SLOTS, ACTIVE_SLOT_KEY, presetKey } from '../systems/saveSlots.js';
 import { KarmaEngine } from '../systems/Karma.js';
 import { QuestEngine } from '../systems/QuestEngine.js';
 import { TimeOfDay } from '../systems/TimeOfDay.js';
@@ -106,9 +107,9 @@ const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
 // S2: the child appearance the player picked at the title's character-select. Stored as the FULL parts list
 // pipe-joined (e.g. "child_body_blue|child_head|child_hair_natural"), so monster/accessory presets carry their
 // own head + hair. Falls back to the default child set. Always a COMPLETE matched child set (L1).
-function heroChild(store) {
+function heroChild(store, slot = 'overworld') {   // SAVE-SLOTS-SPEC: the look is kept per slot (Slot 1 = the old key)
   try {
-    const raw = (store && store.read('ember:childPreset')) || '';
+    const raw = (store && store.read(presetKey(slot))) || '';
     const parts = raw.split('|').filter(Boolean);
     if (parts.length) return parts;
   } catch (_) {}
@@ -142,10 +143,14 @@ export class OverworldScene extends Phaser.Scene {
 
     // SAVE: restore world-position if present, else spawn in Greenhollow.
     this.shopStock = new ShopStock();   // shops-v2: limited/replenishing per-item quantities (persisted)
-    this.save = new SaveManager({ slot: 'overworld', storage: defaultStorage() })
+    // SAVE SLOTS (SAVE-SLOTS-SPEC): the Title hands over the slot; a reload resumes the last one; Slot 1 = 'overworld'
+    { const want = (this.registry && this.registry.get('saveSlot')) || (() => { try { return defaultStorage().read(ACTIVE_SLOT_KEY); } catch (_) { return null; } })();
+      this._slot = SLOTS.includes(want) ? want : 'overworld'; }
+    this.save = new SaveManager({ slot: this._slot, storage: defaultStorage() })
       .link('karma', this.karma).link('inv', this.inv).link('quests', this.quests).link('time', this.tod)
       .link('shopstock', this.shopStock);
     const hadSave = this.save.load();
+    this._playSec = +((this.save.state.systems.meta || {}).playSec) || 0;   // play time, kept per slot
     this._lastDone = (hadSave && this.save.state.lastDone) || null;
     { const law = (hadSave && this.save.state.systems?.law) || {}; this._fineOwed = law.owed | 0; this._fineReason = law.reason || null; this._offenseCount = law.offenses | 0; }   // an owed fine survives a reload (else steal-seen + reload = free)   // AFTER the load (read before it, it was always null): 'Next' still follows the story after a reload
     // WORLD-VERSION guard: a save from an OLD world layout has a stale position → spawn at Greenhollow
@@ -173,7 +178,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this.save.worldReset) this._worldResetNotice = true;
     if (!hadSave && this.isChild) { this._bootChild = true; }   // a fresh child game → load the cottage interior on create
 
-    const childParts = this.isChild ? heroChild(defaultStorage()) : adultParts(this._lookNow()).filter((p) => !(PARTS[p] && PARTS[p].lazy));   // the grown look (WARDROBE-SPEC §4); the lazy cut is worn once loaded
+    const childParts = this.isChild ? heroChild(defaultStorage(), this._slot) : adultParts(this._lookNow()).filter((p) => !(PARTS[p] && PARTS[p].lazy));   // the grown look (WARDROBE-SPEC §4); the lazy cut is worn once loaded
     this._playerParts = childParts;   // remembered for the Gear & Stats paper-doll (same forge rig the world uses)
     this.player = new Character(this, start.x, start.y, { parts: childParts, facing: 'down', speed: this.isChild ? 130 : 150 });
     this.player.isAdult = !this.isChild; this.player.isMinor = this.isChild;
@@ -1601,7 +1606,7 @@ export class OverworldScene extends Phaser.Scene {
   // picked at character select (lookFromChild) the first time it is needed.
   _lookNow() {
     const sy = this.save.state.systems || (this.save.state.systems = {});
-    return sy.look || (sy.look = lookFromChild(heroChild(defaultStorage())));
+    return sy.look || (sy.look = lookFromChild(heroChild(defaultStorage(), this._slot)));
   }
   _wearLook(look = this._lookNow(), cb) {
     const parts = adultParts(look), lazy = parts.filter((p) => PARTS[p] && PARTS[p].lazy);
@@ -4242,7 +4247,10 @@ export class OverworldScene extends Phaser.Scene {
   _wipe() { for (const k of [...this.chunks.keys()]) this._release(k, this.chunks.get(k)); }
 
   // ---- save / load -----------------------------------------------------------
-  saveGame() { const t = performance.now(); this.save.setPosition(this.player.x, this.player.y).setArea(this._inInterior ? (this.region?.key || 'overworld') : 'overworld', this._inInterior ? { stack: (this._areaStack || []).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), interior: !!r.interior })) } : null).setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; this._savedCue(false); return this._lastSaveMs; }
+  saveGame() { const t = performance.now();
+    { const sy = this.save.state.systems || (this.save.state.systems = {});   // the Load list's line for this slot
+      sy.meta = { savedAt: Date.now(), playSec: Math.round(this._playSec || 0), day: (this.tod.dayCount ? this.tod.dayCount() : 0) + 1, place: placeName(this.region && this.region.key) || 'Greenhollow', grown: !this.isChild }; }
+    this.save.setPosition(this.player.x, this.player.y).setArea(this._inInterior ? (this.region?.key || 'overworld') : 'overworld', this._inInterior ? { stack: (this._areaStack || []).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), interior: !!r.interior })) } : null).setTimeFrac(this.tod.frac ? this.tod.frac() : 0).save(); this._lastSaveMs = performance.now() - t; this._savedCue(false); return this._lastSaveMs; }
   // THE SAVED CUE (QUEUE 18, professional finish): an ember + 'Saved' fades in at the bottom-right whenever the game saves, so
   // the player trusts the autosave (Stardew / Zelda show one). Throttled to one showing per 8 s unless forced (F5); never
   // over the ending, the credits or the black of a boot.
@@ -4279,6 +4287,7 @@ export class OverworldScene extends Phaser.Scene {
 
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
+    this._playSec = (this._playSec || 0) + Math.min(delta / 1000, 0.25);   // SAVE-SLOTS: play time (the loop stops while the tab is hidden)
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
