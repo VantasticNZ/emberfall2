@@ -1918,6 +1918,22 @@ const TESTS = [
       if (s.boss) s.boss.mon.hp = 0; s._bossActive = false; return out; });
     R.check('[boss phases] all five bosses change through 3+ phases, each with a held, flashing beat and its line, then fight on', r.length === 5 && r.every((x) => x.ok && x.seq.length >= 3), JSON.stringify(r));
   },
+  // T50 — ENEMY DROPS (docs/ENEMY-DROPS-SPEC.md): a real J kill in the den rolls the meadow table; with the dice
+  // fixed, one kill gives coins and the next an item, and the banner names them (never an id).
+  async function t50_enemy_drops(page, R) {
+    await toDen(page);
+    const kill = async (roll) => {
+      await evalGame(page, ({ roll }) => { const s = window.__EMBER.scene.getScene('Overworld'); const e = s.combat.live[0];
+        s._rand = () => roll; e.mon.hp = 1; s.combat.stagger(e); s.inv.hp = s.inv.stats().maxHp; s._g0 = s.inv.gold; s._n0 = s.inv.items.bread || 0;
+        s.player.x = e.spr.x; s.player.y = e.spr.y + 22; s.player.facing = 'up'; if (s.player.body) s.player.body.reset(s.player.x, s.player.y);
+        s._hitFreeze = 0; s._atkReady = 0; }, { roll });
+      await frames(page, 2); await page.keyboard.press('j'); await frames(page, 10);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const r = { gold: s.inv.gold - s._g0, bread: (s.inv.items.bread || 0) - s._n0, banner: s.banner.text, live: s.combat.live.length }; s._rand = null; return r; });
+    };
+    const a = await kill(0.01); await frames(page, 60); const b = await kill(0.7);
+    R.check('[drops] a real kill gives its region\'s drop, named in the banner (coins, then an item by name)',
+      a.gold >= 2 && /Found: \d+ coins/.test(a.banner) && b.bread === 1 && /Found: Loaf of Bread/.test(b.banner) && !/_/.test(a.banner + b.banner), JSON.stringify({ a, b }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

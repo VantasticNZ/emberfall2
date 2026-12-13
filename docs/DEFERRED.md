@@ -460,3 +460,4 @@ about the gate graffiti). WHEN: the cross-region content pass.
   pass (save them with the storage adapter).
 - Weather beyond slice 1: NPCs reacting to rain (lines, going indoors), snow in the Peaks, storms. When: with NPC
   routines (after Van's day/night decision) and the Peaks rebuild.
+- **Rare charms + crafting from monster drops** (ENEMY-DROPS-SPEC, 2026-12-14): drops today are coins + existing materials that feed selling and Hodge's job. A rare-charm roll needs new trinket designs; crafting needs a bench and recipes. When to build: with the economy/crafting pass (ROADMAP phase 3).
