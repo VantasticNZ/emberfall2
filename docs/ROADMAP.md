@@ -20,12 +20,12 @@ Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items 
 | # | Milestone | Done when | Queue / doc | State |
 |---|---|---|---|---|
 | 1 | **Routes that feel like a journey** (world phase 1) | the West Belt is a real route (DONE), area changes do not freeze (DONE, steps 1-2), edges slide not snag (DONE), the Belt has adult monsters and a safe rest spot (DONE) | BUILD-LOOP 11, WORLD-SCALE-SPEC | built; Van to play |
-| 2 | **A first hour that grips** | a flash-forward opening, mystery threads in the first 10 min, region music + monster tension layer, the first-hour audit through the first fight with no confusing step | 12, 13, 10 | NOW |
+| 2 | **A first hour that grips** | a flash-forward opening, mystery threads in the first 10 min, region music + monster tension layer, the first-hour audit through the first fight with no confusing step | 12, 13, 10 | built: cold open (now in your picked look), mystery threads, music + danger layer, the burning night and the return as cutscenes, first-hour audits; Van to play |
 | 3 | **The spokes** (world phase 2) | Foothill Pass, East Road, South Downs built to the route anatomy; the Peaks/Spire/Coast/Emberwood moved out per the layout; a WORLD-FOOTPRINT gate | 11, WORLD-LAYOUT-MASTER section 6 | planned |
-| 4 | **Fights worth having, rewards worth chasing** | 2-3 enemy behaviours per region, bosses with phases and a fair difficulty pass, ember shards (heart upgrades), charms, a progress page | 14, 15, 9 | planned |
+| 4 | **Fights worth having, rewards worth chasing** | 2-3 enemy behaviours per region, bosses with phases and a fair difficulty pass, ember shards (heart upgrades), charms, a progress page | 14, 15, 9 | mostly built: boss phases, enemy drops, heart pieces, charms, the Journal; the difficulty pass waits on Van playing the bosses |
 | 5 | **The pockets + a bigger Marsh** (world phase 3) | Greenhollow Wood, Eastmeadow, Brookside, Old Barrows (cemetery) built; the Marsh grown to 80 x 96 | WORLD-LAYOUT-MASTER | planned |
-| 6 | **A world that remembers and lives** | deed echoes (villager lines, prices, notices), NPC daily routines, weather, then the ring links (world phase 4) | 16, 17, 11 | planned |
-| 7 | **Professional finish + release candidate** | animated title, settings (volume, rebinding, text speed), accessibility pass, save robustness, performance budget held, credits; a full clean playthrough by Van | 18, QUALITY-BIBLE index | planned |
+| 6 | **A world that remembers and lives** | deed echoes (villager lines, prices, notices), NPC daily routines, weather, then the ring links (world phase 4) | 16, 17, 11 | mostly built: echoes (coin, hearth, orchard, theft, rent), weather, daily routines, reputation per place; ring links wait on 3 and 5 |
+| 7 | **Professional finish + release candidate** | animated title, settings (volume, rebinding, text speed), accessibility pass, save robustness, performance budget held, credits; a full clean playthrough by Van | 18, QUALITY-BIBLE index | started: settings saved, three save slots, cutscene runner; accessibility, performance budget, RC playthrough to do |
 | after | **Wealth and Legacy** (the deep optional layer, Phase 3 below) | spec reviewed by Van, then built | Phase 3 below | parked until 1.0 |
 
 ### Time to 1.0 (estimate, 2026-12-14; re-estimate at each milestone)
