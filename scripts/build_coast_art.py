@@ -203,3 +203,41 @@ ImageDraw.Draw(sh).ellipse([5, 15, 51, 21], fill=(60, 50, 30, 70))
 sh.alpha_composite(dw_img)
 sh.save(os.path.join(OUT, 'driftwood.png'))
 print('built lighthouse.png', img.size, 'lighthouse_glow.png', glow.size, 'driftwood.png', sh.size)
+
+# ---- THE HOOKSHOT RING POST (EAST-ROAD-SPEC slice 2c): a tarred mooring post, a bronze ring bolted near its top ----
+# Our own pixels: the post in the driftwood palette darkened (tarred), the ring in a 4-step bronze ramp, LPC outline.
+RW, RH = 24, 36
+ring = Image.new('RGBA', (RW, RH), (0, 0, 0, 0)); rp = ring.load()
+TAR = [shade(c, 0.62) for c in WOOD]
+BRONZE = [(92, 60, 30, 255), (150, 100, 44, 255), (204, 150, 70, 255), (246, 206, 120, 255)]
+PX0, PX1, PY0, PY1 = 8, 15, 6, 33            # the post: 8 px wide
+for y in range(PY0, PY1 + 1):
+    for x in range(PX0, PX1 + 1):
+        t = (x - PX0) / (PX1 - PX0)          # light from the left
+        lvl = 3 if t < 0.25 else 2 if t < 0.6 else 1 if t < 0.9 else 0
+        if (y * 5 + x * 3) % 11 == 0 and lvl > 0: lvl -= 1   # grain
+        rp[x, y] = TAR[lvl]
+for x in range(PX0, PX1 + 1): rp[x, PY0] = TAR[4] if x < PX1 - 1 else TAR[3]   # the cut top catches the light
+# two iron bands
+for by in (12, 27):
+    for x in range(PX0, PX1 + 1): rp[x, by] = (58, 58, 64, 255) if x > PX0 + 1 else (96, 96, 104, 255)
+# the ring: a circle of radius 6.5 centred on the post's face, 2 px thick, hanging from the upper band
+import math
+cx, cy = 11.5, 19.0
+for y in range(RH):
+    for x in range(RW):
+        d = math.hypot(x - cx, y - cy)
+        if 5.2 <= d <= 7.2:
+            ang = math.atan2(y - cy, x - cx)             # lit from the upper left
+            k = -math.cos(ang + math.pi / 4)
+            lvl = 3 if k > 0.55 else 2 if k > -0.1 else 1 if k > -0.7 else 0
+            rp[x, y] = BRONZE[lvl]
+for y in range(RH):
+    for x in range(RW):
+        if rp[x, y][3]: continue
+        if any(0 <= x + i < RW and 0 <= y + j < RH and rp[x + i, y + j][3] and rp[x + i, y + j] != OUTLINE
+               for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            rp[x, y] = OUTLINE
+ring.save(os.path.join(OUT, 'hook_ring.png'))
+print('built hook_ring.png', ring.size)
+

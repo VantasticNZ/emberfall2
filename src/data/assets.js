@@ -297,7 +297,8 @@ export const PROPS = {
   // in-house (scripts/build_coast_art.py, 2026-12-14): the lighthouse wrapped in ElizaWy LPC brick; driftwood (our pixels)
   prop_lighthouse: { src: 'art/coast/lighthouse.png', width: 80, height: 208, footprint: { w: 60, h: 18, offX: 0, offY: 92 } },   // Holden's light on the point (solid plinth)
   prop_lighthouse_glow: { src: 'art/coast/lighthouse_glow.png', width: 96, height: 96, footprint: null },   // its lamp's halo at night (nightGlow key)
-  prop_driftwood: { src: 'art/coast/driftwood.png', width: 56, height: 22, footprint: null },   // a bleached log on the sand (step over it)
+  prop_driftwood: { src: 'art/coast/driftwood.png', width: 56, height: 22, footprint: null },
+  prop_hook_ring: { src: 'art/coast/hook_ring.png', width: 24, height: 36, footprint: null },   // a tarred post with a bronze hookshot ring (tide caves; scripts/build_coast_art.py)   // a bleached log on the sand (step over it)
   prop_lava:      { src: 'art/terrain/lava.png', width: 32, height: 32, footprint: null },    // molten river tile (drawn in-house 2026-12-12, CC0) — Ember Hollow
   prop_seawater:  { src: 'art/terrain/water.png', width: 32, height: 32, footprint: null },   // a single ocean tile (reuses the ledgered water tile) — lay as a sea strip in coast settlements
 

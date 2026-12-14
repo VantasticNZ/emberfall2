@@ -20,6 +20,7 @@ export const OPAQUE_BOUNDS = {
   "prop_lighthouse":{"x0":7,"y0":0,"x1":72,"y1":207,"baseX0":7,"baseX1":72},
   "prop_lighthouse_glow":{"x0":14,"y0":14,"x1":81,"y1":81,"baseX0":24,"baseX1":71},
   "prop_driftwood":{"x0":3,"y0":1,"x1":51,"y1":21,"baseX0":6,"baseX1":50},
+  "prop_hook_ring":{"x0":4,"y0":5,"x1":19,"y1":34,"baseX0":7,"baseX1":16},
   "prop_lava":{"x0":0,"y0":0,"x1":31,"y1":31,"baseX0":0,"baseX1":31},
   "prop_seawater":{"x0":0,"y0":0,"x1":31,"y1":31,"baseX0":0,"baseX1":31},
   "prop_altar":{"x0":0,"y0":0,"x1":63,"y1":60,"baseX0":10,"baseX1":53},

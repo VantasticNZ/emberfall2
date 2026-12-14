@@ -34,6 +34,8 @@ export class BootScene extends Phaser.Scene {
     // UI / feedback SFX (Kenney Interface, CC0) + region AMBIENT beds (OGA CC0) — the slice
     // audio layer ("no action without feedback" + region soundscape). Music beds pending Van.
     this.load.audio('sfx_pickup', 'audio/ui/pickup.wav');
+    this.load.audio('sfx_tide_surge', 'audio/sfx/tide_surge.wav');   // the tide caves (scripts/gen_tide.mjs, our own)
+    this.load.audio('sfx_hook', 'audio/sfx/hook.wav');
     this.load.audio('sfx_confirm', 'audio/ui/ui_confirm.wav');
     this.load.audio('sfx_select', 'audio/ui/ui_select.wav');
     this.load.audio('sfx_deny', 'audio/ui/ui_deny.wav');
