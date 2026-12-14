@@ -13,7 +13,8 @@
 - **Grow the Coast to 68 x 104** (slice 3), per WORLD-LAYOUT-MASTER. When: after slice 2.
 - **Foothill Pass north + the Peaks/Spire moved; South Downs south + Emberwood moved** (slices 4-5). When: after the Coast.
 - ~~The lighthouse~~ BUILT 2026-12-14 (scripts/build_coast_art.py; on the Coast's point, lit at night). Still to do:
-  its interior (Holden's stair and lamp room) with the Coast's cast. When: Coast slice 2.
+  ~~its interior~~ BUILT 2026-12-14 (lighthouse_f1 oil store + lighthouse_f2 lamp room, Holden up top). Still to do:
+  round-room art for the tower (none in the library). When: art pass.
 - **The two East Road teases pay off** (the gorge chest with the grapple, the wreck's hold with the hookshot): the
   chests are props for now. When: the tease-payoff pass with the tool reopenings.
 

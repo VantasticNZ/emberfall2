@@ -67,3 +67,25 @@ The route bed the West Belt uses; the sea bed (`mus_coast`) once on the Coast.
    Beachcomber by the harbour pool (hints the brook wreck); driftwood. Still to do: the tide caves, the lighthouse
    interior. 3. Grow the Coast to 68 x 104.
 4. The Foothill Pass and the Peaks/Spire move north. 5. The South Downs and the Emberwood move south.
+
+## Slice 2b: the lighthouse interior (spec 2026-12-14; loop decision, logged: build it, Van reviews after)
+**BUILT 2026-12-14:** both floors (lighthouse_f1 oil store, lighthouse_f2 lamp room with a glowing candle table),
+the walk-in door at the tower's foot, Holden moved up to the lamp room (ST3 starts there; T21), T56 walks in and
+climbs with real keys, fitcheck walks both rooms. Gap: the rooms are square (no round-room art in the library).
+Reference: a Zelda/Stardew tower interior: a small ground room you pass through, a stair, the payoff room at the top.
+- **Door:** the lighthouse prop becomes a building (`door: 'lighthouse_f1'`), the painted door widened to the door
+  standard (>= 24 px opening; the art script draws it 20 x 30), the doorway measured from the art. Walk into it from
+  the headland path, as every house.
+- **Ground floor `lighthouse_f1`** (9 x 8, stone): the oil store. Oil barrels, crates, a shelf of wicks and glass, a
+  coil of rope; the stair up (top-right); the way out (bottom). Nobody here. One small find: a tin of lamp-matches
+  on the shelf is NOT a chest (a keeper's stores are not loot: no-farm, no theft bait).
+- **Lamp room `lighthouse_f2`** (9 x 7, stone): the lamp in the middle with its warm glow (a furniture `glow`,
+  the same flicker as hearths), Holden's chair and table by the window, a narrow bed, the oracle's papers as a
+  readable page on the table. **Holden sits here** (moved up from the foot of the tower): ST3 "climb to the
+  lighthouse; sit with the keeper" now means exactly that. The stair down (top-left).
+- **Edge cases:** the child never reaches the Coast (no child state). Leaving by the stair and the door returns to
+  the doorstep. Night: the lamp glows outside regardless of whether you are inside.
+- **Tests:** runtime T21 finds Holden on `lighthouse_f2` (ST3 startable); T56 walks up into the door and climbs the
+  stair with real keys. verify: interiors pass the room rules (doors on the wall, reachable, no blocked stair).
+- **Assets:** HAVE: room kit (floor/walls/windows), barrels, crates, shelves, table, chair, bed, candle, sign. GAP:
+  none (the lamp is the glow + the candle).

@@ -304,6 +304,14 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I68 — A standing NPC never stands in the line of a road or an entry.** The Coast's warden was placed on the
   entry spine and the hero walking in from the gorge stopped against him (T56 caught it). Posted NPCs go to the side
   of a path, facing it. Enforced by: T56's real-key crossing, 2026-12-14.
+- **I69 — The current region follows the feet, not the chunk grid.** The region (music, arrival banner, quests on
+  enter) was refreshed only on a chunk crossing or a change in the set in range; a seam off a chunk line (the Coast
+  at x 404) left the old region current for up to a dozen tiles past it. The per-frame check now also compares
+  regionAt(feet) with the current region. Enforced by: OverworldScene update + T56's gorge crossing, 2026-12-14.
+- **I70 — Never register an animation from a texture that is not loaded.** A part with no sheet yet made anims with
+  zero frames; play() then threw while building an NPC who wore it, and the whole region failed to build (black
+  screen). Registration skips a missing sheet; the lazy loader registers it when the file lands. Enforced by:
+  AssetLoader._registerState guard + the lighthouse eyes-on, 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door

@@ -122,6 +122,9 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Edges slide, they don't snag**; no canopy over a walkable lane; merged wall colliders, and gates read the whole
   collider. [I33, I35]
 
+- **Track "where the player is" from the feet every frame**, not from a coarse grid event; a boundary off the grid
+  lags by a whole cell. [I69]
+
 ## 6. Characters and NPCs
 - **An NPC's data is not its sprite.** Interaction handlers get data; life systems hold sprites. Map one to the
   other before any per-NPC check. [I49]
@@ -170,3 +173,5 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Audit the vetted library before drawing or fetching**; report HAVE vs GAP. One art family per scene.
 - **Cut sprites by connected opaque pixels**, never a blind grid; colliders come from opaque pixels. [A1, A2, B1]
 - **On-demand loads wait on their own files**, not the batch. [H11]
+- **Never build an animation from a texture that is not loaded yet**: an empty animation crashes the first play(),
+  and the crash takes down whatever was being built. Register on load. [I70]
