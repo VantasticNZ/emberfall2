@@ -276,6 +276,22 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I61 — A refactor that must not change output is checked by diffing the output.** The West Belt moved onto the shared
   builder; its props, colliders and trail were compared JSON-for-JSON against the live version before and after.
   Enforced by: the comparison run in the commit's checks, 2026-12-14.
+- **I62 — A scratch worktree is for data and gate checks, not a second dev server.** Its node_modules is a link to the
+  main one, so a second Vite server shares the main server's dependency cache (node_modules/.vite): its first load
+  re-optimised the deps (504 "Outdated Optimize Dep") under the live suite. Look at scratch changes in the browser
+  only after landing them, once the suite is done. Enforced by: this rule (the scratch launch entry was removed), 2026-12-14.
+- **I63 — A moved region bumps the save's WORLD_VERSION.** A save standing where the Coast used to be would load
+  inside the East Road's wall; the SaveManager already resets a stale position to Greenhollow (progress kept) when
+  the version changes. Enforced by: SaveManager `WORLD_VERSION` (5 = the East Road), 2026-12-14.
+- **I64 — A weight-plate is pressed by a boulder, not by you; and "where the player stands" means the feet.** The
+  East Road's plate sat in an open yard and counted the player standing on it, so stepping on it latched the gate with
+  no boulder (the Belt's had the same hole). Plates in a puzzle with a block are `heavy` (only a block presses them);
+  the scene reads the player's tile from the body (the feet), not the sprite's centre, which is a row higher. Tests
+  teleport by the feet too. Enforced by: Puzzle `heavy` + the Puzzle.test data check over every region; T56
+  "standing on the plate does nothing", 2026-12-14.
+- **I65 — After a scripted edit, check the dev server serves it.** A python write was missed by Vite's watcher: node
+  saw the new data, the browser the old, and a test failed against stale code. `touch` the files, then check one
+  changed value in the page before testing. Enforced by: this rule, 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door

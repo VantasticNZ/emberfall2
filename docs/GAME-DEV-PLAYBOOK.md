@@ -60,8 +60,17 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Build in a scratch worktree while the suite runs:** a dev server reloads on every source edit, which breaks a running
   browser suite. Apply the change in a throwaway `git worktree` (node_modules linked), check the data and the gates
   there, and land it in the real tree once the suite is done. Same reason to give the play-tester a frozen build. [I60]
+  Do not start a second dev server from that worktree: with node_modules linked it shares the bundler's cache and
+  disturbs the live one. [I62]
+- **Moving part of the world invalidates saved positions:** keep a world-layout version in the save and bump it
+  with every move, so an old position resets to a safe spawn (progress kept) rather than loading inside a wall. [I63]
 - **Extracting code: load it, and diff the output.** A parse misses a moved helper still called elsewhere in the
   module; import the module in node. When a refactor must not change behaviour, compare its output JSON for JSON. [I60, I61]
+- **Pressure plates: decide who can press them.** A plate meant for a pushed block must ignore the player, or standing
+  on it solves the puzzle. And always place "the player's tile" by the feet (the collision body), never the sprite's
+  centre; tests that teleport should place the feet too. [I64]
+- **Edited by script, served stale:** file watchers can miss a scripted write. Touch the file and confirm one changed
+  value in the running page before trusting a test run. [I65]
 - **One look, one derivation:** once the player customises their hero, every scene that draws the hero (title
   flash-forwards, cutscenes, the save) calls the same function; a hard-coded "hero" list is how the first scene
   after character select ends up showing a stranger. Map choices by what the player SAW (the label). [I58]

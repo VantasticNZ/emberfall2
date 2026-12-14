@@ -1,6 +1,6 @@
 # EAST ROAD + THE COAST MOVED OUT (world phase 2, spoke 1)
 
-> STATUS 2026-12-14: **SLICE 1 BUILT** (the road, the Coast moved, the gate at the road's end; runtime T56). SPEC (loop decision, logged: the recommended order is the East Road first, because the current
+> STATUS 2026-12-14: **SLICE 1 BUILT** (the road, the Coast moved, the gate at the road's end; runtime T56), and item 4 the Coast's look (sand, a bay and the sea strip, the beached wreck with flotsam, a harbour pool with the boat, shore scrub instead of oaks; WORLD_VERSION 5 so old saves standing in the old Coast spot load in Greenhollow). SPEC (loop decision, logged: the recommended order is the East Road first, because the current
 > "Coast" is the worst placeholder in the game, a dirt clearing in a pine wood right beside Greenhollow).
 > Van reviews this at his next check-in; the build goes ahead meanwhile (BUILD-LOOP: never block on a question).
 
