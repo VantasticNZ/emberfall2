@@ -12,6 +12,8 @@ import { creditRows } from '../data/credits.js';
 import { AssetLoader } from '../art/AssetLoader.js';
 import { ColdOpen } from './ColdOpen.js';
 import { HERO } from '../data/hero.js';
+import { adultParts, lookFromChild } from '../data/look.js';
+import { PARTS } from '../data/assets.js';
 import { AUDIO_BEDS } from '../data/audioManifest.js';
 import { bindings } from '../constants/controls.js';
 import { HINT_COLOUR } from '../constants/standards.js';
@@ -275,11 +277,27 @@ export class TitleScene extends Phaser.Scene {
     this._coldSkippable = !!store.read(COLD_SEEN_KEY);
     this._clear(); if (this._backdrop) this._backdrop.setVisible(false);
     this._fadeTitleSnd('mus_sacral', 1200); this._playTitleSnd('amb_wind', 0.35 * this._vol('sfx'), 1500);   // the wind carries on through the myth cards
-    this._cold = new ColdOpen(this, { parts: HERO, onDone: () => {
-      store.write(COLD_SEEN_KEY, '1'); this._cold = null;
-      if (this._backdrop) this._backdrop.setVisible(true);
-      onDone();
-    } });
+    // the GROWN look of the child just picked (Van 2026-12-14: the opening showed a stranger): the same
+    // derivation the game uses at the return (look.js), so the flash-forward is the hero you grow into.
+    // The haircut sheets load on demand; wait for them (capped), else fall back to the stock grown look.
+    const picked = this._curParts ? this._curParts() : null;
+    const parts = picked && picked.length ? adultParts(lookFromChild(picked)) : HERO.slice();
+    const lazy = parts.filter((p) => PARTS[p] && PARTS[p].lazy);
+    let started = false;
+    const go = (ok) => {
+      if (started || this._mode !== 'coldopen') return; started = true;
+      const use = ok ? parts : HERO.slice();
+      this._coldParts = use;
+      this._cold = new ColdOpen(this, { parts: use, onDone: () => {
+        store.write(COLD_SEEN_KEY, '1'); this._cold = null;
+        if (this._backdrop) this._backdrop.setVisible(true);
+        onDone();
+      } });
+    };
+    if (!lazy.length) return go(true);
+    let left = lazy.length, bad = false;
+    for (const p of lazy) AssetLoader.ensure(this, p, (ok) => { if (ok === false) bad = true; if (--left === 0) go(!bad); });
+    this.time.delayedCall(4000, () => go(false));   // never stuck on a slow sheet
   }
   _skipColdOpen() { if (this._cold && this._coldSkippable) this._cold.finish(); }
 

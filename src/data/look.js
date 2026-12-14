@@ -31,9 +31,12 @@ export function lookFromChild(parts = []) {
   const body = parts.find((p) => /^child_body/.test(p)) || '', hair = parts.find((p) => /^child_hair/.test(p)) || '';
   const skin = /monster_blood|_tan/.test(body) ? 'tan' : /monster_mossy|_brown/.test(body) ? 'deep' : 'ivory';
   const H = { child_hair_auburn: ['cowlick', 'chestnut'], child_hair_black: ['cowlick', 'black'], child_hair_blond: ['cowlick', 'blonde'],
-    child_hair_ginger: ['cowlick', 'ginger'], child_hair_natural: ['afro', 'dark_brown'], child_hair_bob: ['bob', 'blonde'] }[hair];
-  const shirt = /_green$/.test(body) ? 'forest' : /_rust$/.test(body) ? 'maroon' : 'blue';   // the grown-up still likes the colour they wore
-  return { skin, style: H ? H[0] : DEFAULT_LOOK.style, colour: H ? H[1] : DEFAULT_LOOK.colour, shirt, trousers: 'black' };
+    child_hair_ginger: ['cowlick', 'ginger'], child_hair_natural: ['curly_short', 'chestnut'], child_hair_bob: ['bob', 'blonde'] }[hair];
+  // Van 2026-12-14 "doesn't look the same as the character you choose": the grown-up wears what the child wore, matched
+  // by eye against the sheets: the label's hair ('Chestnut crop' = chestnut curls, not a dark afro), the shirt colour
+  // (rust = the brown shirt; green = forest, the only green), and the brown trousers every child outfit has.
+  const shirt = /_green$/.test(body) ? 'forest' : /_rust$/.test(body) ? 'brown' : 'blue';
+  return { skin, style: H ? H[0] : DEFAULT_LOOK.style, colour: H ? H[1] : DEFAULT_LOOK.colour, shirt, trousers: 'brown' };
 }
 
 // the full adult parts list for a look (hair omitted when bald)
