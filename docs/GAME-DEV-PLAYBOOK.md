@@ -57,6 +57,10 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
   shake, flash, fade, tint, sfx, wait, call; keyed to a dialogue node so they play before that line. Every step has an
   end state (Esc skips to all of them), a time limit (no scene can hang), and the host kills its own tweens when the
   scene ends. Set the clock forward only and inside the named phase; mood comes from light and motion, not a flat wash. [I54]
+- **Leave a mode through its one exit.** Whatever ends a mode by a side door (a time skip ending an interior, a death
+  ending a cutscene) calls the mode's own exit, never a partial copy of it; partial exits leave backdrops, hidden
+  layers and locked input behind. [I55]
+- **Test resets must beat save-on-unload:** clear storage on a screen that never saves, then reload. [I56]
 - **Parse before you boot.** A syntax error looks like "the game never loads" to a browser test and burns its whole
   timeout per test. Bundle-parse the game (esbuild, ~0.5 s) at the start of the runtime runner and stop with file:line. [I52]
 - **Scripted edits: match LF or CRLF, exactly once, and never append a `//` comment mid-line.** Files can mix endings;

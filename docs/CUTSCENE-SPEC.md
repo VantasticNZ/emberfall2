@@ -5,6 +5,10 @@
 > changes from eyes-on: the eruption now turns the clock to night (a wash over 8 am read as day); Bram throws you
 > clear so the fire wall falls BETWEEN you (it covered you both); the dawn is the next morning's 05:38 grey light with
 > an ash wash and smoke from every roof that burned (the first try looked like a sunny day). Runtime T54 3/3.
+> **Slice 2 BUILT 2026-12-14: the return.** After "Ten winters gone" you walk up the south road into the square, grown,
+> and the villagers you pass turn to look; their bubbles say what they remember (kind childhood: hearts; cruel: a wary
+> '?'; in between: '...'). Then the banner and M7 as before. The player-pass found an older bug here: a time skip
+> from indoors left the black indoor backdrop over the town (fixed, I55). Runtime T54 4/4.
 > Known gap (art): the buildings stand whole at dawn while the text says "grey ash where the village stood"; burnt
 > building art is a GAP (DEFERRED), the smoke + ash light carry it for now.
 

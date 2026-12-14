@@ -2038,7 +2038,7 @@ const TESTS = [
       const sela = (s._cutActors || {}).Sela;
       const d = (a) => (a ? Math.round(Math.hypot(a.x - s.player.x, a.y - s.player.y)) : -1);
       return { cut: !!s._cut, node: s._dlg ? s._dlg.nodeId : null, bars: !!s._cutBars, hud: !!(s.hud2 && s.hud2.visible), box: !!s.dlgBox.visible,
-        burning: !!s._burning, tint: !!s._cutTint, follow: cam._follow === s.player, bram: d(bram), bramShown: !!(bram && bram.visible), sela: d(sela), child: s.isChild }; });
+        burning: !!s._burning, tint: !!s._cutTint, follow: cam._follow === s.player, bg: !!(s._interiorBg && s._interiorBg.visible), ground: [...s.chunks.values()].every((c) => c.ground.visible), indoors: !!s._inInterior, bram: d(bram), bramShown: !!(bram && bram.visible), sela: d(sela), child: s.isChild }; });
     const waitCut = async (ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const x = await st(); if (!x.cut) return x; await new Promise((r) => setTimeout(r, 150)); } return st(); };
     // ---- watched with real E ----
     await begin(); await frames(page, 6);
@@ -2054,19 +2054,28 @@ const TESTS = [
       && sela.node === 'sela' && sela.sela > 0 && sela.sela < 48 && !sela.bars && sela.hud && sela.box, JSON.stringify({ fleeing: fleeing.cut, flee, grief, sela }));
     await press(page, 'E', 8); await press(page, 'E', 8);   // the time-skip line, then return grown
     await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld').isChild, null, { timeout: 20000, polling: 200 }).catch(() => {});
-    const grown = await st();
+    await page.waitForFunction(() => !!window.__EMBER.scene.getScene('Overworld')._cut, null, { timeout: 8000, polling: 100 }).catch(() => {});
+    const walking = await st(); const grown = await waitCut();   // THE RETURN: you walk up the road, grown
     // ---- skipped with Esc (a fresh childhood) ----
-    await page.evaluate(() => localStorage.clear()); await page.reload();
-    await page.waitForFunction(() => window.__EMBER && window.__EMBER.scene.isActive('Title'), null, { timeout: 90000, polling: 200 }); await frames(page, 10);
+    // the game SAVES on unload, so a clear-then-reload writes the save straight back (then New Game shows the slot list):
+    // reload to the Title first (nothing saves there), clear, and reload again
+    const toTitle = async () => { await page.reload(); await page.waitForFunction(() => window.__EMBER && window.__EMBER.scene.isActive('Title'), null, { timeout: 90000, polling: 200 }); await frames(page, 10); };
+    await toTitle(); await page.evaluate(() => localStorage.clear()); await toTitle();
     await toOverworld(page);
     await begin(); await frames(page, 8); await press(page, 'ESC', 6); const s0 = await waitCut(2000);
     await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s1 = await waitCut(2000);
     await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s2 = await waitCut(2000);
     await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s3 = await waitCut(2000);
+    await press(page, 'E', 8); await press(page, 'E', 8);
+    await page.waitForFunction(() => { const o = window.__EMBER.scene.getScene('Overworld'); return !o.isChild && !!o._cut; }, null, { timeout: 20000, polling: 100 }).catch(() => {});
+    await press(page, 'ESC', 6); const s4 = await waitCut(2000);
     R.check('[cutscene] Esc skips each scene to its end state (fire lit, Bram thrown you clear, dawn, Sela beside you, bars and HUD back) and the story goes on to the grown return',
       grown.child === false && !grown.tint && !grown.bars && s0.node === 'night' && s0.burning && s0.follow && s1.node === 'flee' && s1.bram > 50 && s1.bram < 110
       && s2.node === 'grief' && !s2.burning && s2.tint && s3.node === 'sela' && s3.sela > 0 && s3.sela < 48 && !s3.bars && s3.hud,
       JSON.stringify({ grown: { child: grown.child, tint: grown.tint, bars: grown.bars }, s0, s1, s2, s3 }));
+    R.check('[cutscene] the return: grown, you walk up the road with the bars in, then the bars and HUD come back, the town ground is whole (no indoor backdrop, every chunk drawn), watched and skipped',
+      walking.cut && walking.bars && !walking.child && !grown.cut && !grown.bars && grown.hud && !grown.bg && grown.ground && !grown.indoors
+      && !s4.cut && !s4.child && !s4.bars && s4.hud && !s4.bg && s4.ground && !s4.indoors, JSON.stringify({ walking, grown, s4 }));
   },
   async function t39_journal(page, R) {
     await toGH(page);

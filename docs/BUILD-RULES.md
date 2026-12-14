@@ -255,3 +255,11 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   cutscene sets the clock itself (forward only, inside the named band), sells mood with light + motion (night via the
   clock, smoke) rather than a flat wash, and its host kills every tween/timer it started when the scene ends.
   Enforced by: Cutscene.test (skip end states), runtime T54 (watched + skipped), 2026-12-14.
+- **I55 — Leave a mode through its ONE exit, even from a side door.** The time skip left an interior by resetting the
+  camera only, so the black indoor backdrop and the hidden chunk grass stayed: the grown hero walked into a town full
+  of black holes. Any code that ends a mode (interior, cutscene, menu) calls that mode's own exit function, which
+  undoes everything its entry did. Enforced by: runtime T54 (the return from a child who was indoors: no backdrop,
+  every chunk drawn), 2026-12-14.
+- **I56 — A test's reset must beat the game's own save-on-unload.** Clearing storage and then reloading let the
+  game write its save back during unload, so the title showed the slot list and the scripted keys went out of step.
+  Reset at a screen that does not save (the title), then reload. Enforced by: T54's toTitle-clear-toTitle, 2026-12-14.
