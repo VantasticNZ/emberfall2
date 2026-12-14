@@ -893,10 +893,18 @@ export class OverworldScene extends Phaser.Scene {
   // ---- CUTSCENES (docs/CUTSCENE-SPEC.md): the HOST the runner (src/systems/Cutscene.js) drives, one play/end pair
   // per step kind; the scenes themselves are data (src/data/cutscenes.js), keyed '<quest>:<node>' and played before
   // that node shows. Esc skips to every step's end state; finish() kills the scene's own tweens/timers.
-  _playCut(key) {
+  _playCut(key, after) {   // after: for a scene outside dialogue (the return); otherwise the dialogue line it preceded shows
     if (this.dlgBox) this.dlgBox.setVisible(false); Movement.stop(this.player);
     this._cut = new Cutscene(CUTSCENES[key], this._cutHost(), { log: (m) => console.warn(m), onDone: () => {
-      this._cut = null; if (this._dlg) { this.dlgBox.setVisible(true); this._renderNode(); } } }).start();
+      this._cut = null;
+      if (after) { this._cutCleanup(); after(); } else if (this._dlg) { this.dlgBox.setVisible(true); this._renderNode(); } } }).start();
+  }
+  // the return (CUTSCENE 'return'): villagers near the road turn to look as you walk in, and their faces say what they
+  // remember (kind childhood: a heart; cruel: a wary '?'; in between: a quiet '...') — the reactive welcome, SHOWN
+  _cutTownTurns() {
+    const m = this.karma.morality ?? 0, kind = m >= 20 ? 'heart' : (m <= -20 ? 'what' : 'dots');
+    const near = (this.npcLife?.movers || []).map((x) => x.npc).filter((c) => c && c.active && c.visible && Math.hypot(c.x - this.player.x, c.y - this.player.y) < TILE * 11).slice(0, 6);
+    near.forEach((c, i) => { const e = this.time.delayedCall(900 + i * 450, () => { if (!c.active) return; this._cutFace(c, this.player.x - c.x, this.player.y - c.y); this._emote(c, kind); }); (this._cutTm || (this._cutTm = [])).push(e); });
   }
   _cutPos(at) {
     const p = this.player;
@@ -980,7 +988,7 @@ export class OverworldScene extends Phaser.Scene {
     if (acts.length) this.time.delayedCall(1200, () => acts.forEach((a) => a && a.active && a.destroy()));
   }
   _cutHost() {
-    const cam = this.cameras.main, CALLS = ['_burnFx', '_clearBurnFx', '_cutFireWall', '_cutNight', '_cutDawn'];
+    const cam = this.cameras.main, CALLS = ['_burnFx', '_clearBurnFx', '_cutFireWall', '_cutNight', '_cutDawn', '_cutTownTurns'];
     const tw = (cfg) => { const t = this.tweens.add(cfg); (this._cutTw || (this._cutTw = [])).push(t); return t; };
     const later = (ms, fn) => { const e = this.time.delayedCall(ms, fn); (this._cutTm || (this._cutTm = [])).push(e); return e; };
     const rgb = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
@@ -1453,14 +1461,16 @@ export class OverworldScene extends Phaser.Scene {
         this._areaStack = []; this._inInterior = false;
         this.player.x = GREENHOLLOW.player.x; this.player.y = GREENHOLLOW.player.y; this.player.body.reset(this.player.x, this.player.y);
         this._unloadAllRegions(); this._maybeToggleRegion(true); this._restream(true);
-        this._applyInteriorCamera(false);   // the child may have been in a clamped interior — restore the open-world camera
+        this._setInteriorView(false);   // the child may have been indoors: restore the open-world camera AND the ground (the black indoor backdrop + hidden chunk grass stayed = holes in the town; BUILD-RULES I55)
         this.cameras.main.centerOn(this.player.x, this.player.y);
         if (this.saveGame) this.saveGame();   // persist the adult state immediately
         this.tweens.add({ targets: [seq.cover, seq.txt], alpha: 0, duration: 1000, delay: 200, onComplete: () => {
-          seq.destroy(); this._timeSkipping = false; this._banner('You return to Greenhollow, grown. The town is not as you left it.', 3200);
-          // M7 "Ten Winters Gone" — the adult-return beat auto-starts here (no giver to find at the gate; Sela is
-          // placed in town for the charge). Plays arrive → reactive welcome → forge → Sela's charge → unlocks GH1+.
-          this._kickQuest('M7', 1400, false);
+          seq.destroy(); this._timeSkipping = false;
+          const arrive = () => { this._banner('You return to Greenhollow, grown. The town is not as you left it.', 3200);
+            // M7 "Ten Winters Gone" — the adult-return beat auto-starts here (no giver to find at the gate; Sela is
+            // placed in town for the charge). Plays arrive → reactive welcome → forge → Sela's charge → unlocks GH1+.
+            this._kickQuest('M7', 1400, false); };
+          if (CUTSCENES.return) this._playCut('return', arrive); else arrive();   // CUTSCENE slice 2: you walk back in
         } });
       },
     });
@@ -2620,7 +2630,7 @@ export class OverworldScene extends Phaser.Scene {
     this.choicePrice = this.add.text(this.scale.width / 2, 154, '', { fontFamily: 'monospace', fontSize: '14px', color: '#ff8a7a', backgroundColor: '#10171acc', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
     this.banner = this.add.text(this.scale.width / 2, 92, '', { fontFamily: 'monospace', fontSize: '15px', color: '#ffe9c2', backgroundColor: '#10171acc', padding: { x: 10, y: 5 }, align: 'center' }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.OVERLAY + 12).setVisible(false);
   }
-  _canAct() { return !this._work && !this._stylist && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
+  _canAct() { return !this._cut && !this._work && !this._stylist && !this._dlg && !this._shopOpen && !this._topicsOpen && !this._menuOpen && this._hitFreeze <= 0 && !!this.combat; }
   // SAFE HUB: within a combat region's no-aggro `safe` ring (the Peaks town) → the sword swings +
   // cuts foliage but deals NO combat damage (matching a GH-style safe zone). See the safe-zone rule.
   _inSafeHub() {
@@ -4447,7 +4457,8 @@ export class OverworldScene extends Phaser.Scene {
     const k = this.keys, run = k.SHIFT.isDown;
     const combatLive = !!this._combatRegion();
 
-    if (this._hitFreeze > 0) { this._hitFreeze--; Movement.stop(this.player); }   // hit-pause (juice)
+    if (this._cut) { /* a CUTSCENE drives the player (walk steps animate it): no input, and no per-frame stop to freeze its legs */ }
+    else if (this._hitFreeze > 0) { this._hitFreeze--; Movement.stop(this.player); }   // hit-pause (juice)
     else if (dlgOpen) { Movement.stop(this.player); }
     else if (this.auto) { this._autoT += dt; Movement.drive(this.player, Math.cos(this._autoT * 0.5), Math.sin(this._autoT * 1.3), true); }
     else {

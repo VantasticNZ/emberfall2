@@ -40,6 +40,18 @@ export const CUTSCENES = {
     { wait: true, ms: 800 },
     { fade: 'in', ms: 1600 },
   ],
+  // THE RETURN (after "Ten winters gone"): you walk up the south road into Greenhollow, grown; the town turns to look.
+  'return': [
+    { bars: true },
+    { actor: 'player', at: { dx: 0, dy: 6 } },
+    { face: 'player', dir: 'up' },
+    { view: 'player', ms: 0 },
+    { call: '_cutTownTurns' },
+    { walk: 'player', to: { dx: 0, dy: -6 }, speed: 70 },
+    { face: 'player', dir: 'up' },
+    { wait: true, ms: 500 },
+    { bars: false },
+  ],
   'M6:sela': [
     { actor: 'Sela', at: { dx: 1, dy: 6 } },
     { walk: 'Sela', to: 'player', speed: 70 },
