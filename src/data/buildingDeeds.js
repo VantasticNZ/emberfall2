@@ -12,6 +12,8 @@
 export const BUILDING_DEEDS = {
   gh_chapel:     { owner: 'the Light',       price: null, rentRate: 0,  buyable: false },
   tankard_f1:    { owner: 'the tavernkeeper', price: 800, rentRate: 13, buyable: false },
+  lighthouse_f1: { owner: 'Holden McGroin', price: null, rentRate: 0, buyable: false },   // the keeper's light: never for sale
+  lighthouse_f2: { owner: 'Holden McGroin', price: null, rentRate: 0, buyable: false },
   tankard_f2:    { owner: 'the tavernkeeper', price: 800, rentRate: 13, buyable: false },
   gh_store:      { owner: 'Pem',             price: 600,  rentRate: 10, buyable: false },
   gh_forge:      { owner: 'Hodge',           price: 700,  rentRate: 12, buyable: false },

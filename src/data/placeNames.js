@@ -5,6 +5,8 @@ export const PLACE_NAMES = {
   mara_cottage: 'Home',
   gh_chapel: 'Greenhollow Chapel',
   tankard_f1: 'The Tankard',
+  lighthouse_f1: 'The Point Light',
+  lighthouse_f2: 'The Point Light — the Lamp Room',
   tankard_f2: 'The Tankard — Upstairs',
   gh_store: 'General Store',
   gh_forge: 'The Forge',

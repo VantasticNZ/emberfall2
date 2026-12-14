@@ -898,15 +898,7 @@ export const EMBERWOOD = greyboxRegion({
   // at the road's mouth, a beachcomber by the harbour pool. All grown-up world (the child never gets here).
   const at = (tx, ty) => ({ tx, ty, x: cx(tx) + TILE / 2, y: cy(ty) + TILE / 2 });
   C.npcs = [
-    // ST3's keeper, moved out of Saltbreak to his own lighthouse now it stands (ROADMAP: "Holden in-town stand-in")
-    { ...at(22, 10), facing: 'down', name: 'Holden McGroin', speed: 0, expression: 'sad', quest: 'ST3',
-      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_teal', 'pants_brown', 'shoes_brown'],
-      greeting: ['*an old man, weather-scoured, watching the water* I keep the light for the boats. ...Kept it for my boy, once — he went out in a blow and the lamp wasn\'t enough.', "You climbed all this way for an old fool's lamp? Sit, then. The sea takes its time."],
-      topics: [
-        { q: 'Your boy', a: [`"Out in a winter blow. I lit the lamp and lit it and lit it. The sea doesn't care how bright you burn. ...I keep it for the next man's boy now."`] },
-        { q: "The oracle's papers", a: [`"Aye, I have them. An oracle who wouldn't tell the warm lie — they drowned her quiet. I keep her words with my lamp. Someone should. Maybe you."`] },
-        { q: 'The light', a: [`"Oil at dusk, wick trimmed at midnight, glass wiped at dawn. Forty years. You'd think it would get easier. It gets quieter."`] },
-      ] },
+    // (Holden McGroin sits up in his lamp room: LIGHTHOUSE_F2)
     { ...at(29, 19), facing: 'right', name: 'Wenna the Netmender', speed: 0, expression: 'neutral',
       parts: ['body_fem_tan', 'head_fem_tan', 'brows_chestnut', 'cut_long_ginger', 'ward_cardigan_oak_fem', 'ward_overalls_denim_fem', 'ward_boots_leather_fem'],
       greeting: ['*needle going, not looking up* Mind the floats. Every one you step on is an hour of my life.', 'Inland folk always stare at the wreck first. Then the sea. Then they ask where the road goes.'],
@@ -933,6 +925,8 @@ export const EMBERWOOD = greyboxRegion({
   ]; }
 
 TIDEWRECK_COAST.interactables = [
+  // Holden's lighthouse: walk up the headland path into its painted door (an invisible walk-in trigger, as every house)
+  { via: 'door', key: 'prop_door', solid: false, x: (COAST_OTX + 22) * TILE + TILE / 2, y: (288 + 9) * TILE + TILE / 2, to: 'lighthouse_f1', prompt: 'Enter the lighthouse' },
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 12) * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 15) * TILE + TILE / 2, y: 305 * TILE + TILE / 2, to: 'vil_cribbins', prompt: 'Enter Cribbins Cove' },
   { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.8, solid: false, x: (COAST_OTX + 23) * TILE + TILE / 2, y: 312 * TILE + TILE / 2, to: 'dgn_vault', prompt: 'The Drowned Vault',
@@ -1014,7 +1008,7 @@ function interiorRegion(spec) {
     const wx = ox + f.tx * TILE + TILE / 2, wy = oy + f.ty * TILE + TILE / 2;
     // BASE-ANCHORED (oy:1): the prop sits ON tile (f.tx,f.ty) and grows UP, so tall items never clip the
     // back wall or split. The carved/solid tile is the BASE (f.ty) — the front face the player bumps.
-    props.push({ key: f.key, x: wx + (f.dx || 0), y: wy + TILE / 2 + (f.dy || 0), solid: false, scale: f.scale || 1, tint: f.tint, oy: 1, flat: !!f.flat });
+    props.push({ key: f.key, x: wx + (f.dx || 0), y: wy + TILE / 2 + (f.dy || 0), solid: false, scale: f.scale || 1, tint: f.tint, oy: 1, flat: !!f.flat, glow: f.glow });
     if (f.solid) {
       // COLLIDER FROM THE SPRITE (BUILD-RULES B4; Van 2026-12-11 "collision that doesn't make sense"): was a fixed
       // 1×1 tile whatever the piece — you walked through half a table and bumped air beside a stool. Now: the
@@ -1813,7 +1807,44 @@ export const DUNGEON_SPIRE = (() => {
   });
   return { ...r, safeZone: false, combat: { enabled: true, spawn: { x: r.spawn.x, y: r.spawn.y }, enemies: [], bossSpawn: { tx: 552 + 8, ty: 480 + 5 } } };
 })();
-export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
+// THE POINT LIGHT (EAST-ROAD-SPEC slice 2b): the oil store below, the lamp room above, Holden at the top.
+const _LH_ROOM = { floor: 'dark', wall: 'slate', cap: 0x1c1a1e, capHi: 0x4a4650, wallTint: 0x9a96a6 };
+export const LIGHTHOUSE_F1 = interiorRegion({
+  key: 'lighthouse_f1', otx: 620, oty: 520, W: 9, H: 8, floor: 'stone', mapColor: 0x6a6670, spawn: { tx: 4, ty: 5 },
+  room: { ..._LH_ROOM, windows: [3] },
+  doors: [{ tx: 4, ty: 6, to: 'back', label: 'Leave (back outside)' }, { tx: 7, ty: 1, to: 'lighthouse_f2', label: 'Up to the lamp →', stairs: true }],
+  furniture: [
+    // the oil store: casks of lamp-oil, spare glass and wick on the shelf, a coil-basket of rope (a keeper's stores: no chest)
+    { tx: 1, ty: 1, key: 'prop_barrel', solid: true }, { tx: 2, ty: 1, key: 'prop_barrel', solid: true },
+    { tx: 5, ty: 1, key: 'prop_shelf_goods', solid: true }, { tx: 1, ty: 4, key: 'prop_crate', solid: true },
+    { tx: 1, ty: 5, key: 'prop_basket_round', solid: true }, { tx: 7, ty: 5, key: 'prop_barrel', solid: true },
+  ],
+  npcs: [], chests: [],
+});
+export const LIGHTHOUSE_F2 = interiorRegion({
+  key: 'lighthouse_f2', otx: 640, oty: 520, W: 9, H: 7, floor: 'stone', mapColor: 0x76707a, spawn: { tx: 2, ty: 2 },
+  room: { ..._LH_ROOM, windows: [3, 5] },
+  doors: [{ tx: 1, ty: 1, to: 'back', label: 'Downstairs ↓', stairs: true }],
+  furniture: [
+    // the lamp: a lit candle on the table with a warm glow (the lamp-room's heart), the keeper's chair, his narrow bed
+    { tx: 4, ty: 3, key: 'prop_table', solid: true, scale: 0.6 },
+    { tx: 4, ty: 3, key: 'prop_candle', dy: -16, glow: { base: 0.7, scale: 1.4 } },
+    { tx: 5, ty: 4, key: 'prop_chair_wood', solid: true }, { tx: 6, ty: 1, key: 'prop_bed', solid: true, scale: 0.8 },
+  ],
+  npcs: [
+    // ST3's keeper, moved out of Saltbreak to his own lighthouse now it stands (ROADMAP: "Holden in-town stand-in")
+    { tx: 6, ty: 3, facing: 'left', name: 'Holden McGroin', speed: 0, expression: 'sad', quest: 'ST3',
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_teal', 'pants_brown', 'shoes_brown'],
+      greeting: ['*an old man, weather-scoured, watching the water* I keep the light for the boats. ...Kept it for my boy, once — he went out in a blow and the lamp wasn\'t enough.', "You climbed all this way for an old fool's lamp? Sit, then. The sea takes its time."],
+      topics: [
+        { q: 'Your boy', a: [`"Out in a winter blow. I lit the lamp and lit it and lit it. The sea doesn't care how bright you burn. ...I keep it for the next man's boy now."`] },
+        { q: "The oracle's papers", a: [`"Aye, I have them. An oracle who wouldn't tell the warm lie — they drowned her quiet. I keep her words with my lamp. Someone should. Maybe you."`] },
+        { q: 'The light', a: [`"Oil at dusk, wick trimmed at midnight, glass wiped at dawn. Forty years. You'd think it would get easier. It gets quieter."`] },
+      ] },
+  ],
+  chests: [],
+});
+export const INTERIORS = [LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, EAST_ROAD, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

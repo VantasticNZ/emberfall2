@@ -4505,7 +4505,9 @@ export class OverworldScene extends Phaser.Scene {
     if (this._pendingRegions && this._pendingRegions.length) this._appendRegion(this._pendingRegions.shift());   // one staged neighbour per frame
     else if (!this._inInterior && !this._areaT && ((this._rgTick = (this._rgTick || 0) + 1) % 12) === 0) {   // the tighter range needs a check between chunk crossings
       const want = this._regionsInRange(), cur = this._regionTarget || this._activeRegions || [];
-      if (want.length !== cur.length || !want.every((R) => cur.includes(R))) this._maybeToggleRegion();
+      // ...and the region under your FEET: a seam off a chunk line (the East Road at x 340, the Coast at 404) left the old
+      // region current for up to 12 tiles past it (its music, banner, arrival), until the next chunk crossing (I69)
+      if (want.length !== cur.length || !want.every((R) => cur.includes(R)) || regionAt(this.player.x, this.player.y) !== this.region) this._maybeToggleRegion();
     }
     // FOOTSTEPS (WS3) — a soft step on a cadence while actually walking (quicker when running). Subtle volume.
     const F = OverworldScene.SFX, moving = !dlgOpen && this._hitFreeze <= 0 && this.player.body
@@ -4978,10 +4980,10 @@ export class OverworldScene extends Phaser.Scene {
   _buildRoomGlows(R) {
     this._glows = (this._glows || []).filter((g) => g.active);
     for (const p of (R.props || [])) {
-      const big = p.key === 'prop_forge_lit';
-      if (p.key !== 'prop_fireplace' && !big) continue;
+      const big = p.key === 'prop_forge_lit', gl = p.glow;   // gl: a furniture piece that glows (data), e.g. the lighthouse lamp
+      if (p.key !== 'prop_fireplace' && !big && !gl) continue;
       const g = this.add.image(p.x, p.y - (big ? 26 : 18), 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.OVERLAY - 60);
-      g._base = big ? 0.75 : 0.55; g._sc = big ? 1.5 : 1.15; g._ph = Math.random() * 6.28; g.setScale(g._sc).setAlpha(g._base);
+      g._base = gl ? (gl.base || 0.6) : big ? 0.75 : 0.55; g._sc = gl ? (gl.scale || 1.2) : big ? 1.5 : 1.15; g._ph = Math.random() * 6.28; g.setScale(g._sc).setAlpha(g._base);
       this._glows.push(g); this._regionObjs.push(g);
     }
   }
