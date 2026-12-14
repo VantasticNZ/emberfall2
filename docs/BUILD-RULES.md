@@ -312,6 +312,13 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   zero frames; play() then threw while building an NPC who wore it, and the whole region failed to build (black
   screen). Registration skips a missing sheet; the lazy loader registers it when the file lands. Enforced by:
   AssetLoader._registerState guard + the lighthouse eyes-on, 2026-12-14.
+- **I71 — Reach and placement are measured from different points; test every approach side.** Interaction reach is
+  measured from the sprite's centre, which sits 26 px above the feet, so a ring post's tile centre was in reach from
+  below (6 px) and out of reach from beside it (41 px > 40). Register a point at the object's own height (the ring,
+  14 px up the post) and walk up to it from each open side in the test. And place the FEET from the body's fixed
+  geometry (offset.y + halfHeight): right after a teleport body.center is stale for a physics step (it read 4 px, not
+  26), which landed the hookshot pull a tile short, in the water. Enforced by: _feetOff + T57 (ring from below and
+  from the side, the carry-back tile, the landing tile), 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door

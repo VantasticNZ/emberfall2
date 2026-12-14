@@ -8,8 +8,12 @@
 > session (a prerequisite) · **POLISH** = anytime quality.
 
 ## WORLD PHASE 2 — after the East Road (EAST-ROAD-SPEC, 2026-12-14)
-- **The Coast's cast and dressing** (slice 2): sand, the sea band, the wreck and boats, a keeper, fisherfolk, a guard,
-  the tide caves. When: next loop item.
+- ~~**The Coast's cast and dressing** (slice 2)~~ BUILT 2026-12-14: sand, sea, wreck, boats, the lighthouse and its
+  rooms, the four Coast folk, the tide caves (ST2 played inside, tide water + hookshot rings).
+- **A hookshot pose and held sprite** (the pull plays in the walk/idle pose; the line flies from the hand). No art in
+  the library. When: the art pass, or when the hookshot gets a second use.
+- **The Drowned Vault's crossing with real rings** (M14 still tells the crossing in its quest line; the ring engine
+  exists now). When: the dungeon polish pass (with the Vault's tide).
 - **Grow the Coast to 68 x 104** (slice 3), per WORLD-LAYOUT-MASTER. When: after slice 2.
 - **Foothill Pass north + the Peaks/Spire moved; South Downs south + Emberwood moved** (slices 4-5). When: after the Coast.
 - ~~The lighthouse~~ BUILT 2026-12-14 (scripts/build_coast_art.py; on the Coast's point, lit at night). Still to do:

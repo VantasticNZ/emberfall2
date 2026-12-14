@@ -125,6 +125,12 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Track "where the player is" from the feet every frame**, not from a coarse grid event; a boundary off the grid
   lags by a whole cell. [I69]
 
+- **Reach is measured from one point and the body stands on another**: test every interactable from each side the
+  player can approach it, and place the feet from the collider's fixed geometry, never a centre the physics updates
+  a step late. [I71]
+- **A timed hazard needs a warning, a fair reset and a test that waits on the event**, not the clock: a slow test
+  machine can outrun a 3.5 s window. [I71]
+
 ## 6. Characters and NPCs
 - **An NPC's data is not its sprite.** Interaction handlers get data; life systems hold sprites. Map one to the
   other before any per-NPC check. [I49]

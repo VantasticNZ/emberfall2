@@ -64,8 +64,8 @@ The route bed the West Belt uses; the sea bed (`mus_coast`) once on the Coast.
 2. The Coast's cast and dressing (keeper, fisherfolk, a guard; the tide caves). **Partly BUILT 2026-12-14:** the
    lighthouse (in-house art, lit at night) with Holden McGroin moved out of Saltbreak to keep it (ST3 now starts there),
    Wenna the Netmender on the beach, Tidewarden Ossery at the road's mouth (beside it, never in it), Tam the
-   Beachcomber by the harbour pool (hints the brook wreck); driftwood. Still to do: the tide caves, the lighthouse
-   interior. 3. Grow the Coast to 68 x 104.
+   Beachcomber by the harbour pool (hints the brook wreck); driftwood. The lighthouse interior and the tide caves
+   are BUILT too (slices 2b, 2c). 3. Grow the Coast to 68 x 104.
 4. The Foothill Pass and the Peaks/Spire move north. 5. The South Downs and the Emberwood move south.
 
 ## Slice 2b: the lighthouse interior (spec 2026-12-14; loop decision, logged: build it, Van reviews after)
@@ -89,3 +89,40 @@ Reference: a Zelda/Stardew tower interior: a small ground room you pass through,
   stair with real keys. verify: interiors pass the room rules (doors on the wall, reachable, no blocked stair).
 - **Assets:** HAVE: room kit (floor/walls/windows), barrels, crates, shelves, table, chair, bed, candle, sign. GAP:
   none (the lamp is the glow + the candle).
+
+## Slice 2c: the tide caves (ST2), spec 2026-12-14 (loop decision, logged: build it, Van reviews after)
+**BUILT 2026-12-14:** cave_tide with both flats on the tide clock, the four ring posts, the coin chest and the hoard
+(ST2 now ends inside); the cave mouth on the cliff path is a real door; T57 plays it with real keys (9 checks); T21
+finds ST2 in the cave. Gaps: no hookshot pose or held sprite (the line flies from the hero's hand height); the
+Drowned Vault's own crossing is still told in its quest line (it could use rings: DEFERRED).
+**Why:** ST2 "Tide-Cave Treasures" is a paragraph of narration at a cave mouth on the Coast's cliff path. Its design
+(QUESTS-SIDE-FLESH T2, MASTER-MAP) is tide-timed hookshot puzzles. The Coast's people already set it up (Wenna: "a
+black throat in the reef ... only breathes at the lowest ebb").
+**Reference (RULE 3):** Zelda's hookshot targets (a visible target you fire at; you are pulled to it; only targets
+work); Link's Awakening / Minish Cap timed hazards (a readable rhythm, a warning before the danger, a fair reset).
+**Two small engine additions, both data-driven (flagged, minimal):**
+1. **Tide water** (`R.tide = { rects:[{x,y,w,h, back:{tx,ty}}], ebbMs, floodMs, warnMs }`): the tiles are dry
+   (dark wet rock, faint water) at EBB and flooded (full water, solid) at FLOOD. The cycle runs off the clock, so it
+   is the same every visit. Before a flood, WARN: the water swells in and a surge sounds. If the flood comes while
+   you stand in it, the sea carries you back to that flat's dry bank (no damage; a line says so). Never indoors
+   elsewhere; never in an overworld region (for now).
+2. **Hookshot rings** (`R.rings = [{ tx, ty, to:{tx,ty} }]`): a bronze ring on a post at each bank. E at a ring with
+   the hookshot: the line flies, clinks, and pulls you across to the paired ring (about 0.4 s, input locked). Without
+   it: "A bronze ring is bolted across the channel" + the hint (the hookshot comes from the Drowned Vault). Rings work
+   only at the posts (no free aiming); the pull never ends in water or a wall.
+**The place:** `tide_caves`, 22 x 14, rock, entered from the cave mouth at the east end of the Coast's cliff path (the
+old ST2 site, now a real door; open at any time). Entry shelf -> tide flat A (east, 9 tiles) -> a dry shelf with a
+small coin chest (reachable without the hookshot: the tide is taught first) -> ring 1 over the deep channel ->
+shelf D -> tide flat B (west, 6 tiles) -> an islet -> ring 2 -> the hoard shelf, where E takes the hoard (ST2's site
+moves here; reward unchanged: the pearl circlet + 220 g).
+**Timing:** ebb 5 s (warn in its last 1.2 s), flood 3.5 s. Flat A (9 tiles) walks in about 3 s, so a walker who waits
+for the water to fall makes it; one who wades in late is carried back.
+**Art:** HAVE: rock floor, prop_seawater, prop_cave_open, prop_chest. GAP made in-house: the ring post
+(scripts/build_coast_art.py, our pixels in the LPC wood/bronze palette). **Audio:** generated in code
+(scripts/gen_tide.mjs): the tide surge and the hookshot clink. Music: the dungeon bed.
+**Edge cases:** reload mid-cave (the room rebuilds, the tide resumes from the clock); dash into a flooding flat (the
+flood check uses the feet, so you are carried back); the ring pressed mid-flood (allowed: rings stand on dry ground);
+the hoard taken (the site goes; the chest stays open). **Persistence:** ST2 done + the coin chest via the existing
+quest and chest saves. **Tests:** fitcheck walks the room (the flats count as floor); runtime T57 walks in with real
+keys, waits for the ebb, crosses flat A, is carried back by a flood, is refused at a ring without the hookshot, is
+pulled across with it, and takes the hoard.
