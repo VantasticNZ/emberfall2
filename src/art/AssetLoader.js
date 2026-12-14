@@ -95,6 +95,9 @@ export const AssetLoader = {
   _registerState(scene, tex, state) {
     const a = ANIMS[state];
     const sheet = `${tex}__${state}`;
+    // no sheet yet (a lazy part still loading): register NOTHING. An anim made from a missing texture has zero frames and
+    // play() throws (a crash building an NPC who wears it); it registers when the sheet lands (I70)
+    if (!scene.textures.exists(sheet)) return;
     for (const [facing, row] of Object.entries(DIR_ROW)) {
       const key = `${tex}-${state}-${facing}`;
       if (scene.anims.exists(key)) continue;

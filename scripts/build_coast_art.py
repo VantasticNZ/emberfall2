@@ -66,7 +66,7 @@ for y in range(TOP, BOT):
 
 d = ImageDraw.Draw(img)
 # the door at the foot: an arched dark opening with a stone frame and plank door
-dw, dh, dy0 = 12, 20, BOT - 20
+dw, dh, dy0 = 18, 28, BOT - 28   # the door standard: an opening a grown-up walks into (doorway cx 0, cy 67.5, 18 x 28)
 d.rectangle([cx - dw / 2 - 1, dy0 - 1, cx + dw / 2, BOT - 1], fill=(92, 88, 98, 255))
 d.rectangle([cx - dw / 2, dy0 + 3, cx + dw / 2 - 1, BOT - 1], fill=(86, 54, 40, 255))
 d.ellipse([cx - dw / 2, dy0, cx + dw / 2 - 1, dy0 + 8], fill=(86, 54, 40, 255))
