@@ -17,6 +17,8 @@
 import { AUDIO_BEDS } from '../data/audioManifest.js';
 import Phaser from 'phaser';
 import { Character } from '../systems/Character.js';
+import { Cutscene } from '../systems/Cutscene.js';
+import { CUTSCENES } from '../data/cutscenes.js';
 import { CreditsRoll } from '../systems/CreditsRoll.js';
 import { creditRows } from '../data/credits.js';
 import { pieceInChest, HEART_PIECES, PIECES_PER_HEART, heartMapSpots } from '../data/hearts.js';
@@ -845,12 +847,13 @@ export class OverworldScene extends Phaser.Scene {
     // FLAMES on every building roof within ~14 tiles (fires sit ABOVE the night wash so they glow through it)
     const near = (this._regionObjs || []).filter((o) => o && o.active && o.texture && PROPS[o.texture.key] && PROPS[o.texture.key].doorway
       && Math.hypot(o.x - this.player.x, o.y - this.player.y) < TILE * 14);
+    const flames = [];   // kept so the dawn (M6:grief) can put the fire out
     for (const b of near) {
       const bb = b.getBounds(), n = Math.max(2, Math.round(bb.width / 48));
       for (let i = 0; i < n; i++) {
         const fx = bb.left + (i + 0.5) * (bb.width / n) + Phaser.Math.Between(-6, 6), fy = bb.top + bb.height * Phaser.Math.FloatBetween(0.12, 0.42);
         const f = this.add.sprite(fx, fy, 'fx_flame').setScale(Phaser.Math.FloatBetween(1.3, 2)).setDepth(DEPTH.OVERLAY - 3).play({ key: 'flame_burn', startFrame: i % 4 });
-        if (this.uiCamera) this.uiCamera.ignore(f); this._regionObjs.push(f);
+        if (this.uiCamera) this.uiCamera.ignore(f); this._regionObjs.push(f); flames.push(f);
       }
     }
     // EMBERS drifting up across the screen
@@ -862,7 +865,7 @@ export class OverworldScene extends Phaser.Scene {
     // the villagers SEE it: a startled '!' rippling outward through everyone nearby (fleeing = DEFERRED.md)
     (this.npcLife?.movers || []).map((m) => m.npc).filter((c) => c.active && Math.hypot(c.x - this.player.x, c.y - this.player.y) < TILE * 12)
       .forEach((c, i) => this.time.delayedCall(250 + i * 140, () => c.active && this._emote(c, 'bang')));
-    this._burning = { night, red };
+    this._burning = { night, red, extra: [...flames, em] }; this._burnSpots = flames.map((f) => ({ x: f.x, y: f.y }));   // where the dawn smoke rises
   }
   // the adult's Greenhollow carries the burn's scar: a charred patch on the gravel west of the well, where the
   // festival bonfire stood (M7's narration names it; drawn here, ours). Same spot as _festivalFx.
@@ -880,9 +883,152 @@ export class OverworldScene extends Phaser.Scene {
     const m = this.add.image(x, y, 'scorch_mark').setDepth(DEPTH.FLOOR + 1); this._regionObjs.push(m);
   }
   _clearBurnFx() {
+    if (this._cutTint) { this._cutTint.destroy(); this._cutTint = null; }   // the dawn wash (CUTSCENE M6:grief) ends with the night
+    for (const f of (this._cutWall || [])) if (f && f.active) f.destroy(); this._cutWall = null;
     if (!this._burning) return;
-    for (const o of [this._burning.night, this._burning.red]) if (o && o.active) o.destroy();
+    for (const o of [this._burning.night, this._burning.red, ...(this._burning.extra || [])]) if (o && o.active) o.destroy();
+    if (this._festival) { const { fire, glow } = this._festival; if (fire && fire.active) { fire.anims.stop(); fire.setTint(0x3a3430); } if (glow && glow.active) glow.destroy(); }   // the bonfire is ash at dawn
     this._burning = null; this._festival = null;
+  }
+  // ---- CUTSCENES (docs/CUTSCENE-SPEC.md): the HOST the runner (src/systems/Cutscene.js) drives, one play/end pair
+  // per step kind; the scenes themselves are data (src/data/cutscenes.js), keyed '<quest>:<node>' and played before
+  // that node shows. Esc skips to every step's end state; finish() kills the scene's own tweens/timers.
+  _playCut(key) {
+    if (this.dlgBox) this.dlgBox.setVisible(false); Movement.stop(this.player);
+    this._cut = new Cutscene(CUTSCENES[key], this._cutHost(), { log: (m) => console.warn(m), onDone: () => {
+      this._cut = null; if (this._dlg) { this.dlgBox.setVisible(true); this._renderNode(); } } }).start();
+  }
+  _cutPos(at) {
+    const p = this.player;
+    if (at === 'player' || at == null) return { x: p.x, y: p.y };
+    if (at === 'bonfire') { const w = this._childSites && this._childSites.M5; return w ? { x: w.x - 66, y: w.y + 34 } : { x: p.x, y: p.y }; }
+    if (typeof at === 'object' && at.dx != null) return { x: p.x + at.dx * TILE, y: p.y + (at.dy || 0) * TILE };
+    if (typeof at === 'object' && at.x != null) return { x: at.x, y: at.y };
+    const a = this._cutActor(at); return a ? { x: a.x, y: a.y } : { x: p.x, y: p.y };
+  }
+  _cutActor(name) {
+    if (name === 'player') return this.player;
+    const tmp = this._cutActors && this._cutActors[name]; if (tmp && tmp.active) return tmp;
+    const spr = (this.npcSolids ? this.npcSolids.getChildren() : []).find((c) => c && c.active && (c.name === name || ((c.getData && c.getData('def')) || {}).name === name));
+    if (!spr) return null;
+    const m = (this.npcLife?.movers || []).find((x) => x.npc === spr);
+    if (m) { m.delay = 1e9; m.target = null; m.trip = null; m.path = null; (this._cutFrozen || (this._cutFrozen = new Set())).add(m); }
+    if (spr.body) spr.body.setVelocity(0, 0);
+    return spr;
+  }
+  _cutFace(spr, dx, dy) { spr.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); if (spr._applyState) spr._applyState(); }
+  _cutPlace(s) {
+    const at = this._cutPos(s.at);
+    let a = this._cutActor(s.actor);
+    if (!a) {
+      const def = (GREENHOLLOW.npcs || []).find((n) => n.name === (s.from || s.actor)); if (!def || !def.parts) return null;
+      a = new Character(this, at.x, at.y, { parts: def.parts, facing: 'up', speed: 0 }); a.name = s.actor;
+      DepthSort.track(a, a.body.offset.y + a.body.height); this._reconcileCameras();
+      (this._cutActors || (this._cutActors = {}))[s.actor] = a;
+    }
+    this.tweens.killTweensOf(a); a.x = at.x; a.y = at.y; a.setVisible(true); if (a.body) { a.body.enable = true; a.body.reset(a.x, a.y); }
+    return a;
+  }
+  _cutBarsSet(on, ms, done) {
+    const W = this.scale.width, H = this.scale.height, BH = Math.round(H * 0.1);
+    if (on && !this._cutBars) {
+      const d = ((this.dlgBox && this.dlgBox.depth) || DEPTH.OVERLAY + 11) - 1;
+      const top = this.add.rectangle(0, -BH, W, BH, 0x000000).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
+      const bot = this.add.rectangle(0, H, W, BH, 0x000000).setOrigin(0, 0).setScrollFactor(0).setDepth(d);
+      this._toScreen([top, bot]); this._cutBars = { top, bot, BH };
+      if (this._cutHudWas == null && this.hud2) { this._cutHudWas = this.hud2.visible; this.hud2.setVisible(false); }
+    }
+    const b = this._cutBars; if (!b) { if (done) done(); return; }
+    this.tweens.killTweensOf([b.top, b.bot]);
+    const ty = on ? 0 : -b.BH, by = on ? H - b.BH : H;
+    if (!ms) { b.top.y = ty; b.bot.y = by; if (!on) this._cutBarsGone(); if (done) done(); return; }
+    this.tweens.add({ targets: b.top, y: ty, duration: ms, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: b.bot, y: by, duration: ms, ease: 'Sine.inOut', onComplete: () => { if (!on) this._cutBarsGone(); if (done) done(); } });
+  }
+  _cutBarsGone() {
+    const b = this._cutBars; if (b) { this.tweens.killTweensOf([b.top, b.bot]); b.top.destroy(); b.bot.destroy(); } this._cutBars = null;
+    if (this._cutHudWas != null && this.hud2) this.hud2.setVisible(this._cutHudWas && !this._hudHidden); this._cutHudWas = null;
+  }
+  _cutTintSet(s) {
+    if (this._cutTint) { this._cutTint.destroy(); this._cutTint = null; }
+    if (s.tint == null) return null;
+    const W = this.scale.width, H = this.scale.height;
+    const r = this.add.rectangle(0, 0, W * 3, H * 3, s.tint, 0).setOrigin(0.3, 0.3).setScrollFactor(0).setDepth(DEPTH.OVERLAY - 5);
+    if (this.uiCamera) this.uiCamera.ignore(r); this._cutTint = r; return r;
+  }
+  // the burst of flame that falls between you and Bram (M6:flee); cleared with the rest of the fire at dawn
+  _cutFireWall() {
+    if (this._cutWall || !this.anims.exists('flame_burn')) return;
+    const b = this._cutActor('Bram'), p = this.player, mx = b ? (b.x + p.x) / 2 : p.x - 16, my = b ? (b.y + p.y) / 2 : p.y;
+    this._cutWall = [-10, 6].map((o, i) => { const f = this.add.sprite(mx + i * 4 - 2, my + o, 'fx_flame').setScale(2.6 - i * 0.5).setDepth(DEPTH.OVERLAY - 3).play({ key: 'flame_burn', startFrame: i * 2 }); if (this.uiCamera) this.uiCamera.ignore(f); return f; });
+  }
+  _cutNight() { const f = this.tod.frac ? this.tod.frac() : 0.9; if (f > 0.22 && f < 0.85) this.tod.setFrac(0.9); }   // M6: the eruption comes at night
+  _cutDawn() {   // M6:grief, under the black: the NEXT morning's grey first light (never runs the clock back), smoke from every roof that burned
+    if (this.tod.setFrac) this.tod.setFrac(0.235, this.tod.dayCount() + 1);   // inside 'dawn' (starts 0.22): the HUD says Dawn like the text
+    if (this._dawnSmoke || !this.textures.exists('fx_speck')) return; this._dawnSmoke = true;
+    for (const p of (this._burnSpots || [])) {
+      const sm = this.add.particles(p.x, p.y, 'fx_speck', { speedY: { min: -26, max: -12 }, speedX: { min: -6, max: 10 }, lifespan: 5600, frequency: 80,
+        scale: { start: 3, end: 8 }, tint: [0x6a6a6e, 0x8a8a8e, 0x4e4e52], alpha: { start: 0.7, end: 0 } }).setDepth(DEPTH.OVERLAY - 3);
+      if (this.uiCamera) this.uiCamera.ignore(sm); this._regionObjs.push(sm);
+    }
+  }   // M6:grief: grey first light, set under the black
+  _cutCleanup() {
+    if (this._cut) { const c = this._cut; this._cut = null; c.onDone = () => {}; c.skip(); }
+    if (this._cutBars) this._cutBarsGone();
+    for (const m of (this._cutFrozen || [])) { m.delay = 1; if (m.npc && m.npc.body && m.npc.visible) m.npc.body.enable = true; } this._cutFrozen = null;
+    const acts = Object.values(this._cutActors || {}); this._cutActors = null;
+    if (acts.length) this.time.delayedCall(1200, () => acts.forEach((a) => a && a.active && a.destroy()));
+  }
+  _cutHost() {
+    const cam = this.cameras.main, CALLS = ['_burnFx', '_clearBurnFx', '_cutFireWall', '_cutNight', '_cutDawn'];
+    const tw = (cfg) => { const t = this.tweens.add(cfg); (this._cutTw || (this._cutTw = [])).push(t); return t; };
+    const later = (ms, fn) => { const e = this.time.delayedCall(ms, fn); (this._cutTm || (this._cutTm = [])).push(e); return e; };
+    const rgb = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+    const walkTo = (s, a) => { if (s.to === 'player') { const p = this.player, side = a.x <= p.x ? -1 : 1; return { x: p.x + side * 30, y: p.y }; } return this._cutPos(s.to); };
+    const face = (s) => { const a = this._cutActor(s.face); if (!a) return false; if (s.to) { const b = this._cutPos(s.to); this._cutFace(a, b.x - a.x, b.y - a.y); } else if (s.dir) { a.facing = s.dir; if (a._applyState) a._applyState(); } return true; };
+    const end = {
+      bars: (s) => this._cutBarsSet(!!s.bars, 0),
+      view: (s) => { if (cam.panEffect) cam.panEffect.reset(); const p = this._cutPos(s.view); if (s.view === 'player') cam.startFollow(this.player, true, 0.16, 0.16); else { cam.stopFollow(); cam.centerOn(p.x, p.y); } },
+      walk: (s) => { const a = this._cutActor(s.walk); if (!a) return; this.tweens.killTweensOf(a); const to = walkTo(s, a); a.x = to.x; a.y = to.y; if (a.body) { a.body.enable = true; a.body.reset(a.x, a.y); } if (a.setState) a.setState('idle'); },
+      face: (s) => face(s),
+      actor: (s) => this._cutPlace(s),
+      hide: (s) => { const a = this._cutActor(s.hide); if (a) { a.setVisible(false); if (a.body) a.body.enable = false; } },
+      fade: (s) => { cam.resetFX(); if (s.fade === 'out') cam.fadeOut(1, ...rgb(s.colour || 0)); },
+      tint: (s) => { const r = this._cutTintSet(s); if (r) r.fillAlpha = s.a ?? 0.3; },
+      call: (s) => { if (CALLS.includes(s.call) && typeof this[s.call] === 'function') this[s.call](); },
+    };
+    const play = {
+      bars: (s, done) => this._cutBarsSet(!!s.bars, 400, done),
+      view: (s, done) => {
+        if (!s.ms) { end.view(s); return done(); }
+        const p = this._cutPos(s.view); cam.stopFollow();
+        cam.pan(p.x, p.y, s.ms, 'Sine.easeInOut', true, (c, t) => { if (t < 1) return; if (s.view === 'player') cam.startFollow(this.player, true, 0.16, 0.16); done(); });
+      },
+      walk: (s, done) => {
+        const a = this._cutActor(s.walk); if (!a) return false;
+        const to = walkTo(s, a), dx = to.x - a.x, dy = to.y - a.y, spd = +s.speed || 120;
+        this._cutFace(a, dx, dy); if (a.body) a.body.enable = false; if (a.setState) a.setState('walk', spd);
+        tw({ targets: a, x: to.x, y: to.y, duration: Math.max(1, Math.hypot(dx, dy) / spd * 1000), onComplete: () => { if (a.body) { a.body.enable = true; a.body.reset(a.x, a.y); } if (a.setState) a.setState('idle'); done(); } });
+      },
+      face: (s, done) => { if (!face(s)) return false; done(); },
+      emote: (s, done) => { const a = this._cutActor(s.emote); if (!a) return false; this._emote(a, s.icon || 'bang'); done(); },
+      actor: (s, done) => { if (!this._cutPlace(s)) return false; done(); },
+      hide: (s, done) => { if (!this._cutActor(s.hide)) return false; end.hide(s); done(); },
+      shake: (s, done) => { cam.shake(+s.shake || 300, s.i || 0.008); later(+s.shake || 300, done); },
+      flash: (s, done) => { const ms = +s.ms || 300; cam.flash(ms, ...rgb(s.flash)); later(ms, done); },
+      fade: (s, done) => { const ms = +s.ms || 600, c = rgb(s.colour || 0); if (s.fade === 'out') cam.fadeOut(ms, ...c); else cam.fadeIn(ms, ...c); later(ms, done); },
+      tint: (s, done) => { const r = this._cutTintSet(s); if (!r) return done(); if (!s.ms) { r.fillAlpha = s.a ?? 0.3; return done(); } tw({ targets: r, fillAlpha: s.a ?? 0.3, duration: s.ms, onComplete: done }); },
+      sfx: (s, done) => { this._sfx(s.sfx, s.vol ?? 0.5); done(); },
+      wait: (s, done) => { later(+s.ms || 0, done); },
+      call: (s, done) => { if (!CALLS.includes(s.call) || typeof this[s.call] !== 'function') return false; this[s.call](); done(); },
+    };
+    const finish = () => {
+      (this._cutTw || []).forEach((t) => { try { t.stop(); } catch (_) {} }); this._cutTw = [];
+      (this._cutTm || []).forEach((e) => { try { e.remove(false); } catch (_) {} }); this._cutTm = [];
+      if (cam.panEffect && cam.panEffect.isRunning) cam.panEffect.reset();
+      cam.startFollow(this.player, true, 0.16, 0.16);
+    };
+    return { play, end, finish };
   }
   // After a childhood beat completes, fire the next NON-physical link: the festival's wrong night → the burning
   // (M6, the catastrophe — no "go-to" trigger; it comes to you). M6 then records time_skip → _doTimeSkip → adult.
@@ -3709,7 +3855,8 @@ export class OverworldScene extends Phaser.Scene {
     if (this.quests.status(qid) === 'available') this.quests.start(qid);
     this._activeQuest = qid;
     if (this.isChild && qid === 'M5') this._festivalFx();   // the square dresses for the festival
-    if (this.isChild && qid === 'M6') this._burnFx();       // the night it burned — SHOWN, not just narrated
+    if (this.isChild && qid === 'M6' && !CUTSCENES['M6:night']) this._burnFx();       // the night it burned — SHOWN, not just narrated (the M6:night cutscene lights it itself)
+    this._cutPlayed = new Set();   // each cutscene plays once per dialogue run
     // startNode lets a SECOND NPC host a later beat of a multi-location quest (e.g. Bram opens M1 at the
     // 'forge' node, where he is placed) — L2 story-claim consistency.
     const graph = startNode && def.dialogue.nodes[startNode] ? { ...def.dialogue, start: startNode } : def.dialogue;
@@ -3720,6 +3867,8 @@ export class OverworldScene extends Phaser.Scene {
   _anchorDlg() { if (this.dlgBox.scaleX === 1) this.dlgBox.setPosition(Math.max(0, Math.round((this.scale.width - 768) / 2)), Math.max(0, Math.round(this.scale.height - 432 - 22))); }   // dialog box already on the uiCamera; clamp for narrow windows
   _renderNode() {
     const node = this._dlg && this._dlg.node(); if (!node) return this._closeDialogue();
+    { const ck = this._activeQuest && `${this._activeQuest}:${this._dlg.nodeId}`;   // CUTSCENE-SPEC: a staged beat before this line
+      if (ck && CUTSCENES[ck] && !this._cut && !(this._cutPlayed || (this._cutPlayed = new Set())).has(ck)) { this._cutPlayed.add(ck); this._playCut(ck); return; } }
     this._stepToNode(this._activeQuest, node);
     this._buildPortrait(node.speaker || null);
     this.dlgName.setText(node.speaker || '');   // narration has no name plate (was a stray '—')
@@ -3756,7 +3905,7 @@ export class OverworldScene extends Phaser.Scene {
     });
     this.dlgHint.setText(view.length > 1 ? '↑↓ or 1-' + view.length + ' pick · E confirm · B close' : 'E continue ▸ · B close');
   }
-  _dlgNav(d) { if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return; const view = this._optView || []; if (view.length < 2) return; let i = Phaser.Math.Clamp(this._selOpt + d, 0, view.length - 1); if (view[i] && view[i].st !== 'locked') this._selOpt = i; this._renderOptions(); }
+  _dlgNav(d) { if (this._cut) return; if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return; const view = this._optView || []; if (view.length < 2) return; let i = Phaser.Math.Clamp(this._selOpt + d, 0, view.length - 1); if (view[i] && view[i].st !== 'locked') this._selOpt = i; this._renderOptions(); }
   _dlgPickNumber(i) {
     if (!this._dlg || this._shopOpen || this._topicsOpen || this._menuOpen) return;
     if (this._dlgPages && this._dlgPageI < this._dlgPages.length - 1) return;   // finish reading the page first
@@ -3987,6 +4136,7 @@ export class OverworldScene extends Phaser.Scene {
     this._buildPortrait(null); this._sfx('sfx_select', 0.4);
   }
   _closeDialogue() {
+    this._cutCleanup();
     if (this._questDoor) this.time.delayedCall(0, () => this._runQuestDoor());
     const qid = this._activeQuest;
     let completed = null;
@@ -4112,7 +4262,7 @@ export class OverworldScene extends Phaser.Scene {
   _buildInput() {
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,O,C');
     this.input.keyboard.on('keyup-E', () => { if (this._credits) this._credits.hurry(false); });
-    this.input.keyboard.on('keydown-E', () => { if (this._credits) { this._credits.hurry(true); return; } if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._stylist) { this._stylistPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
+    this.input.keyboard.on('keydown-E', () => { if (this._cut) return; if (this._credits) { this._credits.hurry(true); return; } if (this._endSeq) { this._endSeq.advance(); return; } if (this._work) { this._workStrike(); return; } if (this._stylist) { this._stylistPay(); return; } if (this._shopOpen) (this._shopMode === 'sell' ? this._shopSell() : this._shopBuy()); else if (this._topicsOpen) this._topicPick(); else if (this._dlg) this._dlgConfirm(); else if (this._menuOpen) this._menuActivate(); else Interaction.tryInteract(); });
     this.input.keyboard.on('keydown-TAB', (e) => { if (e && e.preventDefault) e.preventDefault(); if (this._shopOpen) this._shopToggleMode(); });   // WS3.9: TAB switches a shop between BUY and SELL
     // NUMBERED CHOICES answer to their numbers (2026-12-13 audit: the options read '1. 2. 3.' but only arrows worked)
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => this.input.keyboard.on('keydown-' + k, () => this._dlgPickNumber(i)));
@@ -4138,7 +4288,7 @@ export class OverworldScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-T', () => { if (!this._dlg && !this._menuOpen) this._trkState = (this._trkState + 2) % 3; });   // cycle tracker: full→title→off
     this.input.keyboard.on('keydown-H', () => { if (!this._dlg && !this._menuOpen) { this._hudHidden = !this._hudHidden; this.hud2.setVisible(!this._hudHidden); } });
     // Esc = the GAME MENU (Items/Gear/Map/Settings). Toggles it; ignored while a panel/dialog is open (use B/Q).
-    this.input.keyboard.on('keydown-ESC', () => { if (this._credits) { this._credits.skip(); return; } if (this._endSeq) return;   // the ending is not pausable (ESC used to open the menu over it)
+    this.input.keyboard.on('keydown-ESC', () => { if (this._cut) { this._cut.skip(); return; } if (this._credits) { this._credits.skip(); return; } if (this._endSeq) return;   // the ending is not pausable (ESC used to open the menu over it)
       if (this._shopOpen || this._topicsOpen || this._dlg) return; if (this._menuOpen) { if (this._itemActionOpen) { this._itemActionOpen = false; this._itemActions = null; this._renderMenu(); } else this._closeMenu(); } else this._openMenu(); });
     this._setupDebug();   // dev-only world-skeleton walkthrough aids (gated by ?debug)
   }
@@ -4288,6 +4438,7 @@ export class OverworldScene extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05), now = this.time.now;
     this._playSec = (this._playSec || 0) + Math.min(delta / 1000, 0.25);   // SAVE-SLOTS: play time (the loop stops while the tab is hidden)
+    if (this._cut) this._cut.update(delta);   // CUTSCENE time limits (no scene can hang)
     this._followQuestMarks(now);
     this._updateAtmosphere(now);
     if (this._work) this._workTick(dt);
