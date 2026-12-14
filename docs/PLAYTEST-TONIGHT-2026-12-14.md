@@ -2,7 +2,7 @@
 
 ## Start
 1. In a terminal in `C:\Games\Emberfall2`: `npm run playtest`, then open http://localhost:4273/
-   This is a FROZEN build of today's game (rebuilt 2026-12-14 late afternoon with the East Road, `dist-playtest/`): I keep building in the
+   This is a FROZEN build of today's game (rebuilt 2026-12-14 evening with the East Road, the Coast's people and the lighthouse, `dist-playtest/`): I keep building in the
    source while you play, and nothing I change reaches this copy, so your game never reloads under you.
 2. Title: **New Game**. Saves here are separate from the usual dev address (5273), so your normal save is untouched.
 3. Pick a look you will recognise (a coloured outfit and a hair you like). You should see that same person,
@@ -22,8 +22,13 @@
 8. **New: the East Road** (grown-up only; walk out of Greenhollow's east edge). Two ways along it: the cliff path
    (north, a fallen-rock gate: push the boulder onto the weight-plate) and the farm lane (south, the halfway fire).
    Look for two hidden chests, a joke at the end of the barley track, and two things you can't reach yet. The far
-   end is the river-gorge: it needs the grapple from the Peaks, then the Coast (now sand and sea, still unpeopled).
+   end is the river-gorge: it needs the grapple from the Peaks, then the Coast: sand, sea, a wreck, and four
+   people (Wenna by the wreck, Tam by the harbour pool, the warden at the road's mouth, Holden up his lighthouse).
    Does it feel like a journey or a corridor? Too long, too short?
+9. **New: the lighthouse** (on the Coast's point, up the headland path). Made in-house today, in the LPC style.
+   By day it stands dark; at dusk its lamp lights and burns through the night. Walk into its door: an oil store,
+   then the stair to the lamp room where Holden sits (his quest, ST3, starts there now). Does it look like it
+   belongs? The driftwood on the beach and at the brook mouth is new too.
 
 ## Faster routes (optional, a separate slot)
 Add `?debug` to the address (http://localhost:4273/?debug). Then **G** opens every gate and **1-7** warp to
