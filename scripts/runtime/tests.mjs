@@ -2160,6 +2160,11 @@ const TESTS = [
     await realFrames(60); await walk('d', 70, true);
     const sea = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { reg: s.region && s.region.key, lx: s.player.x / 32 - 404, ground: s.region && s.region.terrain && s.region.terrain.patches[0].set }; });
     R.check('[east road] the Coast is sand, and running east on its beach the sea stops you at the shore', sea.reg === 'Coast' && sea.ground === 'sand' && sea.lx < 34, JSON.stringify(sea));
+    // 3c. the lighthouse's lamp: dark by day, lit at night (a nightGlow on the screen camera, over the night layer)
+    const lamp = async (frac) => { await evalGame(page, (f) => window.__EMBER.scene.getScene('Overworld').tod.setFrac(f), frac); await realFrames(240);
+      return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const g = (s._nightGlows || []).find((o) => o.active && o.texture.key === 'prop_lighthouse_glow'); return g ? { vis: g.visible, a: +g.alpha.toFixed(2) } : null; }); };
+    const day = await lamp(0.5), night = await lamp(0.95); await lamp(0.35);
+    R.check('[east road] the Coast\'s lighthouse lamp is dark by day and burns at night', !!day && !!night && !day.vis && night.vis && night.a > 0.4, JSON.stringify({ day, night }));
     // 4. Saltbreak's door at the Coast's new place (tile 416, 294): walk up into it
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = 416 * 32 + 16, y = 296 * 32 + 8; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(); });
     await realFrames(60); await walk('w', 40); await press(page, 'E', 10);

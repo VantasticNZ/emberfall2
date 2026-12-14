@@ -71,6 +71,11 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
   centre; tests that teleport should place the feet too. [I64]
 - **Edited by script, served stale:** file watchers can miss a scripted write. Touch the file and confirm one changed
   value in the running page before trusting a test run. [I65]
+- **Make missing props in code, from licensed textures:** a script that shapes a prop (a cylinder, a dome, a log)
+  and fills it with the pack's own textures, adds the pack's outline colour and a lit-side shading, matches the
+  style well and stays re-runnable; ledger the texture sources. Preview at 4x before placing. [I67]
+- **Night lights go over the night:** if darkness is a full-screen multiply, a lamp must be drawn after it (screen
+  space, following the world spot) and tinted warm, or it is darkened or turns green. [I66]
 - **One look, one derivation:** once the player customises their hero, every scene that draws the hero (title
   flash-forwards, cutscenes, the save) calls the same function; a hard-coded "hero" list is how the first scene
   after character select ends up showing a stranger. Map choices by what the player SAW (the label). [I58]

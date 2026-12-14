@@ -292,6 +292,15 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I65 — After a scripted edit, check the dev server serves it.** A python write was missed by Vite's watcher: node
   saw the new data, the browser the old, and a test failed against stale code. `touch` the files, then check one
   changed value in the page before testing. Enforced by: this rule, 2026-12-14.
+- **I66 — A light that must shine at night is drawn AFTER the night.** The night is a multiply layer on the screen
+  camera, so anything on the world camera is darkened with the world, lamps included. A prop's `nightGlow` is drawn
+  on the screen camera above the night layer at the lamp's world spot, fading in as the light falls. Its colour is
+  warm (orange-tinted): pale yellow added over the blue night reads green. Enforced by: `_addNightGlow` + T56 "the
+  lamp is dark by day and burns at night", 2026-12-14.
+- **I67 — Missing art: build it from licence-clean parts in a script, in the house style.** No paid art (Van). The
+  lighthouse is a script-made shape wrapped in Eliza's LPC brick (OGA-BY) with LPC-style outline and shading; the
+  driftwood is our own pixels in the LPC wood palette. The script is in the repo (re-runnable), the ledger row
+  names the sources. Enforced by: ASSET-LEDGER row + scripts/build_coast_art.py, 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door
