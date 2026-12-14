@@ -925,6 +925,8 @@ export const EMBERWOOD = greyboxRegion({
   ]; }
 
 TIDEWRECK_COAST.interactables = [
+  // the tide caves: the black throat at the east end of the cliff path (ST2 is played inside: cave_tide)
+  { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.6, solid: false, x: (COAST_OTX + 32) * TILE + TILE / 2, y: (288 + 14) * TILE + TILE / 2, to: 'cave_tide', prompt: 'The tide caves' },
   // Holden's lighthouse: walk up the headland path into its painted door (an invisible walk-in trigger, as every house)
   { via: 'door', key: 'prop_door', solid: false, x: (COAST_OTX + 22) * TILE + TILE / 2, y: (288 + 9) * TILE + TILE / 2, to: 'lighthouse_f1', prompt: 'Enter the lighthouse' },
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 12) * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
@@ -1844,7 +1846,39 @@ export const LIGHTHOUSE_F2 = interiorRegion({
   ],
   chests: [],
 });
-export const INTERIORS = [LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
+// THE TIDE CAVES (EAST-ROAD-SPEC slice 2c; ST2 "Tide-Cave Treasures"): the black throat at the end of the Coast's
+// cliff path. Entry shelf -> tide flat A -> a dry shelf (coins) -> ring 1 over the deep channel -> shelf D -> tide flat
+// B -> the islet -> ring 2 -> the hoard. The flats are dry at the ebb and drowned at the flood (R.tide); the rings pull
+// you over with the hookshot (R.rings). The first flat and its shelf need no hookshot: the tide is taught first.
+const TIDE_ROCK = 0x6a7e84;
+const _deep = (x0, y0, w, h) => { const o = []; for (let ty = y0; ty < y0 + h; ty++) for (let tx = x0; tx < x0 + w; tx++) o.push({ tx, ty, key: 'prop_seawater', solid: true, flat: true, tint: 0x4f7f8c }); return o; };
+export const CAVE_TIDE = (() => {
+  const r = interiorRegion({ key: 'cave_tide', otx: 660, oty: 520, W: 22, H: 14, floor: 'rock', mapColor: 0x2a3a40, groundTint: 0x74888e, spawn: { tx: 3, ty: 11 },
+    doors: [{ tx: 3, ty: 12, to: 'back', label: 'Back out to the shore', opening: true }],
+    chests: [{ tx: 19, ty: 11, id: 'tide_cave_coins', gold: 34 }],
+    furniture: [
+      ..._deep(1, 7, 20, 2),                       // the deep channel right across the cave
+      ..._deep(3, 1, 1, 6), ..._deep(4, 1, 8, 2),  // the moat round the hoard shelf, and the pool over flat B
+      { key: 'prop_hook_ring', tx: 18, ty: 9 }, { key: 'prop_hook_ring', tx: 18, ty: 6 },
+      { key: 'prop_hook_ring', tx: 4, ty: 4 }, { key: 'prop_hook_ring', tx: 2, ty: 4 },
+      { key: 'prop_rock_boulder', tx: 1, ty: 9, solid: true, scale: 0.7, tint: TIDE_ROCK }, { key: 'prop_rock_small', tx: 6, ty: 9, solid: true, scale: 0.8, tint: TIDE_ROCK },
+      { key: 'prop_rock_small', tx: 20, ty: 9, solid: true, scale: 0.8, tint: TIDE_ROCK }, { key: 'prop_rock_crag', tx: 20, ty: 2, solid: true, scale: 0.7, tint: TIDE_ROCK },
+      { key: 'prop_rock_small', tx: 14, ty: 1, solid: true, scale: 0.8, tint: TIDE_ROCK },
+      { key: 'prop_driftwood', tx: 17, ty: 12 }, { key: 'prop_driftwood', tx: 15, ty: 3 },
+      { key: 'prop_box_open', tx: 1, ty: 6, solid: true, scale: 0.8, tint: 0x8a7a6a },   // the wrecker's broken crate by the hoard
+    ],
+  });
+  return { ...r, safeZone: true,
+    tide: { ebbMs: 5000, floodMs: 3500, warnMs: 1200, rects: [
+      { x: 7, y: 9, w: 9, h: 4, back: { tx: 5, ty: 11 } },     // flat A: the sea carries you back to the entry shelf
+      { x: 6, y: 3, w: 6, h: 4, back: { tx: 13, ty: 4 } },     // flat B: back to shelf D
+    ] },
+    rings: [
+      { tx: 18, ty: 9, to: { tx: 18, ty: 6 } }, { tx: 18, ty: 6, to: { tx: 18, ty: 9 } },
+      { tx: 4, ty: 4, to: { tx: 2, ty: 4 } }, { tx: 2, ty: 4, to: { tx: 4, ty: 4 } },
+    ] };
+})();
+export const INTERIORS = [CAVE_TIDE, LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
 
 export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, EAST_ROAD, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;

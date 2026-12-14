@@ -6,6 +6,7 @@ export const PLACE_NAMES = {
   gh_chapel: 'Greenhollow Chapel',
   tankard_f1: 'The Tankard',
   lighthouse_f1: 'The Point Light',
+  cave_tide: 'The Tide Caves',
   lighthouse_f2: 'The Point Light — the Lamp Room',
   tankard_f2: 'The Tankard — Upstairs',
   gh_store: 'General Store',

@@ -62,10 +62,10 @@ export const TIDEWRECK_COAST_SIDE = [
         note: 'Tide-timed hookshot puzzles; an epic pearl circlet.' },
     ],
     dialogue: { start: 'caves', nodes: {
-      caves: { site: { area: 'Coast', tx: 32, ty: 14, prompt: 'The tide-caves', prop: 'prop_cave_open', scale: 0.6 }, speaker: '', text:
-        "The tide-caves open and flood with the sea's breathing. You read the rhythm, hookshot across the " +
-        "drowning gaps between swells, and reach the dry shelf where a wrecker's hoard has sat untaken " +
-        "since no one could time the water — until now.",
+      caves: { site: { area: 'cave_tide', tx: 1, ty: 2, prompt: "The wrecker's hoard", prop: 'prop_chest', scale: 0.9 }, speaker: '', text:
+        "Behind the broken crate, wedged dry above the tide-line, a wrecker's hoard has sat untaken since " +
+        "no one could time the water. Coin gone green, a sea-chart gone to pulp, and wrapped in oilcloth " +
+        "at the bottom, a circlet of pearls that has not seen the sun in forty years.",
         options: [ { label: '(Take the hoard.)', choice: { quest: 'ST2', id: 'loot' }, end: true } ] },
     } },
   },

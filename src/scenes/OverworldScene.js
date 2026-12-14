@@ -729,6 +729,8 @@ export class OverworldScene extends Phaser.Scene {
     for (const c of (R.chests || [])) this._buildRegionChest(c, R);
     for (const o of (R.interactables || [])) this._buildInteractable(o);   // cut / push / search (INTERACTABLES-DESIGN)
     if (R.puzzles || R.ledges) this._buildRegionPuzzles(R);   // route puzzles + one-way ledges (WORLD-SCALE-SPEC §5)
+    if (R.tide) this._buildTide(R);     // tide water that floods and ebbs on the clock (the tide caves)
+    if (R.rings) this._buildRings(R);   // hookshot rings: E pulls you across to the paired ring
     // COMBAT — a non-safe region (Marsh/Peaks) spawns its enemies + hub; a safe region
     // (Greenhollow/Belt/Foothill) spawns none. With several loaded, only the combat
     // region's enemies exist (in their own bounds).
@@ -1438,6 +1440,89 @@ export class OverworldScene extends Phaser.Scene {
       g.deeds.forEach((d) => this.karma.recordDeed(d));
       this._startGreeting('', [g.label]);   // (no dev text on screen — BUILD-RULES H8; the real dungeon replaces this, DEFERRED)
     } });
+  }
+
+  // ---- THE TIDE (EAST-ROAD-SPEC slice 2c) ----------------------------------------------------------------------------
+  // R.tide = { rects:[{x,y,w,h,back:{tx,ty}}], ebbMs, floodMs, warnMs }. Each flat is dry rock under a skin of water at
+  // the EBB (walkable) and drowned at the FLOOD (one collider per flat, enabled). The cycle runs off the scene clock, so a
+  // rebuild picks it up where it is. Before a flood the water swells in and a surge sounds; a flood that comes while you
+  // stand in a flat carries you back to its dry bank (moved BEFORE the collider turns on, so you are never inside it).
+  _buildTide(R) {
+    const T = R.tide, ox = R.origin.x, oy = R.origin.y, st = { R, T, tiles: [], cols: [], phase: null, a: -1 };
+    for (const r of T.rects) {
+      for (let ty = r.y; ty < r.y + r.h; ty++) for (let tx = r.x; tx < r.x + r.w; tx++) {
+        const img = this.add.image(ox + tx * TILE + TILE / 2, oy + ty * TILE + TILE / 2, 'prop_seawater').setDisplaySize(TILE, TILE)
+          .setTint(T.tint || 0x5f93a0).setDepth(DEPTH.FLOOR + 2).setAlpha(0.3);
+        this._regionObjs.push(img); st.tiles.push(img);
+      }
+      const rect = this.add.rectangle(ox + (r.x + r.w / 2) * TILE, oy + (r.y + r.h / 2) * TILE, r.w * TILE, r.h * TILE, 0x000000, 0).setVisible(false);
+      this.physics.add.existing(rect, true); this.solids.add(rect); rect.body.enable = false; this._regionObjs.push(rect);
+      st.cols.push({ rect, r });
+    }
+    (this._tides ||= []).push(st);
+    this._tideTick(this.time.now);
+  }
+  // how far the FEET sit below the sprite's y, from the body's fixed geometry: body.center lags a teleport by a physics
+  // step (read live it gave 4 px, not 26, right after a reset), so placing the feet from it can land a tile off (I71)
+  _feetOff(p) { return p && p.body ? p.body.offset.y * (p.scaleY || 1) + p.body.halfHeight : 0; }
+  _tidePhase(T, now) { const t = now % (T.ebbMs + T.floodMs); return { t, phase: t >= T.ebbMs ? 'flood' : t >= T.ebbMs - T.warnMs ? 'warn' : 'ebb' }; }
+  _tideTick(now) {
+    for (const st of this._tides) {
+      const T = st.T, { t, phase } = this._tidePhase(T, now);
+      let a = 0.3;
+      if (phase === 'flood') a = 0.95;
+      else if (t < 500) a = 0.95 - 0.65 * (t / 500);   // the water drains off the rock
+      else if (phase === 'warn') { const k = (t - (T.ebbMs - T.warnMs)) / T.warnMs; a = 0.3 + 0.4 * k + 0.07 * Math.sin(now / 55); }
+      if (Math.abs(a - st.a) > 0.01) { st.a = a; for (const img of st.tiles) img.setAlpha(a); }
+      if (phase === st.phase) continue;
+      const first = st.phase === null; st.phase = phase;
+      if (phase === 'warn' && !first && this._inInterior) this._sfx('sfx_tide_surge', 0.55);
+      if (phase === 'flood') this._tideWash(st);
+      for (const c of st.cols) c.rect.body.enable = phase === 'flood';
+    }
+  }
+  _tideWash(st) {
+    const p = this.player; if (!p || !p.body) return;
+    const ft = p.body.center, lx = Math.floor((ft.x - st.R.origin.x) / TILE), ly = Math.floor((ft.y - st.R.origin.y) / TILE);
+    const r = st.T.rects.find((q) => lx >= q.x && lx < q.x + q.w && ly >= q.y && ly < q.y + q.h); if (!r) return;
+    const x = st.R.origin.x + r.back.tx * TILE + TILE / 2, y = st.R.origin.y + r.back.ty * TILE + TILE / 2 - this._feetOff(p);   // the FEET on the bank tile (I64)
+    p.x = x; p.y = y; p.body.reset(x, y); Movement.stop(p); this._tideWashes = (this._tideWashes || 0) + 1;
+    this.cameras.main.flash(260, 150, 190, 210);
+    this._banner('The sea pours in and carries you back to the rocks.', 2200);
+  }
+  // HOOKSHOT RINGS: R.rings = [{ tx, ty, to:{tx,ty} }]: a ring post at each bank (drawn as furniture). E at one, with the
+  // hookshot: the line flies to the far ring, clinks, and pulls you over (input locked, body off, so no wall stops it
+  // mid-air; the landing is the far post's own dry tile). Without it: what the ring is, and where the hookshot is.
+  _buildRings(R) {
+    const ox = R.origin.x, oy = R.origin.y;
+    for (const g of R.rings) {
+      const x = ox + g.tx * TILE + TILE / 2, y = oy + g.ty * TILE + TILE / 2, to = { x: ox + g.to.tx * TILE + TILE / 2, y: oy + g.to.ty * TILE + TILE / 2, feet: true };
+      // the point is the RING (14 px up the post), not the tile centre: reach is measured from your sprite's centre, 26 px
+      // above your feet, so from beside the post the tile centre was 41 px off (out of reach) while from below it was 6 (I71)
+      Interaction.register({ x, y: y - 14, prompt: this.karma.hasDeed('tool_hookshot') ? 'Hookshot across' : 'A bronze ring on a post', onInteract: () => this._hookTo(to) });
+    }
+  }
+  _hookTo(to) {
+    if (!this.karma.hasDeed('tool_hookshot')) {
+      this._startGreeting('', ['A bronze ring is bolted to a tarred post, and its twin stands across the water.',
+        'A HOOKSHOT would catch the far ring and pull you over. (The Drowned Vault keeps one.)']);
+      return;
+    }
+    if (this._hooking) return;
+    const p = this.player; this._hooking = true; Movement.stop(p); p._busy = true;
+    if (to.feet && p.body) to = { x: to.x, y: to.y - this._feetOff(p) };   // land with the FEET on the far post's tile, never a tile short in the water (I64)
+    const dx = to.x - p.x, dy = to.y - p.y; p.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    if (p._applyState) p._applyState();
+    this._sfx('sfx_hook', 0.7);
+    const line = this.add.graphics().setDepth(DEPTH.OVERLAY - 70); this._regionObjs.push(line);
+    const draw = (x1, y1) => { line.clear(); line.lineStyle(2, 0x3a2a1a, 1); line.lineBetween(p.x, p.y - 6, x1, y1); line.lineStyle(1, 0xd8a860, 1); line.lineBetween(p.x, p.y - 7, x1, y1 - 1); };
+    const fly = { k: 0 }, sx = p.x, sy = p.y - 6;
+    this.tweens.add({ targets: fly, k: 1, duration: 260, onUpdate: () => draw(sx + (to.x - sx) * fly.k, sy + (to.y - 8 - sy) * fly.k),
+      onComplete: () => {
+        if (p.body) p.body.enable = false;
+        this.tweens.add({ targets: p, x: to.x, y: to.y, duration: 380, ease: 'Quad.easeIn', onUpdate: () => draw(to.x, to.y - 8),
+          onComplete: () => { line.destroy(); if (p.body) { p.body.enable = true; p.body.reset(to.x, to.y); } p._busy = false; this._hooking = false; } });
+      } });
   }
 
   // ---- AREA TRANSITION (Phase 0): overworld ↔ interior ↔ floor, with a return-stack ----------------
@@ -2247,6 +2332,7 @@ export class OverworldScene extends Phaser.Scene {
     this._pendingRegions = []; this._regionTarget = null;   // a full unload cancels any staged neighbour builds
     this._watcher = null;
     this._puzzleSets = null;   // rebuilt from data + the save on the next build: an UNSOLVED puzzle starts fresh (no soft-lock)
+    this._tides = []; this._hooking = false;
     this._regionObjs = []; this._chestSprites = []; this._hen = null; this._m2Sites = null; this._childSites = null; this._eggs = null;   // M2 hen/eggs/sites + childhood-spine triggers belong to the loaded region
     if (this.combat) this.combat.destroyAll();   // despawn enemies (killed state persists in save deltas)
     this._bossActive = false; this.boss = null;
@@ -4501,6 +4587,7 @@ export class OverworldScene extends Phaser.Scene {
     if (this.isChild && !this._inInterior && !this._timeSkipping) this._childLeash(now);
     if (this._watcher) this._watcherTick();
     this._tensionTick(now);
+    if (this._tides && this._tides.length) this._tideTick(this.time.now);   // the tide runs on the clock, talking or not
     if (this._puzzleSets && !dlgOpen) this._puzzleTick();   // the child stays in Greenhollow (Van 2026-12-13)
     if (this._pendingRegions && this._pendingRegions.length) this._appendRegion(this._pendingRegions.shift());   // one staged neighbour per frame
     else if (!this._inInterior && !this._areaT && ((this._rgTick = (this._rgTick || 0) + 1) % 12) === 0) {   // the tighter range needs a check between chunk crossings
