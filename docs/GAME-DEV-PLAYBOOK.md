@@ -57,6 +57,11 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
   shake, flash, fade, tint, sfx, wait, call; keyed to a dialogue node so they play before that line. Every step has an
   end state (Esc skips to all of them), a time limit (no scene can hang), and the host kills its own tweens when the
   scene ends. Set the clock forward only and inside the named phase; mood comes from light and motion, not a flat wash. [I54]
+- **Build in a scratch worktree while the suite runs:** a dev server reloads on every source edit, which breaks a running
+  browser suite. Apply the change in a throwaway `git worktree` (node_modules linked), check the data and the gates
+  there, and land it in the real tree once the suite is done. Same reason to give the play-tester a frozen build. [I60]
+- **Extracting code: load it, and diff the output.** A parse misses a moved helper still called elsewhere in the
+  module; import the module in node. When a refactor must not change behaviour, compare its output JSON for JSON. [I60, I61]
 - **One look, one derivation:** once the player customises their hero, every scene that draws the hero (title
   flash-forwards, cutscenes, the save) calls the same function; a hard-coded "hero" list is how the first scene
   after character select ends up showing a stranger. Map choices by what the player SAW (the label). [I58]

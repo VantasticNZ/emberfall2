@@ -269,6 +269,13 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   the player can customise, every place that draws the hero calls the same derivation (look.js lookFromChild); a fixed
   parts list is only a fallback. Match by what the player SAW (the option's label and colours), checked by eye against
   the sheets. Enforced by: unit look.test.js, runtime T25 (the drawn hair/shirt/trouser sheets on the stair), 2026-12-14.
+- **I60 — Moving code out of a module: LOAD the module, a parse is not enough.** Extracting the route channel code into
+  routeBuilder.js parsed and bundled cleanly, but the Foothill route further down the same file still called the moved
+  `_distToSeg`: a ReferenceError the moment the module loads. After any extraction, `node -e "import(...)"` the module
+  (and grep the old name) before booting the game. Enforced by: the worktree data check (check_er), verify, 2026-12-14.
+- **I61 — A refactor that must not change output is checked by diffing the output.** The West Belt moved onto the shared
+  builder; its props, colliders and trail were compared JSON-for-JSON against the live version before and after.
+  Enforced by: the comparison run in the commit's checks, 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door

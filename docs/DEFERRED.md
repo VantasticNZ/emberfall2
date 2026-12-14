@@ -7,6 +7,16 @@
 > the 6-region spine + 5 endings · **M3** = expansion + spell-route web · **ABIL** = the abilities-mechanics
 > session (a prerequisite) · **POLISH** = anytime quality.
 
+## WORLD PHASE 2 — after the East Road (EAST-ROAD-SPEC, 2026-12-14)
+- **The Coast's cast and dressing** (slice 2): sand, the sea band, the wreck and boats, a keeper, fisherfolk, a guard,
+  the tide caves. When: next loop item.
+- **Grow the Coast to 68 x 104** (slice 3), per WORLD-LAYOUT-MASTER. When: after slice 2.
+- **Foothill Pass north + the Peaks/Spire moved; South Downs south + Emberwood moved** (slices 4-5). When: after the Coast.
+- **The lighthouse** (the East Road's far-end landmark and the Coast's): ART GAP, no lighthouse sprite; the wreck in
+  the brook mouth stands in as the "the sea is near" sign. When: when we draw one (no paid art).
+- **The two East Road teases pay off** (the gorge chest with the grapple, the wreck's hold with the hookshot): the
+  chests are props for now. When: the tease-payoff pass with the tool reopenings.
+
 ## GUARD CONFRONT LADDER — chase / knock-out / lock-up (the escalation past "flee", step 5+)
 The Fable-style ladder is built through step 4: crime → noise → the guard WALKS to you → "Stop right there!"
 warning → comply window (stand still = pay/can't-pay fine; flee = lapse, fine stays owed, re-confront on
