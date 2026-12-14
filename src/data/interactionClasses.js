@@ -66,6 +66,9 @@ export const IX_CLASS = {
   prop_dock: { solid: false },                  // walkable boardwalk decking laid along the shore
   prop_boat: { solid: true },                   // a beached rowboat — solid scenery
   prop_wreck: { solid: true },                  // the beached shipwreck hull — solid mass
+  prop_lighthouse: { solid: true },             // the lighthouse tower — solid plinth
+  prop_lighthouse_glow: { solid: false },       // light only
+  prop_driftwood: { solid: false },             // low beach debris — you step over it
   prop_lava: { solid: true },                  // molten — never walkable (lay flat:true for cooled crust you can cross)
   prop_seawater: { solid: true },               // open sea — visual mass, never walkable (the water-collision law)
 

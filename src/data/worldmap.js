@@ -780,6 +780,7 @@ function _buildEastRoadProps() {
   add('prop_sign', 13.2, 4.2, { solid: false, text: 'A chest on a rock in the gorge river, out of reach. There is an anchor-ring on the far rim. A grapple-line would bite there.' });
   // TEASE 2: the wreck in the brook mouth, its hold still shut
   add('prop_wreck', 57.5, 28.4, { solid: false });
+  add('prop_driftwood', 52.6, 26.3, { solid: false }); add('prop_driftwood', 55.2, 26.6, { solid: false, flip: true, scale: 0.8 });   // the sea's leavings at the brook mouth
   add('prop_sign', 50.4, 18.2, { solid: false, text: 'Down where the brook meets the sea, a wreck lies on its side, its hold still shut. Something that could pull a hatch from across the water would open it.' });
   return P;
 }
@@ -838,6 +839,7 @@ export const TIDEWRECK_COAST = greyboxRegion({
     [26, 13, 8, 6],    // E coastal cliff path (a tease)
     [28, 19, 6, 3],    // the BEACH under the cliff path (joins the Vault fork: a loop) …
     [28, 22, 2, 3],    // … running down past the wreck, which lies on the sea side of it (30-33, 22-24)
+    [21, 9, 3, 7],     // the HEADLAND path north off the spine, up to the lighthouse on the point
   ],
   // (the greybox grant square is gone — M14 is played inside dgn_vault, entered at the reef-throat (23,24))
 });
@@ -865,16 +867,24 @@ export const EMBERWOOD = greyboxRegion({
 // pines and scrub instead of the inland oak wood.
 { const cx = (tx) => COAST_OTX * TILE + tx * TILE, cy = (ty) => 288 * TILE + ty * TILE, C = TIDEWRECK_COAST;
   C.terrain.patches[0].set = 'sand';
-  C.terrain.patches[0].rects.push([30, 22, 4, 3]);   // sand under the wreck too (it lies off the walkable beach)
+  C.terrain.patches[0].rects.push([30, 22, 4, 3], [21, 7, 3, 2]);   // sand under the wreck and the lighthouse's footing too (both lie off the walkable sand)
   // the sea: a bay north of the cliff path (the path is its shore), the strip past the beach, the shallows south of the
   // wreck; and the harbour pool below Saltbreak's gate
   C.pools = [{ tx: 24, ty: 0, w: 12, h: 13 }, { tx: 34, ty: 13, w: 2, h: 15 }, { tx: 30, ty: 25, w: 4, h: 3 }, { tx: 16, ty: 2, w: 6, h: 4 }];
   C.waterTint = 0x7fa6c0;
   C.dressTrees = ['prop_tree_pine', 'prop_tree_pine', 'prop_bush'];   // the greybox fill: shore scrub, no oaks
   C.dressTint = 0x9cb0a8;
-  C.dressClear = [[27, 18, 7, 9], [15, 1, 8, 6]];   // keep the fill off the beach and the harbour (the wreck, the boat)
+  C.dressClear = [[27, 18, 7, 9], [15, 1, 8, 6], [20, 3, 4, 6]];   // + the lighthouse's footing on the point   // keep the fill off the beach and the harbour (the wreck, the boat)
   C.decalLayers = [{ seed: 0xc0a5, count: 70, pool: ['decal_dirt_patch', 'decal_tuft', 'decal_grass_tall'] }];
   C.props = [
+    // LANDMARK: Holden's lighthouse on the point (the Harbourmaster's 'Old Holden keeps the light'), seen across the bay;
+    // its lamp burns at night. Its feet sit on row 8, just above the headland path (rows 9-15).
+    { key: 'prop_lighthouse', x: cx(22.5), y: cy(9) - 114, solid: true,
+      nightGlow: { key: 'prop_lighthouse_glow', dx: 0, dy: -68, scale: 2.6, alpha: 0.95, pulse: 900, tint: 0xffb060 } },
+    { key: 'prop_sign', x: cx(20.6), y: cy(10.4), solid: false, text: 'THE POINT LIGHT. Kept by Holden. Ring before you climb; he does not like surprises.' },
+    { key: 'prop_driftwood', x: cx(28.9), y: cy(20.4), solid: false },
+    { key: 'prop_driftwood', x: cx(24.6), y: cy(18.6), solid: false, flip: true },
+    { key: 'prop_driftwood', x: cx(28.6), y: cy(24.3), solid: false, scale: 0.8 },
     { key: 'prop_wreck', x: cx(32.4), y: cy(21.6), solid: true },
     { key: 'prop_barrel_broken', x: cx(29.2), y: cy(23.6), solid: false },
     { key: 'prop_crate_broken', x: cx(30.6), y: cy(24.4), solid: false },

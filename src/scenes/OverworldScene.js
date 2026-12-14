@@ -605,6 +605,7 @@ export class OverworldScene extends Phaser.Scene {
       if (p.scale != null) spr.setScale(p.scale);
       if (p.flip) spr.setFlipX(true);
       if (p.tint != null) spr.setTint(p.tint);
+      if (p.nightGlow) this._addNightGlow(p);
       // SOLID props get a STATIC collider RECT derived by THE ONE RULE (solidBox) — consistent
       // for every house/rock/tree, no per-object tuning. Static body (the cliff-wall pattern that
       // provably blocks; a dynamic body in the STATIC solids group never enters the collision tree).
@@ -4937,6 +4938,25 @@ export class OverworldScene extends Phaser.Scene {
     const col = (Math.round(sh[0]) << 16) | (Math.round(sh[1]) << 8) | Math.round(sh[2]);
     if (col !== this._daylightCol) { this._daylightCol = col; this._daylight.setFillStyle(col, 1); }
     this._daylight.setVisible(col !== 0xffffff).setSize(this.scale.width, this.scale.height);
+    // NIGHT LIGHTS: the lamps shine THROUGH the night (drawn on the screen camera after the multiply, at the lamp's
+    // world spot); they fade in as the light falls, so by day they are gone.
+    this._nightGlows = (this._nightGlows || []).filter((g) => g.active);
+    if (this._nightGlows.length) {
+      const dark = 1 - (sh[0] + sh[1] + sh[2]) / 765, cam = this.cameras.main, wv = cam.worldView, z = cam.zoom, now = this.time.now;
+      const a = Math.min(1, Math.max(0, (dark - 0.12) / 0.4));
+      for (const g of this._nightGlows) {
+        const p = g._pulse ? 0.82 + 0.18 * Math.sin(now / g._pulse) : 1;
+        g.setVisible(a > 0.01).setAlpha(g._base * a * p).setPosition((g._wx - wv.x) * z, (g._wy - wv.y) * z).setScale(g._sc * z);
+      }
+    }
+  }
+  // a prop's night light (data: `nightGlow: { dx, dy, key?, scale?, alpha?, tint?, pulse? }`, offsets from the prop's centre)
+  _addNightGlow(p) {
+    const n = p.nightGlow, sc = p.scale != null ? p.scale : 1;
+    const g = this.add.image(0, 0, n.key || 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH.OVERLAY - 54).setAlpha(0).setVisible(false);
+    if (n.tint != null) g.setTint(n.tint);
+    g._wx = p.x + (n.dx || 0) * sc; g._wy = p.y + (n.dy || 0) * sc; g._base = n.alpha != null ? n.alpha : 0.85; g._sc = n.scale || 1; g._pulse = n.pulse || 0;
+    this._toScreen([g]); (this._nightGlows || (this._nightGlows = [])).push(g); this._regionObjs.push(g);
   }
   _updateAtmosphere(now) {
     if (!this._motes) return;

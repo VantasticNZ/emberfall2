@@ -294,6 +294,10 @@ export const PROPS = {
   prop_dock:      { src: 'art/coast/dock_planks.png', width: 96, height: 96, footprint: null },   // walkable harbour boardwalk (lay over the shore as floor decking)
   prop_boat:      { src: 'art/coast/boat.png', width: 80, height: 29, footprint: { w: 60, h: 12, offX: 0, offY: 6 } },   // a small rowboat at the dock
   prop_wreck:     { src: 'art/coast/shipwreck.png', width: 96, height: 192, footprint: { w: 64, h: 36, offX: 0, offY: 74 } }, // the beached shipwreck (solid hull base)
+  // in-house (scripts/build_coast_art.py, 2026-12-14): the lighthouse wrapped in ElizaWy LPC brick; driftwood (our pixels)
+  prop_lighthouse: { src: 'art/coast/lighthouse.png', width: 80, height: 208, footprint: { w: 60, h: 18, offX: 0, offY: 92 } },   // Holden's light on the point (solid plinth)
+  prop_lighthouse_glow: { src: 'art/coast/lighthouse_glow.png', width: 96, height: 96, footprint: null },   // its lamp's halo at night (nightGlow key)
+  prop_driftwood: { src: 'art/coast/driftwood.png', width: 56, height: 22, footprint: null },   // a bleached log on the sand (step over it)
   prop_lava:      { src: 'art/terrain/lava.png', width: 32, height: 32, footprint: null },    // molten river tile (drawn in-house 2026-12-12, CC0) — Ember Hollow
   prop_seawater:  { src: 'art/terrain/water.png', width: 32, height: 32, footprint: null },   // a single ocean tile (reuses the ledgered water tile) — lay as a sea strip in coast settlements
 
