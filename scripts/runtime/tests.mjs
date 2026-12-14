@@ -1479,7 +1479,7 @@ const TESTS = [
     const c0 = await st();
     R.check('[barber] a child is turned away by Snips with a joke (no chair)', c0.child && !c0.barber && /sprout/.test(c0.text), JSON.stringify(c0));
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue();
-      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); s.inv.addGold(40 - s.inv.gold); });
+      s.karma.recordDeed('time_skip'); for (let i = 0; i < 100 && (s.isChild || s._timeSkipping || s._cut || !s._cutDone); i++) { s._cutDone = !s.isChild && !s._timeSkipping && !s._cut && i > 4; await new Promise((r) => setTimeout(r, 200)); } s.inv.addGold(40 - s.inv.gold); });
     await frames(page, 20);
     const g0 = await st();
     R.check('[barber] the tan, ginger child grows up tan with a ginger cowlick (rendered textures, not the fixed ivory hero)',
@@ -1519,7 +1519,7 @@ const TESTS = [
     const c0 = await talk('Bobbin the Tailor');
     R.check('[tailor] a child is turned away by Bobbin with a joke (no chair)', c0.child && !c0.open && /Tuesday/.test(c0.text), JSON.stringify(c0));
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue();
-      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); s.inv.addGold(60 - s.inv.gold); });
+      s.karma.recordDeed('time_skip'); for (let i = 0; i < 100 && (s.isChild || s._timeSkipping || s._cut || !s._cutDone); i++) { s._cutDone = !s.isChild && !s._timeSkipping && !s._cut && i > 4; await new Promise((r) => setTimeout(r, 200)); } s.inv.addGold(60 - s.inv.gold); });
     await frames(page, 20);
     const g0 = await st();
     await talk('Bobbin the Tailor');
@@ -1553,7 +1553,7 @@ const TESTS = [
     R.check('[armour] a child\'s jerkin counts (DEF) but is not drawn on the small body', c0.child && c0.body === 'leather_jerkin' && !c0.part, JSON.stringify(c0));
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.unequip('body'); s._syncEquipVisual();
       for (let i = 0; i < 10 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); }
-      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000));
+      s.karma.recordDeed('time_skip'); for (let i = 0; i < 100 && (s.isChild || s._timeSkipping || s._cut || !s._cutDone); i++) { s._cutDone = !s.isChild && !s._timeSkipping && !s._cut && i > 4; await new Promise((r) => setTimeout(r, 200)); }
       s.inv.items = { peak_mail: 1 }; s.inv.unequip('body'); s._syncEquipVisual(); if (s.inv.save) s.inv.save(); });
     await frames(page, 20);
     await press(page, 'ESC', 10);
@@ -1742,7 +1742,7 @@ const TESTS = [
     R.check('[echo] a child who just caught Henrietta is NOT told "years back, a child then"', !!child && !/years back|a child then/.test(child), JSON.stringify(child));
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld');
       for (const d of ['coin_returned', 'hearth_shared']) s.karma.recordDeed(d); s.quests.state.GH1 = 'complete'; s.quests.state.M3 = 'complete';
-      s.karma.recordDeed('time_skip'); await new Promise((r) => setTimeout(r, 9000)); });
+      s.karma.recordDeed('time_skip'); for (let i = 0; i < 100 && (s.isChild || s._timeSkipping || s._cut || !s._cutDone); i++) { s._cutDone = !s.isChild && !s._timeSkipping && !s._cut && i > 4; await new Promise((r) => setTimeout(r, 200)); } });
     const ada = await talk('Ada'), pip = await talk('Pip'), wren = await talk('Wren'), phil = await talk('Phil McCracken');
     R.check('[echo] grown up, Ada remembers the hen; Pip quotes the returned purse; Wren remembers the fuel; Phil tells the story',
       /Henrietta gentle, years back/.test(ada) && /gave it ALL back/.test(pip) && /gave it to us/.test(wren) && /honest little finder/.test(phil), JSON.stringify({ ada, pip, wren, phil }));
