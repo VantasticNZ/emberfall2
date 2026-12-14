@@ -4,8 +4,25 @@
     {
       "name": "emberfall2",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5273
+    },
+    {
+      "name": "emberfall2-playtest",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "dist-playtest",
+        "--port",
+        "4273",
+        "--strictPort"
+      ],
+      "port": 4273
     }
   ]
 }

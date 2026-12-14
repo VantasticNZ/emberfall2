@@ -1,8 +1,10 @@
 # Play-test, tonight (2026-12-14)
 
 ## Start
-1. In a terminal in `C:\Games\Emberfall2`: `npm run dev`, then open http://localhost:5273/
-2. Title: **New Game** and pick an **empty slot** (Slot 2 or 3), so your normal save stays as it is.
+1. In a terminal in `C:\Games\Emberfall2`: `npm run playtest`, then open http://localhost:4273/
+   This is a FROZEN build of today's game (built 2026-12-14 afternoon, `dist-playtest/`): I keep building in the
+   source while you play, and nothing I change reaches this copy, so your game never reloads under you.
+2. Title: **New Game**. Saves here are separate from the usual dev address (5273), so your normal save is untouched.
 3. Pick a look you will recognise (a coloured outfit and a hair you like). You should see that same person,
    grown, climbing the stair in the opening, and again when you return after the time skip.
 
@@ -19,7 +21,7 @@
 7. **Day/night and rain:** any sudden jumps in light, days or nights that feel too short.
 
 ## Faster routes (optional, a separate slot)
-Add `?debug` to the address (http://localhost:5273/?debug). Then **G** opens every gate and **1-7** warp to
+Add `?debug` to the address (http://localhost:4273/?debug). Then **G** opens every gate and **1-7** warp to
 the regions (1 Greenhollow, 2 West Belt, 3 Marsh, 4 Peaks, 5 Coast, 6 Emberwood, 7 Spire). Use another slot
 for this; it writes to that save.
 
