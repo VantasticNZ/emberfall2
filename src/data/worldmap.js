@@ -893,6 +893,43 @@ export const EMBERWOOD = greyboxRegion({
     { key: 'prop_dock', x: cx(16.5), y: cy(5.2), solid: false },
     { key: 'prop_boat', x: cx(19.4), y: cy(3.4), solid: false },
     { key: 'prop_sign', x: cx(5.6), y: cy(15.4), solid: false, text: 'THE TIDEWRECK COAST. Saltbreak harbour up the north road; Cribbins Cove on along the shore. Keep off the reef when the tide is out.' },
+  ];
+  // THE COAST'S PEOPLE (EAST-ROAD-SPEC slice 2): the keeper at his light, a netmender on the beach, the tide-warden
+  // at the road's mouth, a beachcomber by the harbour pool. All grown-up world (the child never gets here).
+  const at = (tx, ty) => ({ tx, ty, x: cx(tx) + TILE / 2, y: cy(ty) + TILE / 2 });
+  C.npcs = [
+    // ST3's keeper, moved out of Saltbreak to his own lighthouse now it stands (ROADMAP: "Holden in-town stand-in")
+    { ...at(22, 10), facing: 'down', name: 'Holden McGroin', speed: 0, expression: 'sad', quest: 'ST3',
+      parts: ['body_ivory', 'head_ivory', 'brows_chestnut', 'hair_parted_gray', 'beard_gray', 'shirt_teal', 'pants_brown', 'shoes_brown'],
+      greeting: ['*an old man, weather-scoured, watching the water* I keep the light for the boats. ...Kept it for my boy, once — he went out in a blow and the lamp wasn\'t enough.', "You climbed all this way for an old fool's lamp? Sit, then. The sea takes its time."],
+      topics: [
+        { q: 'Your boy', a: [`"Out in a winter blow. I lit the lamp and lit it and lit it. The sea doesn't care how bright you burn. ...I keep it for the next man's boy now."`] },
+        { q: "The oracle's papers", a: [`"Aye, I have them. An oracle who wouldn't tell the warm lie — they drowned her quiet. I keep her words with my lamp. Someone should. Maybe you."`] },
+        { q: 'The light', a: [`"Oil at dusk, wick trimmed at midnight, glass wiped at dawn. Forty years. You'd think it would get easier. It gets quieter."`] },
+      ] },
+    { ...at(29, 19), facing: 'right', name: 'Wenna the Netmender', speed: 0, expression: 'neutral',
+      parts: ['body_fem_tan', 'head_fem_tan', 'brows_chestnut', 'cut_long_ginger', 'ward_cardigan_oak_fem', 'ward_overalls_denim_fem', 'ward_boots_leather_fem'],
+      greeting: ['*needle going, not looking up* Mind the floats. Every one you step on is an hour of my life.', 'Inland folk always stare at the wreck first. Then the sea. Then they ask where the road goes.'],
+      topics: [
+        { q: 'The wreck', a: [`"The Tidewreck. Named the whole coast after her. Came in on a spring tide before my mother was born and never left. The gulls own her now."`] },
+        { q: 'The reef', a: [`"There's a black throat in the reef down south, drowned to the lip most days. It only breathes at the lowest ebb. The Harbourmaster keeps the tide tables. Ask him, not me."`] },
+        { q: 'Driftwood', a: [`"The sea pays in wood. Dry it, burn it, sell the straight bits to Saltbreak for boat ribs. The crooked bits I keep. They have more to say."`] },
+      ] },
+    { ...at(7, 19), facing: 'up', name: 'Tidewarden Ossery', speed: 0, expression: 'neutral',
+      parts: ['body_tan', 'head_tan', 'brows_chestnut', 'cut_buzzcut_black', 'ward_polo_navy', 'ward_cuffed_tan', 'ward_boots_black'],
+      greeting: ['*a warden\'s badge, a tired face* You came over the gorge? Then you\'ve a grapple and a reason. Keep both to yourself and we\'ll get on.', 'Saltbreak\'s up the north road. Cribbins is along the shore. Neither likes trouble.'],
+      topics: [
+        { q: 'The road east', a: [`"Farm lane's safe as houses, cliff path's quicker if someone's shifted the rockfall. Adders in the barley in summer. And the bats under the brook bridge — mind your head."`] },
+        { q: 'Smugglers', a: [`"Officially? There are none. Unofficially, a man called Jass runs half the harbour and I'm paid too little to notice. Don't make me notice."`] },
+        { q: 'The lighthouse', a: [`"Holden's light. Up the headland path. He won't say it, but he likes the company. Don't stay past dark unless you like stairs."`] },
+      ] },
+    { ...at(14, 8), facing: 'left', name: 'Tam the Beachcomber', speed: 0, expression: 'happy',
+      parts: ['body_ivory', 'head_old_ivory', 'brows_chestnut', 'cut_messy1_white', 'ward_vneck_wine', 'ward_shorts_tan', 'ward_boots_leather', 'ward_eyepatch'],
+      greeting: ['*holding up a green glass float like a jewel* Look at that. The sea made that. Well. Somebody made it. The sea delivered it.', 'Every tide brings something. Mostly kelp. Once, a boot with nobody in it, thank the Flame. Mostly kelp.'],
+      topics: [
+        { q: 'Finds', a: [`"Bottles, floats, a brass button off a king's coat. Best thing I ever found was a whole cask of wine. Second best thing was the morning after."`] },
+        { q: 'The wreck in the brook', a: [`"Back up the road, where the brook meets the sea — there's a little wreck on her side, hold still shut. Something heavy in it, by the way she sits. I can't reach it. Maybe you'll have the knack, one day."`] },
+      ] },
   ]; }
 
 TIDEWRECK_COAST.interactables = [
@@ -1194,12 +1231,7 @@ export const CITY_SALTBREAK = griddedSettlement({ key: 'city_saltbreak', label: 
         { q: 'Contraband', a: [`"Tide-caves open at the ebb. Goods in, tithe-free, before the harbourmaster's done his rounds. Risk and reward, same as everything. You in?"`] },
         { q: 'The Harbourmaster', a: [`"Honest as the day's long and twice as dull. He'd love to see me swing. Won't, though — this town runs on what I move."`] },
       ] },
-    { tx: 1, ty: 8, facing: 'right', name: 'Holden McGroin', speed: 0, expression: 'sad', parts: COAST_FOLK[2], quest: 'ST3',
-      greeting: ['*an old man, weather-scoured, watching the water* I keep the light for the boats. ...Kept it for my boy, once — he went out in a blow and the lamp wasn\'t enough.', "You climbed all this way for an old fool's lamp? Sit, then. The sea takes its time."],
-      topics: [
-        { q: 'Your boy', a: [`"Out in a winter blow. I lit the lamp and lit it and lit it. The sea doesn't care how bright you burn. ...I keep it for the next man's boy now."`] },
-        { q: "The oracle's papers", a: [`"Aye, I have them. An oracle who wouldn't tell the warm lie — they drowned her quiet. I keep her words with my lamp. Someone should. Maybe you."`] },
-      ] },
+    // (Holden McGroin keeps his light on the Coast's point now: TIDEWRECK_COAST.npcs)
     { tx: 28, ty: 13, facing: 'down', name: 'Market trader Pell', speed: 0, expression: 'happy', parts: COAST_FOLK[3],
       greeting: ["Saltbreak market — tideglass, frostweave, and a hot pie if the morning's gone long. What'll it be?"],
       topics: [

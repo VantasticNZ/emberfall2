@@ -497,7 +497,7 @@ const TESTS = [
     await shot(page, 'saltbreak-town.png').catch(() => {});
     R.check('[saltbreak] the Coast city loads as a real region (not greybox)', town.region === 'city_saltbreak' && town.signMarkers === 0, `region=${town.region} greyboxMarkers=${town.signMarkers}`);
     R.check('[saltbreak] the town is DRESSED with real buildings + the harbour props (dock/wreck/boat)', town.hasBuildings && town.hasHarbour, `buildings=${town.hasBuildings} harbour=${town.hasHarbour}`);
-    R.check('[saltbreak] the named coast cast is placed (Harbourmaster · Hugh Jass · Holden · trader)', ['Harbourmaster', 'Hugh Jass', 'Holden McGroin', 'Market trader Pell'].every((n) => town.npcs.includes(n)), `npcs=${JSON.stringify(town.npcs)}`);
+    R.check('[saltbreak] the named coast cast is placed (Harbourmaster · Hugh Jass · trader; Holden keeps the lighthouse on the Coast now)', ['Harbourmaster', 'Hugh Jass', 'Market trader Pell'].every((n) => town.npcs.includes(n)), `npcs=${JSON.stringify(town.npcs)}`);
     // pixel-truth: the town view renders real props, not a flat greybox field. Sample only once the entry
     // fade-in has finished: headless frames are short, so 14 frames left the camera ~70% black (a false red).
     for (let i = 0; i < 60 && await evalGame(page, () => window.__EMBER.scene.getScene('Overworld').cameras.main.fadeEffect.isRunning); i++) await frames(page, 4);
@@ -981,7 +981,7 @@ const TESTS = [
     const CASES = [
       ['SG5', 'tankard_f1', 'Wayne Kerr'], ['PH3', 'Greenhollow', 'Hodge'], ['SG7', 'Greenhollow', null],
       ['SP4', 'Peaks', null], ['SE5', 'Peaks', 'Bounty-Master'],
-      ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'city_saltbreak', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
+      ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'Coast', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
       ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'Coast', null], ['ST8', 'Coast', null],
       ['SE1', 'Emberwood', null], ['SE3', 'Emberwood', null], ['SE4', 'Emberwood', null],
       ['SE2', 'vil_thornwell', 'Settler'], ['PH4', 'vil_thornwell', 'Elder Ash'],
