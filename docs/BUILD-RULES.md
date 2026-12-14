@@ -260,6 +260,10 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   of black holes. Any code that ends a mode (interior, cutscene, menu) calls that mode's own exit function, which
   undoes everything its entry did. Enforced by: runtime T54 (the return from a child who was indoors: no backdrop,
   every chunk drawn), 2026-12-14.
+- **I57 — A panel's text has a line budget; count it before adding a section.** The Journal grew a REPUTATION section
+  and ran off the bottom of its fixed panel over the key hint. Any section added to a fixed-size panel states how
+  many lines the panel holds and fits the worst case (every place visited) on screen. Enforced by: eyes-on with the
+  full worst-case data (all five places), 2026-12-14.
 - **I56 — A test's reset must beat the game's own save-on-unload.** Clearing storage and then reloading let the
   game write its save back during unload, so the title showed the slot list and the scripted keys went out of step.
   Reset at a screen that does not save (the title), then reload. Enforced by: T54's toTitle-clear-toTitle, 2026-12-14.

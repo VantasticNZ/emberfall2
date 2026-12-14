@@ -30,7 +30,7 @@ Each ends with Van playing it; the loop (`BUILD-LOOP.md`) works the queue items 
 
 ### Time to 1.0 (estimate, 2026-12-14; re-estimate at each milestone)
 Pace last 7 days: ~170 commits, about one queue item (spec, build, test, eyes-on) per 1-3 hours of loop time.
-Remaining: M2 finish (~1 wk: reputation, day/night, distinct villagers, Greenhollow spacing), M3 spokes (~1.5-2 wk),
+Remaining: M2 finish (~1 wk: reputation DONE 2026-12-14 (slices 1-2), day/night, distinct villagers, Greenhollow spacing), M3 spokes (~1.5-2 wk),
 M4 fights/rewards (~1 wk), M5 pockets + bigger Marsh (~1.5-2 wk), M6 living world (~1 wk, part done), M7 finish + RC
 (~1-1.5 wk). Total **about 7-9 weeks of steady loop work**, if Van plays each milestone within a few days. Biggest
 risks: art gaps we must draw ourselves (no paid art), Van's decisions (Greenhollow size, heart containers, voices),

@@ -2077,6 +2077,27 @@ const TESTS = [
       walking.cut && walking.bars && !walking.child && !grown.cut && !grown.bars && grown.hud && !grown.bg && grown.ground && !grown.indoors
       && !s4.cut && !s4.child && !s4.bars && s4.hud && !s4.bg && s4.ground && !s4.indoors, JSON.stringify({ walking, grown, s4 }));
   },
+  // T55 — REPUTATION slice 2 (docs/REPUTATION-SPEC.md): standing fades for days away (arriving for real), the Journal lists
+  // each place you have been with its tier word and your nature (real Esc + RIGHT keys), and strangers hear of a saint.
+  async function t55_reputation(page, R) {
+    await toGH(page);
+    const fade = await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), sy = s.save.state.systems || (s.save.state.systems = {});
+      s.isChild = false; s.player.isAdult = true; s.player.isMinor = false;   // reputation is a grown-up's (the HUD word, the Journal page)
+      sy.standing = { ...(sy.standing || {}), greenhollow: 9, mirefen: -5 }; const today = s.tod.dayCount(); sy.visited = { greenhollow: today - 25, mirefen: today - 3 };
+      s._outdoorKey = null; s._maybeToggleRegion(); await new Promise((r) => setTimeout(r, 300));   // the real arrival check (the region toggle)
+      return { gh: sy.standing.greenhollow, seen: sy.visited.greenhollow === today }; });
+    await press(page, 'ESC', 10); for (let i = 0; i < 3; i++) await press(page, 'RIGHT', 4);
+    const j = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { tab: s._menuTab, text: s._menuBody.text }; });
+    await press(page, 'ESC', 10);
+    const nudge = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), sy = s.save.state.systems; sy.standing.greenhollow = 0;
+      const m0 = s.karma.morality; s.karma.morality = 0; const plain = s._shopMult('pem_store'); s.karma.morality = 75; const saint = s._shopMult('pem_store'); s.karma.morality = -75; const brute = s._shopMult('pem_store'); s.karma.morality = m0;
+      return { plain, saint, brute }; });
+    R.check('[reputation] arriving after 25 days away fades Beloved 9 to Liked 7 (never past Known) and notes the visit', fade.gh === 7 && fade.seen, JSON.stringify(fade));
+    R.check('[reputation] the Journal (real keys) lists each place you have been with its tier word, and your nature as a word, not a meter',
+      j.tab === 3 && /REPUTATION/.test(j.text) && /Greenhollow\s+Liked\s+They wave you in/.test(j.text) && /Mirefen\s+Disliked/.test(j.text) && /REPUTATION  —  your nature: \w+/.test(j.text) && !/Saltbreak/.test(j.text), JSON.stringify(j));
+    R.check('[reputation] where you are still a stranger, a saint is treated as Known (5% off) and a brute as Wary (5% more); in between, nothing',
+      nudge.plain === 1 && Math.abs(nudge.saint - 0.95) < 1e-9 && Math.abs(nudge.brute - 1.05) < 1e-9, JSON.stringify(nudge));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

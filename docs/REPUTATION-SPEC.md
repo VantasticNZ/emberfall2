@@ -1,6 +1,6 @@
 # REPUTATION (Van 2026-12-14: "prices soften too soon, after one easy quest; good deeds in one area affect that area;
 # one place can like you and another hate you; plus a global overall morality")
-> **STATUS 2026-12-14: slice 1 BUILT** (tiers, tier prices, keeper rule, Hated refuses, shift/crime standing, the HUD word on a plate; runtime T47, unit standing.test.js). Slice 2: Journal page + "your nature", slow fade, first-impression nudge.
+> **STATUS 2026-12-14: slice 1 BUILT** (tiers, tier prices, keeper rule, Hated refuses, shift/crime standing, the HUD word on a plate; runtime T47, unit standing.test.js). **Slice 2 BUILT 2026-12-14:** the Journal's REPUTATION section (each place you have been, its tier word and a line, your nature as a word on the header, never a bar); the slow fade on arrival (one point per 10 days away, never past Known/Wary); the first-impression nudge (Saintly/Cruel = Known/Wary where you are a stranger, places only); runtime T55, unit standing.test.js. The morality-meter question is answered in the build as a word, not a meter: Van can still ask for a bar.
 
 ## What exists (src/data/standing.js)
 - **Standing** is already kept per PERSON (bram, hodge, phil, ...) and per PLACE (greenhollow, mirefen, peaks,
