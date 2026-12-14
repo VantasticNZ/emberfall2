@@ -2,7 +2,7 @@
 
 ## Start
 1. In a terminal in `C:\Games\Emberfall2`: `npm run playtest`, then open http://localhost:4273/
-   This is a FROZEN build of today's game (built 2026-12-14 afternoon, `dist-playtest/`): I keep building in the
+   This is a FROZEN build of today's game (rebuilt 2026-12-14 late afternoon with the East Road, `dist-playtest/`): I keep building in the
    source while you play, and nothing I change reaches this copy, so your game never reloads under you.
 2. Title: **New Game**. Saves here are separate from the usual dev address (5273), so your normal save is untouched.
 3. Pick a look you will recognise (a coloured outfit and a hair you like). You should see that same person,
@@ -19,10 +19,16 @@
 5. **As a grown-up:** Esc then the Journal tab: the Reputation section and "your nature". Prices at Pem's.
 6. **Bosses, if you get that far:** how hard each felt and how many tries it took.
 7. **Day/night and rain:** any sudden jumps in light, days or nights that feel too short.
+8. **New: the East Road** (grown-up only; walk out of Greenhollow's east edge). Two ways along it: the cliff path
+   (north, a fallen-rock gate: push the boulder onto the weight-plate) and the farm lane (south, the halfway fire).
+   Look for two hidden chests, a joke at the end of the barley track, and two things you can't reach yet. The far
+   end is the river-gorge: it needs the grapple from the Peaks, then the Coast (now sand and sea, still unpeopled).
+   Does it feel like a journey or a corridor? Too long, too short?
 
 ## Faster routes (optional, a separate slot)
 Add `?debug` to the address (http://localhost:4273/?debug). Then **G** opens every gate and **1-7** warp to
-the regions (1 Greenhollow, 2 West Belt, 3 Marsh, 4 Peaks, 5 Coast, 6 Emberwood, 7 Spire). Use another slot
+the regions (1 Greenhollow, 2 West Belt, 3 Marsh, 4 Peaks, 5 Coast, 6 Emberwood, 7 Spire). The East Road has no
+warp: press 1 and walk east, or 5 and walk west. Use another slot
 for this; it writes to that save.
 
 ## Telling me
