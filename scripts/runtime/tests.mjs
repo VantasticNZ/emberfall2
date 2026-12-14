@@ -2122,11 +2122,15 @@ const TESTS = [
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
     const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
     const EO = { x: 10880, y: 9472 };
-    const tp = (tx, ty, face) => evalGame(page, ({ tx, ty, face, EO }) => { const s = window.__EMBER.scene.getScene('Overworld'); const x = EO.x + tx * 32 + 16, y = EO.y + ty * 32 + 16;
+    // teleport by the FEET (the body), so 'stand on tile (tx,ty)' means the feet are on it, as collision sees it
+    const tp = (tx, ty, face) => evalGame(page, ({ tx, ty, face, EO }) => { const s = window.__EMBER.scene.getScene('Overworld'); const x = EO.x + tx * 32 + 16;
+      const off = s.player.body ? s.player.body.center.y - s.player.y : 0, y = EO.y + ty * 32 + 16 - off;
       s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = face; s._maybeToggleRegion(); }, { tx, ty, face, EO });
     const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const ps = s._puzzleSets && s._puzzleSets.EastRoad;
       return { reg: s.region && s.region.key, x: (s.player.x - 10880) / 32 - 0.5, y: (s.player.y - 9472) / 32 - 0.5, inside: !!s._inInterior, area: s._interiorKey || (s.region && s.region.key),
         blk: ps && ps.P.pos.er_rock_block, open: !!(ps && ps.P.isOpen('er_rock_gate')), solved: !!(ps && ps.P.solved.er_rockgate) }; });
+    // standing on the weight-plate yourself does nothing (a heavy plate: only the boulder presses it)
+    const stand = async () => { await tp(24, 3, 'left'); await realFrames(40); return st(); };
     const walk = async (key, n, run = false) => { if (run) await page.keyboard.down('Shift'); await page.keyboard.down(key); await realFrames(n); await page.keyboard.up(key); if (run) await page.keyboard.up('Shift'); await realFrames(4); };
     // 1. out of Greenhollow's east edge onto the road
     await tp(-2.5, 9.3, 'right'); await realFrames(60); await walk('d', 50);
@@ -2136,8 +2140,10 @@ const TESTS = [
     await tp(34, 6, 'left'); await realFrames(60); await walk('a', 40, true);
     const b = await st();
     R.check('[east road] before the solve, the fallen-rock gate stops you on the cliff path', b.reg === 'EastRoad' && b.x > 31.4 && !b.open, JSON.stringify(b));
+    const sp = await stand();
+    R.check('[east road] standing on the weight-plate yourself does not open the gate (only the boulder does)', !sp.open && !sp.solved, JSON.stringify(sp));
     await tp(27.1, 3, 'left'); await realFrames(30);
-    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('a', 6); }
+    for (let i = 0; i < 2; i++) { await walk('a', 24); await press(page, 'E', 10); await realFrames(12); }   // walk INTO the boulder before each push (I59; T24 does the same)
     await realFrames(150);   // the solve-show pans to the gate and back
     const c = await st();
     R.check('[east road] real E pushes park the boulder on the plate; the gate latches open', c.solved && c.open && c.blk && c.blk.tx === 24, JSON.stringify(c));
@@ -2149,6 +2155,11 @@ const TESTS = [
     await tp(60, 9.6, 'right'); await realFrames(60); await walk('d', 70, true);
     const e = await st();
     R.check('[east road] with the grapple you cross the gorge onto the Coast, now at x 404', e.reg === 'Coast' && e.x > 64, JSON.stringify(e));
+    // 3b. the beach: running east along it, the sea stops you at the shore (the Coast reads as a coast, and the water is solid)
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = (404 + 29) * 32 + 16, y = (288 + 20) * 32 + 16; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'right'; s._maybeToggleRegion(); });
+    await realFrames(60); await walk('d', 70, true);
+    const sea = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { reg: s.region && s.region.key, lx: s.player.x / 32 - 404, ground: s.region && s.region.terrain && s.region.terrain.patches[0].set }; });
+    R.check('[east road] the Coast is sand, and running east on its beach the sea stops you at the shore', sea.reg === 'Coast' && sea.ground === 'sand' && sea.lx < 34, JSON.stringify(sea));
     // 4. Saltbreak's door at the Coast's new place (tile 416, 294): walk up into it
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = 416 * 32 + 16, y = 296 * 32 + 8; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(); });
     await realFrames(60); await walk('w', 40); await press(page, 'E', 10);
