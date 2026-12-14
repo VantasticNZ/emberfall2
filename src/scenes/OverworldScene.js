@@ -552,12 +552,14 @@ export class OverworldScene extends Phaser.Scene {
     let a = 0; for (const ch of R.key) a = (a * 31 + ch.charCodeAt(0)) | 0;
     const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const nearWalk = (tx, ty) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (w[ty + j] && w[ty + j][tx + i]) return true; return false; };
+    const inRect = (tx, ty, x, y, rw, rh, m) => tx >= x - m && tx < x + rw + m && ty >= y - m && ty < y + rh + m;
+    const kept = (tx, ty) => (R.pools || []).some((p) => inRect(tx, ty, p.tx, p.ty, p.w, p.h, 1)) || (R.dressClear || []).some(([x, y, rw, rh]) => inRect(tx, ty, x, y, rw, rh, 0));
     for (let ty = 1; ty < H; ty += 2) for (let tx = (ty >> 1) % 2; tx < W; tx += 2) {
-      if (nearWalk(tx, ty) || nearWalk(tx, ty + 1)) continue;
-      const r = rnd(), key = r < 0.42 ? 'prop_tree_pine' : r < 0.84 ? 'prop_tree_oak' : 'prop_bush';
+      if (nearWalk(tx, ty) || nearWalk(tx, ty + 1) || kept(tx, ty) || kept(tx, ty + 1)) continue;
+      const r = rnd(), key = R.dressTrees ? R.dressTrees[Math.floor(r * R.dressTrees.length)] : (r < 0.42 ? 'prop_tree_pine' : r < 0.84 ? 'prop_tree_oak' : 'prop_bush');
       const x = ox + tx * TILE + TILE / 2 + (rnd() - 0.5) * 22, y = oy + (ty + 1) * TILE + (rnd() - 0.5) * 14;
       const spr = this.add.sprite(x, y, key).setOrigin(0.5, 0.85).setScale(key === 'prop_bush' ? 1 : 0.85 + rnd() * 0.3).setFlipX(rnd() < 0.5);
-      if (key !== 'prop_bush') spr.setTint(0xffffff - Math.floor(rnd() * 3) * 0x0a0a0a);
+      if (key !== 'prop_bush') spr.setTint(R.dressTint != null ? R.dressTint : 0xffffff - Math.floor(rnd() * 3) * 0x0a0a0a);
       DepthSort.trackProp(spr, solidBox(key, PROPS[key])); this._regionObjs.push(spr);
     }
   }
@@ -1296,7 +1298,8 @@ export class OverworldScene extends Phaser.Scene {
     this._puzzleSync(set, true);
   }
   _puzzleSync(set, instant = false) {
-    const { P, R } = set, T = TILE, pl = { tx: Math.floor((this.player.x - R.origin.x) / T), ty: Math.floor((this.player.y - R.origin.y) / T) };
+    const { P, R } = set, T = TILE, ft = this.player.body ? this.player.body.center : this.player;   // the FEET stand on a plate, not the chest
+    const pl = { tx: Math.floor((ft.x - R.origin.x) / T), ty: Math.floor((ft.y - R.origin.y) / T) };
     for (const [id, img] of Object.entries(set.plates)) img.setTexture(P.pressed(id, pl) ? 'pz_plate_down' : 'pz_plate_up');
     for (const [id, g] of Object.entries(set.gates)) {
       const open = P.isOpen(id, pl); if (open === g.open) continue;

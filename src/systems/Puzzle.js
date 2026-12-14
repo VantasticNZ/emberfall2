@@ -2,7 +2,10 @@
 // adapter draws the pieces, feeds it the player's tile and push attempts, and reads back which gates are open.
 // Every puzzle is DATA on a region: R.puzzles = [{ id, pieces: [...] }]. Piece types:
 //   block  { id, type:'block', tx, ty }                     — pushable one tile at a time; blocked by solids/pieces
-//   plate  { id, type:'plate', tx, ty }                     — pressed while the player or a block stands on it
+//   plate  { id, type:'plate', tx, ty, heavy? }             — pressed while the player or a block stands on it;
+//                                                             heavy:true = a WEIGHT-plate, only a block presses it
+//                                                             (every plate in a puzzle with a block is heavy: else
+//                                                             standing on it solves the puzzle; Puzzle.test checks)
 //   lever  { id, type:'lever', tx, ty, side? }              — toggled by E (side:'south' = only usable from below)
 //   gate   { id, type:'gate', tx, ty, w?, h?, opens: { all:[ids] } | { any:[ids] }, latch? }
 //                                                           — open while its condition holds; latch:true stays open
@@ -34,7 +37,7 @@ export class PuzzleSet {
   }
   pressed(plateId, player = null) {
     const pl = this.piece(plateId); if (!pl) return false;
-    if (player && player.tx === pl.tx && player.ty === pl.ty) return true;
+    if (!pl.heavy && player && player.tx === pl.tx && player.ty === pl.ty) return true;
     return Object.values(this.pos).some((p) => p.tx === pl.tx && p.ty === pl.ty);
   }
   _on(id, player) { const pc = this.piece(id); if (!pc) return false; return pc.type === 'plate' ? this.pressed(id, player) : pc.type === 'lever' ? !!this.levers[id] : this.isOpen(id, player); }

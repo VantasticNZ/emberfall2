@@ -26,7 +26,7 @@ export const SAVE_VERSION = 3;   // v1 = legacy per-system saves; v2 = unified w
 // now-different place) → reset position to the default spawn. PROGRESS (karma/inv/quests/chunk-deltas)
 // is kept (coordinate-independent). Kills the "old save loads an old world over a new build" class
 // (PROCESS-RETRO). Last bumped: the seamless-overworld + relocations + floating-door pass.
-export const WORLD_VERSION = 4;
+export const WORLD_VERSION = 5;   // 5: the East Road + the Coast moved out to x 404 (EAST-ROAD-SPEC, 2026-12-14)
 
 // WORLD-BLUEPRINT decision B re-centred Greenhollow from chunk (5,5) → (9,9): a uniform
 // +4-chunk shift on both axes. A v2 (pre-recentre) save's world position + chunk-delta keys

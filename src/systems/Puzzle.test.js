@@ -37,4 +37,18 @@ const SINK = [{ id: 'belt_sink', pieces: [
   const Q = new PuzzleSet(L, P.toSave()); assert.equal(Q.isOpen('g'), true, 'a solved gate stays open across a save');
   const U = new PuzzleSet(SINK, { pos: { b1: { tx: 9, ty: 9 } } }); assert.deepEqual(U.pos.b1, { tx: 2, ty: 2 }, 'unsolved starts fresh');
 }
+// a WEIGHT-plate (heavy) ignores the player standing on it; only a block presses it (2026-12-14: standing on the
+// East Road's plate latched the gate, no boulder needed)
+{ const H = [{ id: 'hv', pieces: [
+    { id: 'hb', type: 'block', tx: 2, ty: 0 }, { id: 'hp', type: 'plate', tx: 0, ty: 0, heavy: true },
+    { id: 'hg', type: 'gate', tx: 5, ty: 0, opens: { all: ['hp'] }, latch: true } ] }];
+  const P = new PuzzleSet(H); assert.equal(P.pressed('hp', { tx: 0, ty: 0 }), false, 'the player does not press a heavy plate');
+  P.tick({ tx: 0, ty: 0 }); assert.equal(!!P.solved.hv, false, 'standing on a heavy plate solves nothing');
+  P.push('hb', -1, 0); P.push('hb', -1, 0); P.tick(); assert.equal(!!P.solved.hv, true, 'the block on it solves it'); }
+// DATA: every plate that shares a puzzle with a block is heavy (the class rule, over every region's puzzles)
+{ const { REGIONS } = await import('../data/worldmap.js');
+  for (const R of REGIONS) for (const pz of (R.puzzles || [])) {
+    const hasBlock = pz.pieces.some((pc) => pc.type === 'block');
+    for (const pc of pz.pieces) if (pc.type === 'plate' && hasBlock) assert.ok(pc.heavy, `${R.key} ${pz.id}: plate ${pc.id} shares a puzzle with a block, so it must be heavy (else standing on it solves it)`);
+  } }
 console.log('Puzzle tests passed');

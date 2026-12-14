@@ -264,7 +264,7 @@ export const BELT_LEDGES = [{ tx: 30, ty: 13, w: 4 }];
 // in the yard's corner lifts the gate across the ridge. Taught safe: everything is in view at once.
 export const BELT_PUZZLES = [{ id: 'belt_tollgate', pieces: [
   { id: 'belt_toll_block', type: 'block', tx: 40, ty: 8 },
-  { id: 'belt_toll_plate', type: 'plate', tx: 38, ty: 6 },
+  { id: 'belt_toll_plate', type: 'plate', tx: 38, ty: 6, heavy: true },
   { id: 'belt_toll_gate', type: 'gate', tx: 36, ty: 7, h: 3, opens: { all: ['belt_toll_plate'] }, latch: true },
 ] }];
 
@@ -748,7 +748,7 @@ export const EAST_ROAD_LEDGES = [{ tx: 15, ty: 12, w: 4 }];   // hop DOWN (south
 // THE FALLEN-ROCK GATE (push-block, the Belt's kit): the boulder onto the weight-plate lifts the field gate across the cliff path.
 export const EAST_ROAD_PUZZLES = [{ id: 'er_rockgate', pieces: [
   { id: 'er_rock_block', type: 'block', tx: 26, ty: 3 },
-  { id: 'er_rock_plate', type: 'plate', tx: 24, ty: 3 },
+  { id: 'er_rock_plate', type: 'plate', tx: 24, ty: 3, heavy: true },
   { id: 'er_rock_gate', type: 'gate', tx: 31, ty: 5, h: 3, opens: { all: ['er_rock_plate'] }, latch: true },
 ] }];
 function _buildEastRoadProps() {
@@ -836,6 +836,8 @@ export const TIDEWRECK_COAST = greyboxRegion({
     [22, 19, 5, 8],    // S fork → the Drowned Vault
     [19, 21, 9, 6],    // Drowned Vault dungeon node (hookshot + shard_3)
     [26, 13, 8, 6],    // E coastal cliff path (a tease)
+    [28, 19, 6, 3],    // the BEACH under the cliff path (joins the Vault fork: a loop) …
+    [28, 22, 2, 3],    // … running down past the wreck, which lies on the sea side of it (30-33, 22-24)
   ],
   // (the greybox grant square is gone — M14 is played inside dgn_vault, entered at the reef-throat (23,24))
 });
@@ -858,6 +860,31 @@ export const EMBERWOOD = greyboxRegion({
 // CONNECTED-OVERWORLD ENTRANCES (Van's E + S layout) — greyboxRegion doesn't take interactables, so
 // attach them here (walkable spine tiles, reusing the built town content). Coast (E): Saltbreak harbour
 // + Cribbins Cove. Emberwood (S): Thornwell (fever-grove spur). Doors are walk-in; on the connected world.
+// THE COAST'S LOOK (EAST-ROAD-SPEC slice 1 item 4; the cast and full dressing are slice 2): sand underfoot, the sea
+// along the east edge, a harbour pool below Saltbreak's gate, the wreck on the beach with flotsam, a shore of wind-cut
+// pines and scrub instead of the inland oak wood.
+{ const cx = (tx) => COAST_OTX * TILE + tx * TILE, cy = (ty) => 288 * TILE + ty * TILE, C = TIDEWRECK_COAST;
+  C.terrain.patches[0].set = 'sand';
+  C.terrain.patches[0].rects.push([30, 22, 4, 3]);   // sand under the wreck too (it lies off the walkable beach)
+  // the sea: a bay north of the cliff path (the path is its shore), the strip past the beach, the shallows south of the
+  // wreck; and the harbour pool below Saltbreak's gate
+  C.pools = [{ tx: 24, ty: 0, w: 12, h: 13 }, { tx: 34, ty: 13, w: 2, h: 15 }, { tx: 30, ty: 25, w: 4, h: 3 }, { tx: 16, ty: 2, w: 6, h: 4 }];
+  C.waterTint = 0x7fa6c0;
+  C.dressTrees = ['prop_tree_pine', 'prop_tree_pine', 'prop_bush'];   // the greybox fill: shore scrub, no oaks
+  C.dressTint = 0x9cb0a8;
+  C.dressClear = [[27, 18, 7, 9], [15, 1, 8, 6]];   // keep the fill off the beach and the harbour (the wreck, the boat)
+  C.decalLayers = [{ seed: 0xc0a5, count: 70, pool: ['decal_dirt_patch', 'decal_tuft', 'decal_grass_tall'] }];
+  C.props = [
+    { key: 'prop_wreck', x: cx(32.4), y: cy(21.6), solid: true },
+    { key: 'prop_barrel_broken', x: cx(29.2), y: cy(23.6), solid: false },
+    { key: 'prop_crate_broken', x: cx(30.6), y: cy(24.4), solid: false },
+    { key: 'prop_rock_small', x: cx(28.6), y: cy(20.2), solid: false },
+    { key: 'prop_rock_small', x: cx(29.3), y: cy(25.7), solid: false },
+    { key: 'prop_dock', x: cx(16.5), y: cy(5.2), solid: false },
+    { key: 'prop_boat', x: cx(19.4), y: cy(3.4), solid: false },
+    { key: 'prop_sign', x: cx(5.6), y: cy(15.4), solid: false, text: 'THE TIDEWRECK COAST. Saltbreak harbour up the north road; Cribbins Cove on along the shore. Keep off the reef when the tide is out.' },
+  ]; }
+
 TIDEWRECK_COAST.interactables = [
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 12) * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
   { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 15) * TILE + TILE / 2, y: 305 * TILE + TILE / 2, to: 'vil_cribbins', prompt: 'Enter Cribbins Cove' },
