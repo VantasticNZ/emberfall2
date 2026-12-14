@@ -264,6 +264,16 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   and ran off the bottom of its fixed panel over the key hint. Any section added to a fixed-size panel states how
   many lines the panel holds and fits the worst case (every place visited) on screen. Enforced by: eyes-on with the
   full worst-case data (all five places), 2026-12-14.
+- **I58 — One look, one derivation.** The opening flash-forward drew a fixed "HERO" parts list while the game drew the
+  grown-up from the player's pick, so the first scene after character select showed a stranger (Van 2026-12-14). Once
+  the player can customise, every place that draws the hero calls the same derivation (look.js lookFromChild); a fixed
+  parts list is only a fallback. Match by what the player SAW (the option's label and colours), checked by eye against
+  the sheets. Enforced by: unit look.test.js, runtime T25 (the drawn hair/shirt/trouser sheets on the stair), 2026-12-14.
+- **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
+  250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
+  'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door
+  instead of the purse. Wait for the boot/transition to finish, act once, and confirm the position before the key.
+  Enforced by: T25 (11/11 on repeated runs), 2026-12-14.
 - **I56 — A test's reset must beat the game's own save-on-unload.** Clearing storage and then reloading let the
   game write its save back during unload, so the title showed the slot list and the scripted keys went out of step.
   Reset at a screen that does not save (the title), then reload. Enforced by: T54's toTitle-clear-toTitle, 2026-12-14.

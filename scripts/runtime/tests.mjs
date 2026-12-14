@@ -1223,6 +1223,12 @@ const TESTS = [
     await frames(page, 140);   // the fade from black (1.8 s)
     const a = await title();
     R.check('[cold open] a fresh New Game shows the cold open after char-select (not the myth cards yet)', a.mode === 'coldopen' && a.p === 0, JSON.stringify(a));
+    // the climbing hero is the GROWN version of the child picked (the default pick: Boy, Blue, Chestnut crop), drawn, not the stock hero
+    const look = await evalGame(page, () => { const t = window.__EMBER.scene.getScene('Title'), h = t._cold && t._cold.hero;
+      const tex = (slot) => { const L = h && h._slotLayers && h._slotLayers[slot]; return L && L[0] ? L[0].texture.key : null; };
+      return { pick: t._curParts(), hair: tex('hair'), shirt: tex('torso') || tex('shirt'), legs: tex('legs') || tex('pants'), slots: h && h._slotLayers ? Object.keys(h._slotLayers) : [] }; });
+    R.check('[cold open] the hero on the stair is the grown child you picked: chestnut crop -> chestnut curls, blue outfit -> blue shirt, the brown trousers',
+      /^cut_curly_short_chestnut__/.test(look.hair || '') && /^shirt__/.test(look.shirt || '') && /pants_brown/.test(look.legs || ''), JSON.stringify(look));
     await evalGame(page, async () => { for (let i = 0; i < 100 && !window.__EMBER.cache.audio.exists('mus_sacral'); i++) await new Promise((r) => setTimeout(r, 100)); });   // the theme streams in (a large file; may land after a fast New Game)
     const au = await evalGame(page, () => { const g = window.__EMBER; return { locked: g.sound.locked, wind: g.sound.sounds.some((x) => x.key === 'amb_wind' && x.isPlaying), title: g.cache.audio.exists('mus_sacral') }; });
     R.check('[music] the title streamed its theme in, and the cold open plays the wind (unless the browser still locks audio)', au.title && (au.wind || au.locked), JSON.stringify(au));
@@ -1258,18 +1264,24 @@ const TESTS = [
     // before the quest closes (it used to end in silence; number keys did nothing)
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'), G = 9216, wait = (ms) => new Promise((r) => setTimeout(r, ms));
       // out of the cottage FOR SURE (late in a long suite the exit can take longer): retry until outside, then settle
-      for (let i = 0; i < 40 && s._inInterior; i++) { s._exitBlock = null; s._areaT = false; if (i % 10 === 0) s._enterArea('back'); await wait(250); }
+      // first let the BOOT finish its own entry into the cottage (a fade + a deferred swap): forcing _areaT mid-transition
+      // cancelled the boot's swap and left the child 'inside' over the outdoor map (BUILD-RULES I58). Then exit ONCE per try.
+      for (let i = 0; i < 60 && (s._bootPending || s._areaT || !(s._inInterior && s.region && s.region.key === 'mara_cottage')); i++) await wait(100);
+      for (let i = 0; i < 4 && s._inInterior; i++) { s._exitBlock = null; if (!s._areaT) s._enterArea('back'); for (let j = 0; j < 30 && (s._areaT || s._inInterior); j++) await wait(100); }
       await wait(1500);
       for (const q of ['M1', 'M2']) if (s.quests.status(q) !== 'complete') { if (s.quests.status(q) === 'available') s.quests.start(q); s.quests.complete(q); }
       s.quests.refresh(); await wait(800);
       s.player.x = G + 19.5 * 32 + 16; s.player.y = G + 17.6 * 32 + 16 - 22; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up';
       for (let i = 0; i < 80 && !(s._purse && s._purse.active && s._purse.visible); i++) await wait(100);   // built with the region, shown on its 500 ms offer tick
-      return { inside: !!s._inInterior, m3: s.quests.status('M3'), purse: !!(s._purse && s._purse.active && s._purse.visible), pobj: !!s._purse, picked: !!s._pursePicked, child: s.isChild, imgs: s.children.list.filter((o) => o.texture && o.texture.key === 'purse_drop').length, dlg: !!s._dlg, region: s.region && s.region.key }; }).then((st) => { R._m3pre = st; });
+      // the exit's own landing can still place the child at the cottage door after this teleport: stand at the purse and STAY there
+      for (let i = 0; i < 10; i++) { const d = s._purse ? Math.hypot(s._purse.x - s.player.x, s._purse.y + 4 - s.player.y) : 99; if (d < 24 && i > 2) break;
+        s.player.x = G + 19.5 * 32 + 16; s.player.y = G + 17.6 * 32 + 16 - 22; s.player.body.reset(s.player.x, s.player.y); s.player.facing = 'up'; await wait(300); }
+      return { xy: [Math.round(s.player.x), Math.round(s.player.y)], areaT: s._areaT, block: !!s._exitBlock, inside: !!s._inInterior, m3: s.quests.status('M3'), purse: !!(s._purse && s._purse.active && s._purse.visible), pobj: !!s._purse, picked: !!s._pursePicked, child: s.isChild, imgs: s.children.list.filter((o) => o.texture && o.texture.key === 'purse_drop').length, dlg: !!s._dlg, region: s.region && s.region.key }; }).then((st) => { R._m3pre = st; });
     await press(page, 'E', 20);
     // read through the narration (it can page) until Phil's choice node is up: driven by the node shown, not by press counts
     const atMerchant = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return !!(s._dlg && s._dlg.nodeId === 'merchant' && !(s._dlgPages && s._dlgPageI < s._dlgPages.length - 1)); });
     for (let i = 0; i < 8 && !(await atMerchant()); i++) await press(page, 'E', 20);
-    const opts = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { n: (s._optView || []).length, hint: s.dlgHint && s.dlgHint.text }; });
+    const opts = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { n: (s._optView || []).length, hint: s.dlgHint && s.dlgHint.text, node: s._dlg && s._dlg.nodeId, picked: !!s._pursePicked, cut: !!s._cut, body: s.dlgBody && s.dlgBody.text && s.dlgBody.text.slice(0, 60), xy: [Math.round(s.player.x), Math.round(s.player.y)], inside: !!s._inInterior }; });
     await press(page, '1', 20);
     const beat = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { dlg: !!s._dlg, text: s.dlgBody && s.dlgBody.text, m3: s.quests.status('M3'), chose: s.quests.chosenOn('M3') }; });
     R.check('[M3] the purse opens the choice, and the hint offers number keys', opts.n === 3 && /1-3/.test(opts.hint || ''), JSON.stringify({ opts, pre: R._m3pre }));

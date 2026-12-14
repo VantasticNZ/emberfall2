@@ -57,6 +57,11 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
   shake, flash, fade, tint, sfx, wait, call; keyed to a dialogue node so they play before that line. Every step has an
   end state (Esc skips to all of them), a time limit (no scene can hang), and the host kills its own tweens when the
   scene ends. Set the clock forward only and inside the named phase; mood comes from light and motion, not a flat wash. [I54]
+- **One look, one derivation:** once the player customises their hero, every scene that draws the hero (title
+  flash-forwards, cutscenes, the save) calls the same function; a hard-coded "hero" list is how the first scene
+  after character select ends up showing a stranger. Map choices by what the player SAW (the label). [I58]
+- **Tests wait out the game's transitions:** never force a debounce/transition flag to hurry a test; wait for the
+  game's own fade or swap to finish, act once, then confirm the state (position, room) before the next key. [I59]
 - **Fixed panels have a line budget:** when you add a section, screenshot it with the worst-case data (every row
   filled), not the test fixture's two rows. [I57]
 - **Leave a mode through its one exit.** Whatever ends a mode by a side door (a time skip ending an interior, a death
