@@ -6,12 +6,15 @@
 // =============================================================================
 
 import assert from 'node:assert/strict';
-import { LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
+import { CAVE_TIDE, LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
 import { bodyWalkReachability, noSolidPropOnWalkable } from '../../src/systems/navGates.js';
 
 let n = 0; const pass = (m) => { n++; console.log('  ✓ ' + m); };
 
 const CASES = [
+  // the tide caves: on foot (the flats count as floor at the ebb) the entry shelf, flat A and the coin shelf; the deep
+  // channel holds, and nothing past it is reachable without the rings (the hookshot)
+  { R: CAVE_TIDE, name: 'The tide caves', expect: { startTile: [3, 11], reachOpen: [[3, 12] /*exit*/, [10, 10] /*flat A*/, [19, 10] /*coins*/, [18, 9] /*ring 1*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [10, 7] /*deep*/, [18, 6] /*shelf D: rings only*/, [1, 2] /*the hoard: rings only*/] } },
   { R: LIGHTHOUSE_F1, name: 'The Point Light — the oil store', expect: { startTile: [4, 5], reachOpen: [[4, 6] /*exit*/, [7, 2] /*up*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [1, 1] /*casks*/] } },
   { R: LIGHTHOUSE_F2, name: 'The Point Light — the lamp room', expect: { startTile: [2, 2], reachOpen: [[1, 2] /*down*/, [6, 3] /*Holden*/, [3, 5]], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [4, 3] /*the lamp table*/] } },
   { R: TANKARD_F1, name: 'Copper Tankard — floor 1', expect: { startTile: [3, 8], reachOpen: [[2, 8] /*exit*/, [11, 2] /*upstairs*/, [7, 5] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [13, 9]] } },

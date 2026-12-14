@@ -982,7 +982,7 @@ const TESTS = [
       ['SG5', 'tankard_f1', 'Wayne Kerr'], ['PH3', 'Greenhollow', 'Hodge'], ['SG7', 'Greenhollow', null],
       ['SP4', 'Peaks', null], ['SE5', 'Peaks', 'Bounty-Master'],
       ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'lighthouse_f2', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
-      ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'Coast', null], ['ST8', 'Coast', null],
+      ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'cave_tide', null], ['ST8', 'Coast', null],
       ['SE1', 'Emberwood', null], ['SE3', 'Emberwood', null], ['SE4', 'Emberwood', null],
       ['SE2', 'vil_thornwell', 'Settler'], ['PH4', 'vil_thornwell', 'Elder Ash'],
       ['SA1', 'Marsh', 'Elder Yssa'], ['SA2', 'Marsh', 'Hagga'], ['PH5', 'Marsh', 'Mother Vell'],
@@ -2183,6 +2183,80 @@ const TESTS = [
     const f = await st();
     R.check('[east road] the moved Coast still leads into Saltbreak (walk up into its door)', f.inside && /saltbreak/i.test(String(f.area)), JSON.stringify(f));
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._inInterior) s._enterArea('back'); });
+  },
+  // T57 — THE TIDE CAVES (EAST-ROAD-SPEC slice 2c): walk in from the Coast's cliff path with real keys, cross flat A on
+  // foot in an ebb, be carried back by a flood, be refused at a ring without the hookshot and pulled over with it, wade
+  // flat B, ring over to the hoard, take it (ST2 completes).
+  async function t57_tide_caves(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
+    const walk = async (key, n, run = false) => { if (run) await page.keyboard.down('Shift'); await page.keyboard.down(key); await realFrames(n); await page.keyboard.up(key); if (run) await page.keyboard.up('Shift'); await realFrames(4); };
+    // where the FEET are, in the cave's own tiles
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), R = s.region, f = s.player.body ? s.player.body.center : s.player;
+      const t = s._tides && s._tides[0];
+      return { reg: R && R.key, inside: !!s._inInterior, tx: R ? Math.floor((f.x - R.origin.x) / 32) : null, ty: R ? Math.floor((f.y - R.origin.y) / 32) : null,
+        phase: t ? s._tidePhase(t.T, s.time.now).phase : null, dlg: !!s._dlg, st2: s.quests.status('ST2') }; });
+    const tpCave = (tx, ty, face) => evalGame(page, ({ tx, ty, face }) => { const s = window.__EMBER.scene.getScene('Overworld'), R = s.region;
+      const off = s.player.body ? s.player.body.center.y - s.player.y : 0, x = R.origin.x + tx * 32 + 16, y = R.origin.y + ty * 32 + 16 - off;
+      s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = face; }, { tx, ty, face });
+    // wait until the tide is in `phase`, with at least `minT` ms gone of the cycle (ebb: the water drains for 500 ms)
+    const waitTide = (phase, minT = 0, maxT = 1e9) => page.waitForFunction(({ phase, minT, maxT }) => { const s = window.__EMBER.scene.getScene('Overworld'), t = s._tides && s._tides[0]; if (!t) return false;
+      const p = s._tidePhase(t.T, s.time.now); return p.phase === phase && p.t >= minT && p.t <= maxT; }, { phase, minT, maxT }, { timeout: 30000, polling: 30 }).catch(() => {});
+    // 1. the cave mouth at the east end of the cliff path: walk up into it
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = (404 + 32) * 32 + 16, y = (288 + 16) * 32 + 16;
+      s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(true); });
+    await realFrames(40); await walk('w', 40);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    const a = await st();
+    R.check('[tide caves] walking up into the cave mouth on the Coast\'s cliff path enters the tide caves', a.reg === 'cave_tide', JSON.stringify(a));
+    if (a.reg !== 'cave_tide') return;
+    // 2. at the ebb, flat A is dry: run it east (real Shift+D) onto the coin shelf before the flood
+    await tpCave(5, 11, 'right'); await waitTide('ebb', 550, 1100); await walk('d', 130, true);
+    const b = await st();
+    R.check('[tide caves] at the ebb you cross tide flat A on foot to the dry shelf beyond', b.tx >= 16 && b.ty >= 9, JSON.stringify(b));
+    // 3. stand in flat A as the flood comes: the sea carries you back to the entry shelf (5, 11)
+    // (waits on the carry-back itself, not the clock: a slow headless frame rate can outrun a 3.5 s flood)
+    const w0 = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._tideWashes || 0);
+    await waitTide('warn'); await tpCave(10, 10, 'right');
+    await page.waitForFunction((w0) => (window.__EMBER.scene.getScene('Overworld')._tideWashes || 0) > w0, w0, { timeout: 30000, polling: 20 }).catch(() => {});
+    await realFrames(3);   // the body's centre settles a physics step after the move (I71)
+    const c = await st(), washed = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._tideWashes || 0);
+    R.check('[tide caves] a flood that catches you in the flat carries you back to its dry bank', washed > w0 && c.tx === 5 && c.ty === 11, JSON.stringify({ ...c, washed: washed - w0 }));
+    // and the flooded flat is water you cannot walk into: at a flood its collider is on, at the ebb off
+    // (waits on the tide's own tick turning the colliders on, then walks while the flood holds; a slow frame rate can
+    // let the flood end mid-walk, so it tries up to three floods and judges only a walk that ended inside one)
+    let c2 = null, shut = false;
+    for (let k = 0; k < 3; k++) {
+      await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'), t = s._tides[0]; return s._tidePhase(t.T, s.time.now).phase === 'flood' && t.cols.every((c) => c.rect.body.enable); }, null, { timeout: 30000, polling: 20 }).catch(() => {});
+      shut = await evalGame(page, () => window.__EMBER.scene.getScene('Overworld')._tides[0].cols.every((c) => c.rect.body.enable));
+      await tpCave(5, 11, 'right'); await realFrames(2); await walk('d', 8);
+      c2 = await st(); if (c2.phase === 'flood') break;
+    }
+    R.check('[tide caves] at the flood the flat is closed: its water is solid and walking east from the bank goes nowhere', shut && c2.phase === 'flood' && c2.tx <= 6, JSON.stringify({ ...c2, shut }));
+    // 4. the ring on the coin shelf: without the hookshot E only says what it is
+    await waitTide('ebb', 600); await tpCave(18, 10, 'up'); await realFrames(10); await press(page, 'E', 10); await realFrames(10);
+    const d = await st();
+    R.check('[tide caves] without the hookshot, E at the ring explains it and moves you nowhere', d.dlg && d.ty === 10, JSON.stringify(d));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._closeDialogue(); s.karma.recordDeed('tool_hookshot'); });
+    await realFrames(10);
+    // 5. with it: E pulls you over the deep channel to shelf D
+    await tpCave(18, 10, 'up'); await realFrames(10); await press(page, 'E', 10); await realFrames(70);
+    const e = await st();
+    R.check('[tide caves] with the hookshot, E at the ring pulls you across the deep channel to the far ring', e.tx === 18 && e.ty === 6 && !e.dlg, JSON.stringify(e));
+    // 6. flat B west at the ebb onto the islet, ring 2 over the moat, and the hoard
+    await tpCave(13, 4, 'left'); await waitTide('ebb', 550, 1100); await walk('a', 90, true);
+    const f = await st();
+    R.check('[tide caves] at the ebb you wade tide flat B to the islet', f.tx >= 4 && f.tx <= 5, JSON.stringify(f));
+    await tpCave(5, 4, 'left'); await realFrames(10); await press(page, 'E', 10); await realFrames(70);
+    const g = await st();
+    R.check('[tide caves] the second ring pulls you over the moat onto the hoard shelf', g.tx === 2 && g.ty === 4, JSON.stringify(g));
+    await tpCave(1, 3, 'up'); await realFrames(10); await press(page, 'E', 10);
+    for (let i = 0; i < 6; i++) { if ((await st()).st2 === 'complete') break; await realFrames(20); await press(page, 'E', 10); }
+    const h = await st();
+    R.check('[tide caves] E at the wrecker\'s hoard opens ST2 and taking it completes the quest', h.st2 === 'complete', JSON.stringify(h));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._closeDialogue(); if (s._inInterior) s._enterArea('back'); });
   },
   async function t39_journal(page, R) {
     await toGH(page);
