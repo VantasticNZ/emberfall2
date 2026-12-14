@@ -2026,6 +2026,48 @@ const TESTS = [
       two.raw1 === one.raw && !menu1.includes('Load Game') && menu2.includes('Load Game') && load.mode === 'slots' && /^Slot 1 · Day/.test(load.rows[0]) && /^Slot 2 · Day 1/.test(load.rows[1]) && cont === 'slot2',
       JSON.stringify({ menu1, menu2, load, cont, slot1Same: two.raw1 === one.raw }));
   },
+  // T54 — CUTSCENES (docs/CUTSCENE-SPEC.md): the night it burned, staged. Played through with real E (each scene runs and
+  // lands: the eruption lights the fire, Bram ends beside you, the dawn puts the fire out, Sela walks in, the bars and
+  // HUD come back); then again skipping every scene with Esc, which must reach the same end states and the time-skip.
+  async function t54_cutscenes(page, R) {
+    await toOverworld(page);
+    const begin = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg) s._cancelDialogue && s._cancelDialogue();
+      for (let i = 1; i <= 5; i++) s.quests.state['M' + i] = 'complete'; s.quests.state.M6 = 'available'; s._startQuestDialogue('M6'); });
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'), cam = s.cameras.main;
+      const bram = (s.npcSolids.getChildren().find((c) => c.name === 'Bram') || (s._cutActors || {}).Bram);
+      const sela = (s._cutActors || {}).Sela;
+      const d = (a) => (a ? Math.round(Math.hypot(a.x - s.player.x, a.y - s.player.y)) : -1);
+      return { cut: !!s._cut, node: s._dlg ? s._dlg.nodeId : null, bars: !!s._cutBars, hud: !!(s.hud2 && s.hud2.visible), box: !!s.dlgBox.visible,
+        burning: !!s._burning, tint: !!s._cutTint, follow: cam._follow === s.player, bram: d(bram), bramShown: !!(bram && bram.visible), sela: d(sela), child: s.isChild }; });
+    const waitCut = async (ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const x = await st(); if (!x.cut) return x; await new Promise((r) => setTimeout(r, 150)); } return st(); };
+    // ---- watched with real E ----
+    await begin(); await frames(page, 6);
+    const n0 = await st();
+    const night = await waitCut();
+    await press(page, 'E', 8); await frames(page, 4); const fleeing = await st(); const flee = await waitCut();
+    await press(page, 'E', 8); const grief = await waitCut();
+    await press(page, 'E', 8); const sela = await waitCut();   // the first vow, then Sela walks in
+    R.check('[cutscene] watched: the eruption plays with the bars up and the HUD hidden, lights the fire and returns the view to you',
+      n0.cut && n0.bars && !n0.hud && !n0.box && night.node === 'night' && night.burning && night.follow && night.box, JSON.stringify({ n0, night }));
+    R.check('[cutscene] watched: Bram runs to you and throws you clear (the fire falls between you), the dawn puts the fire out under a grey wash and he is gone, Sela walks up, then the bars and HUD return',
+      fleeing.cut && flee.node === 'flee' && flee.bram > 50 && flee.bram < 110 && grief.node === 'grief' && !grief.burning && grief.tint && !grief.bramShown
+      && sela.node === 'sela' && sela.sela > 0 && sela.sela < 48 && !sela.bars && sela.hud && sela.box, JSON.stringify({ fleeing: fleeing.cut, flee, grief, sela }));
+    await press(page, 'E', 8); await press(page, 'E', 8);   // the time-skip line, then return grown
+    await page.waitForFunction(() => !window.__EMBER.scene.getScene('Overworld').isChild, null, { timeout: 20000, polling: 200 }).catch(() => {});
+    const grown = await st();
+    // ---- skipped with Esc (a fresh childhood) ----
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.waitForFunction(() => window.__EMBER && window.__EMBER.scene.isActive('Title'), null, { timeout: 90000, polling: 200 }); await frames(page, 10);
+    await toOverworld(page);
+    await begin(); await frames(page, 8); await press(page, 'ESC', 6); const s0 = await waitCut(2000);
+    await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s1 = await waitCut(2000);
+    await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s2 = await waitCut(2000);
+    await press(page, 'E', 8); await frames(page, 6); await press(page, 'ESC', 6); const s3 = await waitCut(2000);
+    R.check('[cutscene] Esc skips each scene to its end state (fire lit, Bram thrown you clear, dawn, Sela beside you, bars and HUD back) and the story goes on to the grown return',
+      grown.child === false && !grown.tint && !grown.bars && s0.node === 'night' && s0.burning && s0.follow && s1.node === 'flee' && s1.bram > 50 && s1.bram < 110
+      && s2.node === 'grief' && !s2.burning && s2.tint && s3.node === 'sela' && s3.sela > 0 && s3.sela < 48 && !s3.bars && s3.hud,
+      JSON.stringify({ grown: { child: grown.child, tint: grown.tint, bars: grown.bars }, s0, s1, s2, s3 }));
+  },
   async function t39_journal(page, R) {
     await toGH(page);
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.inv.heartPieces = ['hp_vault', 'hp_hollow'];

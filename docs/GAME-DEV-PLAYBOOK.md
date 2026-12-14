@@ -53,6 +53,10 @@ copies this file to the user-level skill `~/.claude/skills/game-dev-playbook/`, 
 - **Wait for outcomes, never count frames** when behaviour is async. [H3]
 - **A test that holds an enemy still uses the game's own stagger/stun**, not a teleport that the AI immediately undoes.
 - **Read the game's OWN module state** in tests, never a copy. [I42]
+- **Cutscenes are a command list over a host (Stardew's event scripts):** bars, view, walk, face, emote, actor, hide,
+  shake, flash, fade, tint, sfx, wait, call; keyed to a dialogue node so they play before that line. Every step has an
+  end state (Esc skips to all of them), a time limit (no scene can hang), and the host kills its own tweens when the
+  scene ends. Set the clock forward only and inside the named phase; mood comes from light and motion, not a flat wash. [I54]
 - **Parse before you boot.** A syntax error looks like "the game never loads" to a browser test and burns its whole
   timeout per test. Bundle-parse the game (esbuild, ~0.5 s) at the start of the runtime runner and stop with file:line. [I52]
 - **Scripted edits: match LF or CRLF, exactly once, and never append a `//` comment mid-line.** Files can mix endings;

@@ -249,3 +249,9 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
 - **I53 — A file can mix line endings; a scripted edit must match either.** TitleScene.js has CRLF and LF lines, so an
   LF-only match silently failed half a patch. Patch helpers try the text with LF and with CRLF and assert exactly one
   match. Enforced by: the patch-helper habit (playbook), 2026-12-14.
+- **I54 — A staged scene owns its time, light and tweens.** The burning night first played at 8 am (a dark wash over
+  daylight read as day), the dawn set the clock BACKWARDS on the same day, a float just under a phase boundary made
+  the HUD say "Night" over a "Dawn" line, and a skipped camera pan would have finished later and undone the skip. A
+  cutscene sets the clock itself (forward only, inside the named band), sells mood with light + motion (night via the
+  clock, smoke) rather than a flat wash, and its host kills every tween/timer it started when the scene ends.
+  Enforced by: Cutscene.test (skip end states), runtime T54 (watched + skipped), 2026-12-14.

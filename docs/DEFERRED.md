@@ -461,3 +461,5 @@ about the gate graffiti). WHEN: the cross-region content pass.
 - Weather beyond slice 1: NPCs reacting to rain (lines, going indoors), snow in the Peaks, storms. When: with NPC
   routines (after Van's day/night decision) and the Peaks rebuild.
 - **Rare charms + crafting from monster drops** (ENEMY-DROPS-SPEC, 2026-12-14): drops today are coins + existing materials that feed selling and Hodge's job. A rare-charm roll needs new trinket designs; crafting needs a bench and recipes. When to build: with the economy/crafting pass (ROADMAP phase 3).
+- **Cutscenes slice 2: the return** (CUTSCENE-SPEC, 2026-12-14): the M7 arrival as a staged walk into the square with the view leading. When: the M7 polish pass (milestone 7).
+- **Burnt-building art for the M6 dawn** (CUTSCENE-SPEC, 2026-12-14): charred roofs and walls over the same footprints; the smoke and ash light stand in. When: the next art pass (draw from the LPC house sheets, no paid art).
