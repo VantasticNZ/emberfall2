@@ -981,7 +981,7 @@ const TESTS = [
     const CASES = [
       ['SG5', 'tankard_f1', 'Wayne Kerr'], ['PH3', 'Greenhollow', 'Hodge'], ['SG7', 'Greenhollow', null],
       ['SP4', 'Peaks', null], ['SE5', 'Peaks', 'Bounty-Master'],
-      ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'Coast', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
+      ['ST1', 'city_saltbreak', 'Hugh Jass'], ['ST3', 'lighthouse_f2', 'Holden McGroin'], ['ST4', 'city_saltbreak', 'Bounty-Master'],
       ['PH2', 'house_v2', 'Old Crannock'], ['ST2', 'Coast', null], ['ST8', 'Coast', null],
       ['SE1', 'Emberwood', null], ['SE3', 'Emberwood', null], ['SE4', 'Emberwood', null],
       ['SE2', 'vil_thornwell', 'Settler'], ['PH4', 'vil_thornwell', 'Elder Ash'],
@@ -2152,7 +2152,7 @@ const TESTS = [
     const d = await st();
     R.check('[east road] without the grapple the river-gorge at the road\'s end stops you (still on the road)', d.reg === 'EastRoad' && d.x < 64, JSON.stringify(d));
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.recordDeed('tool_grapple'); s._unloadAllRegions(); s._maybeToggleRegion(true); s._restream(true); });
-    await tp(60, 9.6, 'right'); await realFrames(60); await walk('d', 70, true);
+    await tp(60, 9.6, 'right'); await realFrames(60); await walk('d', 36, true);   // just across: a longer run reaches Cribbins Cove's door on the spine (a fast run did)
     const e = await st();
     R.check('[east road] with the grapple you cross the gorge onto the Coast, now at x 404', e.reg === 'Coast' && e.x > 64, JSON.stringify(e));
     // 3b. the beach: running east along it, the sea stops you at the shore (the Coast reads as a coast, and the water is solid)
@@ -2165,6 +2165,17 @@ const TESTS = [
       return evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const g = (s._nightGlows || []).find((o) => o.active && o.texture.key === 'prop_lighthouse_glow'); return g ? { vis: g.visible, a: +g.alpha.toFixed(2) } : null; }); };
     const day = await lamp(0.5), night = await lamp(0.95); await lamp(0.35);
     R.check('[east road] the Coast\'s lighthouse lamp is dark by day and burns at night', !!day && !!night && !day.vis && night.vis && night.a > 0.4, JSON.stringify({ day, night }));
+    // 3d. the lighthouse: walk up the headland path into its door, then up the stair to Holden in the lamp room
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = (404 + 22) * 32 + 16, y = (288 + 11) * 32 + 16; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(); });
+    await realFrames(40); await walk('w', 40);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    const lh1 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key; });
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const R = s.region; const x = R.origin.x + 7 * 32 + 16, y = R.origin.y + 2 * 32 + 30; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; });
+    await realFrames(20); await walk('w', 30);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s.region && s.region.key === 'lighthouse_f2' && !s._areaT; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    const lh2 = await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); return { key: s.region && s.region.key, holden: (s.region && s.region.npcs || []).some((n) => n.name === 'Holden McGroin') }; });
+    R.check('[east road] walking up into the lighthouse door enters it, and the stair climbs to Holden in the lamp room', lh1 === 'lighthouse_f1' && lh2.key === 'lighthouse_f2' && lh2.holden, JSON.stringify({ lh1, lh2 }));
+    await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); for (let i = 0; i < 3 && s._inInterior; i++) { s._exitBlock = null; s._enterArea('back'); await new Promise((r) => setTimeout(r, 1800)); } });
     // 4. Saltbreak's door at the Coast's new place (tile 416, 294): walk up into it
     await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = 416 * 32 + 16, y = 296 * 32 + 8; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(); });
     await realFrames(60); await walk('w', 40); await press(page, 'E', 10);

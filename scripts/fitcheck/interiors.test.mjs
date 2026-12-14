@@ -6,12 +6,14 @@
 // =============================================================================
 
 import assert from 'node:assert/strict';
-import { TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
+import { LIGHTHOUSE_F1, LIGHTHOUSE_F2, TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, WORLD_LAYOUT, INTERIORS, TILE } from '../../src/data/worldmap.js';
 import { bodyWalkReachability, noSolidPropOnWalkable } from '../../src/systems/navGates.js';
 
 let n = 0; const pass = (m) => { n++; console.log('  ✓ ' + m); };
 
 const CASES = [
+  { R: LIGHTHOUSE_F1, name: 'The Point Light — the oil store', expect: { startTile: [4, 5], reachOpen: [[4, 6] /*exit*/, [7, 2] /*up*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [1, 1] /*casks*/] } },
+  { R: LIGHTHOUSE_F2, name: 'The Point Light — the lamp room', expect: { startTile: [2, 2], reachOpen: [[1, 2] /*down*/, [6, 3] /*Holden*/, [3, 5]], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [4, 3] /*the lamp table*/] } },
   { R: TANKARD_F1, name: 'Copper Tankard — floor 1', expect: { startTile: [3, 8], reachOpen: [[2, 8] /*exit*/, [11, 2] /*upstairs*/, [7, 5] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [13, 9]] } },
   { R: TANKARD_F2, name: 'Copper Tankard — floor 2', expect: { startTile: [11, 2], reachOpen: [[10, 2] /*downstairs*/, [6, 5] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [13, 9]] } },
   { R: TEST_CAVE_F1, name: 'Test dungeon — floor 1', expect: { startTile: [3, 8], reachOpen: [[2, 8] /*exit*/, [11, 2] /*descend*/, [7, 5] /*chest*/], reachGatedOnlyWithTool: [], blockedMustHold: [[0, 0], [13, 9]] } },
