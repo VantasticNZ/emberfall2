@@ -110,3 +110,34 @@ export function standingLines(name, regionKey, get) {
   if (pl && STANDING_GREET[pl]) { const v = get(pl) || 0; if (v >= PLACE_AT) return STANDING_GREET[pl].warm; if (v <= -PLACE_AT) return STANDING_GREET[pl].cold; }
   return null;
 }
+
+// ---- REPUTATION slice 2 (docs/REPUTATION-SPEC.md): the Journal page, the slow fade, the first-impression nudge ----
+export const PLACE_NAMES = Object.freeze({ greenhollow: 'Greenhollow', mirefen: 'Mirefen', peaks: 'the Peaks', saltbreak: 'Saltbreak', emberwood: 'Emberwood' });
+export const TIER_LINES = Object.freeze({
+  Beloved: 'They would give you the shirt off their backs.', Liked: 'They wave you in.', Known: 'They know your face.',
+  Stranger: 'Nobody here knows you yet.', Wary: 'They watch your hands.', Disliked: 'Doors close when you pass.', Hated: 'They will not serve you.',
+});
+export const FADE_DAYS = 10;      // one point back toward neutral per 10 days away...
+export const NUDGE_AT = 60;       // ...and at the extremes of your nature (Saintly / Cruel), strangers have heard of you
+/** Standing after `daysAway` days away: one point per FADE_DAYS toward neutral, never past Known (3) or Wary (-1). */
+export function fadeStanding(pts = 0, daysAway = 0) {
+  const n = Math.floor(Math.max(0, daysAway) / FADE_DAYS); if (!n) return pts;
+  if (pts > 3) return Math.max(3, pts - n);
+  if (pts < -1) return Math.min(-1, pts + n);
+  return pts;
+}
+/** A PLACE's points as the world treats them: a Stranger place reads your reputation at the extremes (+/-1 tier). */
+export function effectivePoints(key, pts = 0, morality = 0) {
+  if (!PLACE_NAMES[key] || tierOf(pts).step !== 0) return pts;
+  if (morality >= NUDGE_AT) return 3;      // Known: "we've heard what you did"
+  if (morality <= -NUDGE_AT) return -1;    // Wary
+  return pts;
+}
+/** The Journal's REPUTATION lines: every place you have been, its tier word and a line, then your nature. */
+export function journalReputation({ standing = {}, visited = {}, morality = 0, nature = '' } = {}) {
+  const rows = Object.keys(PLACE_NAMES).filter((k) => visited[k] != null).map((k) => {
+    const t = tierOf(effectivePoints(k, standing[k] || 0, morality));
+    return `  ${PLACE_NAMES[k].padEnd(12)}${t.name.padEnd(9)}${TIER_LINES[t.name]}`;
+  });
+  return { rows, nature: nature ? `your nature: ${nature}` : '' };
+}

@@ -22,4 +22,16 @@ assert.equal(shopTier('pem_store', look({ greenhollow: -4, phil: -3 })), -3);
 assert.equal(standingMult('pem_store', look({ greenhollow: -8 })), null, 'Hated: the keeper will not serve you');
 // a shop with no standing rule is neutral
 assert.equal(standingMult('no_such_shop', look({})), 1);
+// REPUTATION slice 2: the slow fade, the nudge, the Journal lines
+{ const { fadeStanding, effectivePoints, journalReputation } = await import('./standing.js');
+  assert.equal(fadeStanding(9, 9), 9, 'under ten days away: no fade');
+  assert.equal(fadeStanding(9, 25), 7); assert.equal(fadeStanding(4, 100), 3, 'never past Known'); assert.equal(fadeStanding(-9, 30), -6); assert.equal(fadeStanding(-2, 99), -1, 'never past Wary');
+  assert.equal(fadeStanding(2, 50), 2, 'a Stranger has nothing to fade'); assert.equal(fadeStanding(-1, 50), -1);
+  assert.equal(effectivePoints('saltbreak', 0, 70), 3, 'a saint is Known where they are a stranger'); assert.equal(effectivePoints('saltbreak', 0, -70), -1);
+  assert.equal(effectivePoints('saltbreak', 5, -70), 5, 'earned standing is never overridden'); assert.equal(effectivePoints('saltbreak', 0, 40), 0, 'only the extremes');
+  assert.equal(effectivePoints('phil', 0, 90), 0, 'people are not nudged, only places');
+  const J = journalReputation({ standing: { greenhollow: 6, mirefen: -5 }, visited: { greenhollow: 3, mirefen: 9 }, morality: 0, nature: 'Kind' });
+  assert.equal(J.rows.length, 2, 'only places you have been'); assert.ok(/Greenhollow\s+Liked\s+They wave you in/.test(J.rows[0]) && /Mirefen\s+Disliked/.test(J.rows[1]), JSON.stringify(J));
+  assert.equal(J.nature, 'your nature: Kind');
+  console.log('standing slice 2: fade stops at Known/Wary, the nudge only for strangers at the extremes, the Journal rows — passed'); }
 console.log('standing: tiers, one errand changes nothing, places separate, hated refuses — all checks passed');

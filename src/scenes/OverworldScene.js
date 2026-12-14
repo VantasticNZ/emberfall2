@@ -102,7 +102,7 @@ const DOLL_SIZE = 128;        // doll render-texture px (fits the 128px weapon f
 const DOLL_HELD_COL = 0;      // [PLAY-JUDGED] the __attack column used as the static HELD pose (ready stance)
 import { HERO } from '../data/hero.js';
 import { adultParts, lookFromChild, DEFAULT_LOOK, STYLISTS } from '../data/look.js';   // WARDROBE-SPEC
-import { standingMult, standingLines, tierOf, placeOf, PRICE_FLOOR, SHIFT_STANDING } from '../data/standing.js';   // the grown look (shared with the title's cold open)
+import { standingMult, standingLines, tierOf, placeOf, PRICE_FLOOR, SHIFT_STANDING, effectivePoints, fadeStanding, journalReputation, PLACE_NAMES } from '../data/standing.js';   // the grown look (shared with the title's cold open)
 // The protagonist as a CHILD — fully-clothed child body (shirt+pants+shoes), child head (face baked, no adult
 // brows), and SEATED child hair (oy-offset so it sits on the smaller child skull). L1: complete, matched.
 const HERO_CHILD = ['child_body_blue', 'child_head', 'child_hair_natural'];
@@ -369,7 +369,7 @@ export class OverworldScene extends Phaser.Scene {
       this._pendingRegions = inRange.filter((R) => !first.includes(R)); this._regionTarget = inRange.slice();
     }
     this.region = regionAt(this.player.x, this.player.y);   // primary (or null = belt) — refresh each call
-    if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); this._showRep(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
+    if (!this._inInterior && this.region && this.region.key !== this._outdoorKey) { this._outdoorKey = this.region.key; if (this.quests) this._questsOnEnter(); this._arrivePlace(); this._showRep(); }   // an OUTDOOR place can start a quest too (the Spire's climb)
     this._applyWeather(true); this._setAmbient(this._ambientFor());   // Peaks/Marsh = a desolate wind; green = birds; a rain day = rain (WEATHER-SPEC)
     this._setMusic(this._musicForRegion(this.region));                    // region music bed (crossfade), layered over ambient
     if (!this._prefetchQueued) { this._prefetchQueued = true; this.time.delayedCall(8000, () => this._prefetchAudio()); }   // later regions' beds, in the background
@@ -2482,10 +2482,20 @@ export class OverworldScene extends Phaser.Scene {
   }
   // REPUTATION ON THE HUD (REPUTATION-SPEC): the place's tier word under the stats plate, for 4 s on arrival or a change.
   // Grown-ups only; never a number; never the karma axis (the dilemma is lived, not scored).
+  // REPUTATION slice 2: a place's points as the world treats them (a Stranger place hears of a saint or a brute)
+  _standingEff(k) { return effectivePoints(k, this._standing(k), this.karma.morality ?? 0); }
+  // arriving (grown) in a place: standing fades toward neutral for every 10 days you stayed away; the visit is noted
+  _arrivePlace() {
+    const pl = placeOf(this.region && this.region.key); if (!pl || this.isChild || !this.tod || !this.tod.dayCount) return;
+    const sy = this.save.state.systems || (this.save.state.systems = {}), seen = sy.visited || (sy.visited = {}), st = sy.standing || (sy.standing = {});
+    const today = this.tod.dayCount();
+    if (seen[pl] != null && st[pl]) st[pl] = fadeStanding(st[pl], today - seen[pl]);
+    seen[pl] = today;
+  }
   _showRep(changed = false) {
     const pl = placeOf(this.region && this.region.key); if (!pl || this.isChild || this._inInterior && !changed || !this._repText) return;
-    const name = { greenhollow: 'Greenhollow', mirefen: 'Mirefen', peaks: 'the Peaks', saltbreak: 'Saltbreak', emberwood: 'Emberwood' }[pl] || pl;
-    const t = tierOf(this._standing(pl));
+    const name = PLACE_NAMES[pl] || pl;
+    const t = tierOf(this._standingEff(pl));
     this._repText.setText(`${name}: ${t.name}${changed ? '  (changed)' : ''}`).setColor(t.step > 0 ? '#d8f5b0' : t.step < 0 ? '#ffb39a' : '#f3e6c8');
     const T = [this._repText, this._repPlate]; this._repPlate.setSize(Math.ceil(this._repText.width) + 16, 22);
     this.tweens.killTweensOf(T); T.forEach((o) => o.setAlpha(1));
@@ -2587,7 +2597,7 @@ export class OverworldScene extends Phaser.Scene {
     fz.day = day; fz.total += f.noticeCost; this._addStanding({ greenhollow: -f.noticeCost }); if (this.saveGame) this.saveGame();
     this._showChoiceLedger(null, 'Someone saw you come down the Tankard stairs behind Rolo (village prices up)');
   }
-  _shopMult(shopId = this._shopId) { const m = standingMult(shopId, (k) => this._standing(k)); return Math.max(PRICE_FLOOR, (m == null ? 1 : m) * (this.inv.hasSkill('haggle') ? 0.9 : 1)); }   // The Art of the Deal: 10% off; tiers: REPUTATION-SPEC   // The Art of the Deal: 10% off
+  _shopMult(shopId = this._shopId) { const m = standingMult(shopId, (k) => this._standingEff(k)); return Math.max(PRICE_FLOOR, (m == null ? 1 : m) * (this.inv.hasSkill('haggle') ? 0.9 : 1)); }   // The Art of the Deal: 10% off; tiers: REPUTATION-SPEC   // The Art of the Deal: 10% off
   // pay a committed choice's gain and price (fires once per choice, from QuestEngine.onChoice), then show the ledger
   _onChoiceMade(qid, c) {
     const g = c.gain, p = c.price; if (!g && !p) return;
@@ -3447,10 +3457,13 @@ export class OverworldScene extends Phaser.Scene {
       // THE JOURNAL (QUEUE 15 slice 2): how far you are, and what is still out there (rumours for unearned legendaries)
       const P = progressOf({ defs: this.quests.defs, status: (id) => this.quests.status(id), heartPieces: this.inv.heartPieces || [], heartTotal: HEART_PIECES.length,
         legendDefs: LEGENDARIES, legendsGot: ((this.save.state.systems || {}).legends) || {}, ctx: this._legendCtx() });
-      const row = (label, t) => `  ${label.padEnd(14)}${String(t.done).padStart(2)} of ${t.total}`;
-      body = `JOURNAL  —  ${P.pct}% complete\n\n` + [row('Main story', P.main), row('Side quests', P.side), row('Heart pieces', P.hearts), row('Legendaries', P.legends)].join('\n')
-        + (P.rumours.length ? `\n\nRUMOURS\n` + P.rumours.slice(0, 3).map((r) => `  · ${r}`).join('\n') : `\n\nEvery legendary in the land is yours.`)
-        + (this.save.state.ending ? `\n\nThe story is told.` : '');
+      // the panel holds ~15 lines: progress two to a line; grown, two rumours make room for the reputation rows
+      const row = (label, t) => `  ${label.padEnd(14)}${String(t.done).padStart(2)} of ${String(t.total).padEnd(4)}`;
+      const sy = this.save.state.systems || {}, J = this.isChild ? null : journalReputation({ standing: sy.standing || {}, visited: sy.visited || {}, morality: this.karma.morality ?? 0, nature: this.karma.tier ? this.karma.tier('morality') : '' });
+      body = `JOURNAL  —  ${P.pct}% complete${this.save.state.ending ? '  ·  the story is told' : ''}\n`
+        + `${row('Main story', P.main)}    ${row('Side quests', P.side)}\n${row('Heart pieces', P.hearts)}    ${row('Legendaries', P.legends)}`
+        + (P.rumours.length ? `\n\nRUMOURS\n` + P.rumours.slice(0, J ? 2 : 3).map((r) => `  · ${r}`).join('\n') : `\n\nEvery legendary in the land is yours.`);
+      if (J) body += `\n\nREPUTATION${J.nature ? `  —  ${J.nature}` : ''}\n` + (J.rows.length ? J.rows.join('\n') : '  You have not been anywhere yet.');   // REPUTATION slice 2: a line, never a meter
       if (this._menuHint) this._menuHint.setText('←→ tab · B/Esc close');
     } else if (this._menuTab === 4) {
       body = 'SETTINGS\n\n  Press Enter to open the full settings menu:\n  controls · audio · invert aim · threat indicators ·\n  objective arrow · modifiers.';
