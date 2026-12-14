@@ -27,7 +27,9 @@ export const GATES = [
 export const TEASES = [
   { id: 'belt_pond_island', where: 'West Belt',   key: TOOLS.tool_hookshot },   // the Ph5 pond-island cache (water gap)
   { id: 'belt_reed_islet',  where: 'West Belt',   key: TOOLS.tool_grapple },    // the reed-pool islet chest, its mooring rock the grapple point (world-scale phase 1)
-  { id: 'boarded_cave_m4',  where: 'Greenhollow', key: TOOLS.tool_lantern },    // the boarded meadow cave (M4) — dark interior
+  { id: 'boarded_cave_m4',  where: 'Greenhollow', key: TOOLS.tool_lantern },
+  { id: 'er_gorge_chest',   where: 'East Road',   key: TOOLS.tool_grapple },    // the chest on the rock in the gorge river (EAST-ROAD-SPEC)
+  { id: 'er_brook_wreck',   where: 'East Road',   key: TOOLS.tool_hookshot },   // the wreck's shut hold in the brook mouth    // the boarded meadow cave (M4) — dark interior
 ];
 
 // VAN'S RULE: every traversal ability that COULD block MUST be REQUIRED ≥1 place (no decorative

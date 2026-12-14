@@ -34,9 +34,12 @@ export const ENTRANCES = [
   { region: 'Peaks',       to: 'Foothill',    at: { tx: 313, ty: 278 }, gate: SHARDS.shard_1 },
 
   // --- WORLD-SKELETON greybox links (now BUILT two-sided; interiors are nav-greybox) ----------
-  // Greenhollow ↔ Tidewreck Coast via the river-road gorge (E; shared edge tile x340) — grapple gate
-  { region: 'Greenhollow', to: 'Coast',       at: { tx: 340, ty: 305 }, gate: TOOLS.tool_grapple },
-  { region: 'Coast',       to: 'Greenhollow', at: { tx: 340, ty: 305 }, gate: TOOLS.tool_grapple },
+  // Greenhollow ↔ the East Road (E; shared edge tile x340): open to grown-ups (the childhood leash holds the child)
+  { region: 'Greenhollow', to: 'EastRoad',    at: { tx: 340, ty: 305 } },
+  { region: 'EastRoad',    to: 'Greenhollow', at: { tx: 340, ty: 305 } },
+  // the East Road ↔ Tidewreck Coast via the river-gorge at the road's far end (shared edge tile x404) — grapple gate
+  { region: 'EastRoad',    to: 'Coast',       at: { tx: 404, ty: 305 }, gate: TOOLS.tool_grapple },
+  { region: 'Coast',       to: 'EastRoad',    at: { tx: 404, ty: 305 }, gate: TOOLS.tool_grapple },
   // Greenhollow ↔ Emberwood via the ashen-road chasm (S; shared edge tile y328) — hookshot gate
   { region: 'Greenhollow', to: 'Emberwood',   at: { tx: 320, ty: 328 }, gate: TOOLS.tool_hookshot },
   { region: 'Emberwood',   to: 'Greenhollow', at: { tx: 320, ty: 328 }, gate: TOOLS.tool_hookshot },

@@ -10,6 +10,7 @@
 
 import { WORLD } from './world.js';
 import { normalizeRoom, ROOM_RULES } from './roomRules.js';
+import { buildRoute, distToSeg as _distToSeg } from './routeBuilder.js';   // the ONE route channel builder (WORLD-SCALE-SPEC §4; EAST-ROAD-SPEC)
 import { OPAQUE_BOUNDS } from './opaqueBounds.js';
 import { PROPS } from './assets.js';
 import { MARSH } from './marsh.js';
@@ -267,41 +268,13 @@ export const BELT_PUZZLES = [{ id: 'belt_tollgate', pieces: [
   { id: 'belt_toll_gate', type: 'gate', tx: 36, ty: 7, h: 3, opens: { all: ['belt_toll_plate'] }, latch: true },
 ] }];
 
-function _distToSeg(px, py, a, b) {
-  const vx = b[0] - a[0], vy = b[1] - a[1], wx = px - a[0], wy = py - a[1], L = vx * vx + vy * vy;
-  let t = L ? (wx * vx + wy * vy) / L : 0; t = Math.max(0, Math.min(1, t));
-  return Math.hypot(a[0] + t * vx - px, a[1] + t * vy - py);
-}
-const _laneDist = (x, y) => { let m = 99; for (const p of _LANES) for (let i = 0; i < p.length - 1; i++) m = Math.min(m, _distToSeg(x, y, p[i], p[i + 1])); return m; };
-const _inPool = (x, y) => _BELT_POOLS.some((p) => x >= p.tx - 0.5 && x < p.tx + p.w + 0.5 && y >= p.ty - 0.5 && y < p.ty + p.h + 0.5);
-const _inOpen = (x, y) => _OPEN.some(([ox, oy, w, h]) => x >= ox && x < ox + w && y >= oy && y < oy + h);
-
-// COLLISION is decoupled from the prop footprints (a bush body is ~12px tall in a 32px tile, so rows of bushes leak at
-// the seams). The walls are contiguous invisible colliders over every non-walk tile, MERGED into horizontal runs (one
-// body per run, not per tile: the 64-wide route would otherwise be ~1800 bodies). Bushes/trees are pure visuals.
-const _beltGrid = (() => {
-  const walk = [], water = [];
-  for (let y = 0; y < BH; y++) { walk[y] = []; water[y] = []; for (let x = 0; x < BW; x++) { water[y][x] = _inPool(x, y); walk[y][x] = !water[y][x] && (_laneDist(x, y) <= LANE_R || _inOpen(x, y)); } }
-  return { walk, water };
-})();
-const _nearWalk = (x, y, r) => { const { walk } = _beltGrid; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const yy = y + j, xx = x + i; if (yy >= 0 && yy < BH && xx >= 0 && xx < BW && walk[yy][xx]) return true; } return false; };
-const _HIDE = [[40, 5], [18, 26]];                    // the secret mouths: a bush drawn OVER a walkable tile (a hedge gap you can push through)
+// the channel: lanes walkable, everything else solid and dressed (src/data/routeBuilder.js; identical output to the
+// hand-rolled version it replaced, checked prop for prop, collider for collider)
+const _BELT_ROUTE = buildRoute({ origin: BELT_ORIGIN, W: BW, H: BH, TILE, lanes: _LANES, main: [_TRUNK, _RIDGE, _LOW, _DROP],
+  open: _OPEN, pools: _BELT_POOLS, hide: [[40, 5], [18, 26]], laneR: LANE_R,
+  biome: (x) => { const bog = x <= 22; return { tree: bog ? 'prop_tree_pine' : 'prop_tree_oak', bushTint: bog ? 0x97a76b : undefined, treeTint: (edge) => (bog ? 0x8d9a6e : (edge ? undefined : 0xa9b89a)) }; } });
 function _buildBeltProps() {
-  const props = [];
-  const { walk, water } = _beltGrid;
-  let seed = 0x5eedface >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) {
-    if (walk[y][x] || water[y][x]) continue;
-    const bog = x <= 22;                                  // west third = bog (pines/reed tint), the rest green (oak)
-    const edge = _nearWalk(x, y, 2);                      // the band along the lanes gets the full undergrowth
-    if (edge) props.push({ key: 'prop_bush', x: blx(x), y: bly(y), solid: false, tint: bog ? 0x97a76b : undefined });
-    // a canopy drawn over the lane hides the path AND the player (probe 2026-12-13): no trunk within 2 tiles SOUTH of a
-    // walkable tile (the canopy rises ~2 tiles above its trunk); those spots keep the undergrowth only
-    const shadesLane = (y >= 1 && walk[y - 1][x]) || (y >= 2 && walk[y - 2][x]);
-    const roll = rnd();
-    if (!shadesLane && (edge ? roll < 0.46 : roll < 0.3)) props.push({ key: bog ? 'prop_tree_pine' : 'prop_tree_oak', x: blx(x) + (rnd() * 12 - 6), y: bly(y) + (rnd() * 8 - 10), solid: false, tint: bog ? 0x8d9a6e : (edge ? undefined : 0xa9b89a) });
-  }
-  for (const [x, y] of _HIDE) props.push({ key: 'prop_bush', x: blx(x), y: bly(y), solid: false, tint: 0xb4c48a });   // a slightly paler bush: the tell
+  const props = _BELT_ROUTE.props.slice();
   // LANDMARK: the Hanging Oak between the lanes, seen from most of the route (WORLD-SCALE-SPEC §4.7)
   props.push({ key: 'prop_tree_oak', x: blx(33.5), y: bly(15.2), solid: false, scale: 1.9, tint: 0x8a8f7a });
   // waystones: the fork, and the rest spot
@@ -330,28 +303,8 @@ function _buildBeltProps() {
   return props;
 }
 
-// The CHANNEL collision: off-lane wood + water, merged into horizontal runs. Returns world-centre rects.
-function _buildBeltColliders() {
-  const { walk } = _beltGrid, rects = [];
-  for (let y = 0; y < BH; y++) {
-    let x = 0;
-    while (x < BW) {
-      if (walk[y][x]) { x++; continue; }
-      let e = x; while (e < BW && !walk[y][e]) e++;
-      rects.push({ x: blx(x) + (e - x) * TILE / 2, y: bly(y) + TILE / 2, w: (e - x) * TILE, h: TILE });
-      x = e;
-    }
-  }
-  return rects;
-}
-
-function _beltTrailRects() {
-  const main = [_TRUNK, _RIDGE, _LOW, _DROP], rects = [];
-  const on = (x, y) => _beltGrid.walk[y][x] && main.some((p) => p.some((_, i) => i < p.length - 1 && _distToSeg(x, y, p[i], p[i + 1]) <= 0.75));
-  for (let y = 0; y < BH; y++) { let x = 0; while (x < BW) { if (!on(x, y)) { x++; continue; } let e = x; while (e < BW && on(e, y)) e++; rects.push([x, y, e - x, 1]); x = e; } }
-  for (const [ox, oy, w, h] of _OPEN) rects.push([ox + 1, oy + 1, w - 2, h - 2]);   // trodden yards
-  return rects;
-}
+function _buildBeltColliders() { return _BELT_ROUTE.colliders; }
+function _beltTrailRects() { return _BELT_ROUTE.trail; }
 export const WEST_BELT = {
   key: 'Belt',
   origin: BELT_ORIGIN,
@@ -758,9 +711,121 @@ function greyboxRegion(spec) {
   };
 }
 
-// --- TIDEWRECK COAST (E of Greenhollow; seam GH.E tile 340; grapple-gated river-road) --------
+// ============================================================================
+// THE EAST ROAD (docs/EAST-ROAD-SPEC.md; WORLD-LAYOUT-MASTER §3: tile 340,296, 64 x 32) — world phase 2, spoke 1.
+// Greenhollow's east edge to the Coast, built with the West Belt's method (routeBuilder.js). Road-local tiles: x 0 = the
+// Greenhollow edge … 63 = the Coast edge; y 0 = the gorge river (north) … 31 = the brook (south).
+//  · CLIFF PATH (north, quicker): along the gorge rim, past the fallen-rock field gate (the push-block puzzle in the
+//    boulder yard) and over the gorge chest (tease, grapple).
+//  · FARM LANE (south, the main road, always open): hedged fields, the HALFWAY FIRE rest yard, the milestone cache spur
+//    (secret), the barley cart track (false trail, ends at a scarecrow), the fisher's tin under the bridge (secret),
+//    the wreck in the brook mouth (tease, hookshot).
+//  · DROP: a one-way ledge from the cliff path down to the farm lane, Greenhollow side (the shortcut home).
+//  · LANDMARK: the Windbent Pine between the lanes. The far end meets the Coast's river-gorge (the grapple gate).
+// ============================================================================
+export const COAST_OTX = 404;                           // the Coast, moved out east to the end of the road
+const ER_OT = { x: 340, y: 296 }, ER_W = 64, ER_H = 32;
+const ER_ORIGIN = { x: ER_OT.x * TILE, y: ER_OT.y * TILE };
+const erx = (tx) => ER_ORIGIN.x + tx * TILE, ery = (ty) => ER_ORIGIN.y + ty * TILE;
+const _ER = {
+  trunkW: [[0, 9], [4, 9.3], [8, 10.5]],
+  cliff: [[8, 10.5], [12, 8], [17, 6.5], [23, 6], [29, 6], [35, 6], [41, 6], [47, 6.5], [52, 8.5], [56, 11]],
+  farm: [[8, 10.5], [10, 14], [14, 18], [19, 21], [25, 23], [31, 23.5], [37, 23], [43, 21.5], [48, 18.5], [52, 15], [56, 11]],
+  trunkE: [[56, 11], [59, 10], [63, 9.5]],
+  drop: [[16, 7], [16.3, 10], [16.8, 14], [17, 19.5]],
+  milestone: [[12, 17], [9.5, 20], [8, 23.5]],
+  fisher: [[46, 20.5], [46.5, 24.5], [47, 27.5]],
+  barley: [[33, 23.5], [33.5, 27], [34, 29.5]],
+};
+const _ER_OPEN = [[23, 1, 7, 5], [26, 18, 7, 5]];        // the boulder yard (off the cliff path), the rest yard (off the farm lane)
+const _ER_POOLS = [{ tx: 4, ty: 0, w: 15, h: 2 }, { tx: 49, ty: 27, w: 12, h: 3 }];   // the gorge river, the brook mouth
+const _ER_ROUTE = buildRoute({ origin: ER_ORIGIN, W: ER_W, H: ER_H, TILE, lanes: Object.values(_ER),
+  main: [_ER.trunkW, _ER.cliff, _ER.farm, _ER.trunkE, _ER.drop], open: _ER_OPEN, pools: _ER_POOLS, hide: [[11, 18], [46, 22]],
+  seed: 0xea57f00d,
+  // farmland oaks on the Greenhollow side, wind-cut pines toward the sea
+  biome: (x) => { const sea = x >= 44; return { tree: sea ? 'prop_tree_pine' : 'prop_tree_oak', bushTint: sea ? 0x9fae8e : undefined, treeTint: (edge) => (sea ? 0x8fa6a0 : (edge ? undefined : 0xb2bf96)) }; } });
+export const EAST_ROAD_LEDGES = [{ tx: 15, ty: 12, w: 4 }];   // hop DOWN (south) from the cliff path to the farm lane; no climbing back
+// THE FALLEN-ROCK GATE (push-block, the Belt's kit): the boulder onto the weight-plate lifts the field gate across the cliff path.
+export const EAST_ROAD_PUZZLES = [{ id: 'er_rockgate', pieces: [
+  { id: 'er_rock_block', type: 'block', tx: 26, ty: 3 },
+  { id: 'er_rock_plate', type: 'plate', tx: 24, ty: 3 },
+  { id: 'er_rock_gate', type: 'gate', tx: 31, ty: 5, h: 3, opens: { all: ['er_rock_plate'] }, latch: true },
+] }];
+function _buildEastRoadProps() {
+  const P = _ER_ROUTE.props.slice(), add = (key, x, y, o = {}) => P.push({ key, x: erx(x), y: ery(y), solid: true, ...o });
+  // LANDMARK: the Windbent Pine between the lanes, seen from both ends
+  add('prop_tree_pine', 40, 15, { solid: false, scale: 1.9, tint: 0x7f9a8c });
+  // waystones
+  add('prop_sign', 9.6, 12.6, { solid: false, text: 'EAST ROAD. The cliff path is quicker, if the fallen rock has been shifted. The farm lane is longer and always open. Both reach the sea.' });
+  add('prop_sign', 32.8, 18.6, { solid: false, text: 'THE HALFWAY FIRE. Farmers rest here on market days. The ledge off the cliff path drops straight down to the lane; nobody climbs back up it.' });
+  // REST SPOT
+  add('prop_firepit_cold', 29.5, 20);
+  add('prop_bench', 27.6, 19.2);
+  add('prop_v_woodpile', 31.6, 21.4);
+  // the BOULDER YARD (puzzle): a sign that teaches it, rubble
+  add('prop_sign', 29.4, 4.4, { solid: false, text: 'A rockfall closed this gate. Someone rigged the old weight-plate to lift it: a heavy stone on the plate, and the gate stands open.' });
+  add('prop_rock_small', 23.4, 1.4); add('prop_rock_crag', 29.6, 1.2);
+  // FARMLAND along the lane: hay, a trough, a wheelbarrow, fences
+  add('prop_v_hay_round', 21.5, 25.4); add('prop_v_hay_pile', 24, 25.8); add('prop_v_trough_hay', 13.6, 22.6);
+  add('prop_v_wheelbarrow', 39.2, 25.4); add('prop_v_hay_round', 41.4, 25.6);
+  for (let x = 26; x <= 31; x += 1.5) add('prop_fence', x, 25.2);
+  // SECRET 1: the milestone cache (the spur behind the pale bush off the farm lane)
+  add('prop_rock_crag', 6.2, 24.6, { scale: 0.7, tint: 0xb8b0a0 });
+  // the FALSE TRAIL: the barley cart track ends at a scarecrow
+  add('prop_v_scarecrow', 32.4, 30.2);
+  // SECRET 2: the fisher's tin under the bridge, by the brook
+  add('prop_dock', 50.5, 27.6, { solid: false });
+  // TEASE 1: the gorge chest, on a rock in the river (a grapple anchor on the far rim)
+  add('prop_rock_small', 12.6, 1.1, { solid: false }); add('prop_chest', 11.6, 0.8, { solid: false });
+  add('prop_sign', 13.2, 4.2, { solid: false, text: 'A chest on a rock in the gorge river, out of reach. There is an anchor-ring on the far rim. A grapple-line would bite there.' });
+  // TEASE 2: the wreck in the brook mouth, its hold still shut
+  add('prop_wreck', 57.5, 28.4, { solid: false });
+  add('prop_sign', 50.4, 18.2, { solid: false, text: 'Down where the brook meets the sea, a wreck lies on its side, its hold still shut. Something that could pull a hatch from across the water would open it.' });
+  return P;
+}
+export const EAST_ROAD = {
+  key: 'EastRoad',
+  origin: ER_ORIGIN,
+  bounds: { x: ER_ORIGIN.x, y: ER_ORIGIN.y, w: ER_W * TILE, h: ER_H * TILE },
+  safeZone: false,
+  route: true,
+  widthTiles: ER_W, heightTiles: ER_H,
+  originTile: ER_OT,
+  terrain: { patches: [{ set: 'dirt', rects: _ER_ROUTE.trail }] },
+  props: _buildEastRoadProps(),
+  colliders: _ER_ROUTE.colliders,
+  pools: _ER_POOLS,
+  waterTint: 0x6f8ea6, decalTint: null,
+  decalLayers: [
+    { seed: 0x30ea, count: 170, pool: ['decal_tuft', 'decal_grass_lush', 'decal_clover', 'decal_flower_white', 'decal_grass_tall'] },
+    { seed: 0x40ea, count: 50, pool: ['decal_dirt_patch', 'decal_tuft', 'decal_fern'] },
+  ],
+  chests: [
+    { id: 'er_milestone_cache', x: erx(8.2), y: ery(23.9), gold: 25, line: 'Under the old milestone, in a dry hollow: a drover\'s purse. Twenty-five gold.' },
+    { id: 'er_scarecrow_tin', x: erx(35.2), y: ery(29.6), gold: 5, line: 'The scarecrow wears a better coat than you, and keeps five coins in its pocket. It does not need them.' },
+    { id: 'er_fisher_tin', x: erx(47.2), y: ery(27.9), gold: 15, line: 'Wedged under the bridge planks, a fisher\'s tin: fifteen gold and a lucky hook.' },
+  ],
+  anatomy: { lanes: ['cliff path', 'farm lane'], puzzles: ['er_rockgate'], secrets: ['er_milestone_cache', 'er_fisher_tin'],
+    falseTrail: 'er_scarecrow_tin', teases: ['er_gorge_chest', 'er_brook_wreck'], rest: 'prop_firepit_cold', shortcut: 'ledge', landmark: 'the Windbent Pine' },
+  // ENCOUNTERS (grown-ups only): all on the far half, so the first steps out of Greenhollow are calm
+  combat: {
+    enabled: true,
+    enemies: [
+      { id: 'charger', name: 'Barley Adder', tx: ER_OT.x + 38, ty: ER_OT.y + 23, placeId: 'er_adder' },
+      { id: 'swarm', name: 'Bridge Bats', tx: ER_OT.x + 49, ty: ER_OT.y + 18, placeId: 'er_bats' },
+      { id: 'ranged', name: 'Cliff Watcher', tx: ER_OT.x + 45, ty: ER_OT.y + 6, placeId: 'er_watcher' },
+    ],
+    safe: { x: erx(29.5), y: ery(20.5), r: 4.5 * TILE },
+    spawn: { x: erx(2), y: ery(9.5) },
+  },
+  puzzles: EAST_ROAD_PUZZLES,
+  ledges: EAST_ROAD_LEDGES,
+  npcs: [],
+};
+
+// --- TIDEWRECK COAST (E of the East Road; seam tile 404; its west edge is the grapple-gated river-gorge) ---
 export const TIDEWRECK_COAST = greyboxRegion({
-  key: 'Coast', otx: 340, oty: 288, W: 36, H: 28, mapColor: 0x3b6e7a,
+  key: 'Coast', otx: COAST_OTX, oty: 288, W: 36, H: 28, mapColor: 0x3b6e7a,
   gate: { tx: 0, ty: 15, w: 2, h: 5, deed: 'tool_grapple', msg: 'A river-gorge cuts the road — too wide to cross. The grapple-line earned in the Peaks would carry you over.' },
   walk: [
     [0, 16, 9, 4],     // entry river-road (W) → main spine
@@ -794,9 +859,9 @@ export const EMBERWOOD = greyboxRegion({
 // attach them here (walkable spine tiles, reusing the built town content). Coast (E): Saltbreak harbour
 // + Cribbins Cove. Emberwood (S): Thornwell (fever-grove spur). Doors are walk-in; on the connected world.
 TIDEWRECK_COAST.interactables = [
-  { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 352 * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
-  { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: 355 * TILE + TILE / 2, y: 305 * TILE + TILE / 2, to: 'vil_cribbins', prompt: 'Enter Cribbins Cove' },
-  { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.8, solid: false, x: 363 * TILE + TILE / 2, y: 312 * TILE + TILE / 2, to: 'dgn_vault', prompt: 'The Drowned Vault',
+  { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 12) * TILE + TILE / 2, y: 294 * TILE + TILE / 2, to: 'city_saltbreak', prompt: 'Enter Saltbreak' },
+  { via: 'door', key: 'prop_door', marker: 'prop_sign', tint: 0x9a8f6a, solid: false, x: (COAST_OTX + 15) * TILE + TILE / 2, y: 305 * TILE + TILE / 2, to: 'vil_cribbins', prompt: 'Enter Cribbins Cove' },
+  { via: 'door', key: 'prop_door', marker: 'prop_cave_open', tint: 0x6a9aa4, scale: 0.8, solid: false, x: (COAST_OTX + 23) * TILE + TILE / 2, y: 312 * TILE + TILE / 2, to: 'dgn_vault', prompt: 'The Drowned Vault',
     gate: { quest: 'M13', done: true, msg: 'A black throat in the reef, drowned to the lip. Someone in Saltbreak will know when this tide ebbs.' } },
 ];
 { const ex = (tx) => 288 * TILE + tx * TILE + TILE / 2, ey = (ty) => 328 * TILE + ty * TILE + TILE / 2;
@@ -1681,7 +1746,7 @@ export const DUNGEON_SPIRE = (() => {
 })();
 export const INTERIORS = [TANKARD_F1, TANKARD_F2, TEST_CAVE_F1, TEST_CAVE_F2, GH_FORGE, GH_STORE, GH_CHAPEL, GH_HOME1, GH_HOME2, HOUSE_GENERIC, HOUSE_V2, HOUSE_V3, HOUSE_V4, HOUSE_V5, FORGE_GENERIC, GH_ORCHARD_DEN, LOST_CEMETERY, MIREFEN_HUT, FENWICK_HOME, MARA_COTTAGE, DUNGEON_SHRINE, DUNGEON_SHRINE_INNER, DUNGEON_KEEP, DUNGEON_KEEP_INNER, DUNGEON_VAULT, DUNGEON_VAULT_INNER, DUNGEON_HOLLOW, DUNGEON_HOLLOW_INNER, DUNGEON_SPIRE, ...WORLD_LAYOUT];
 
-export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
+export const REGIONS = [GREENHOLLOW, ASHEN_MARSH, WEST_BELT, SUNDERED_PEAKS, FOOTHILL_ROUTE, EAST_ROAD, TIDEWRECK_COAST, EMBERWOOD, HOLLOW_SPIRE, ...INTERIORS];
 const inBounds = (b, x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
 /** The region whose bounds contain (x,y), or null (the green/bog belt between). */
 export function regionAt(x, y) { for (const R of REGIONS) if (inBounds(R.bounds, x, y)) return R; return null; }

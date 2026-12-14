@@ -4330,7 +4330,7 @@ export class OverworldScene extends Phaser.Scene {
       TWO:   { name: 'West Belt',   x: 283 * T + 16, y: 310 * T + 16 },
       THREE: { name: 'Ashen Marsh', x: 258 * T + 16, y: 310 * T + 16 },
       FOUR:  { name: 'Sundered Peaks', x: 318 * T + 16, y: 250 * T + 16 },
-      FIVE:  { name: 'Tidewreck Coast', x: 345 * T + 16, y: 305 * T + 16 },
+      FIVE:  { name: 'Tidewreck Coast', x: 409 * T + 16, y: 305 * T + 16 },
       SIX:   { name: 'Emberwood',   x: 320 * T + 16, y: 333 * T + 16 },
       SEVEN: { name: 'Hollow Spire', x: 320 * T + 16, y: 214 * T + 16 },
     };
