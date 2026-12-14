@@ -1533,6 +1533,9 @@ const TESTS = [
     await evalGame(page, async () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._dlg && s._cancelDialogue) s._cancelDialogue();
       s.karma.recordDeed('time_skip'); for (let i = 0; i < 100 && (s.isChild || s._timeSkipping || s._cut || !s._cutDone); i++) { s._cutDone = !s.isChild && !s._timeSkipping && !s._cut && i > 4; await new Promise((r) => setTimeout(r, 200)); } s.inv.addGold(60 - s.inv.gold); });
     await frames(page, 20);
+    // start the grown-up in BLACK trousers (the old default) so two RIGHTs mean grey whatever the picked look grew into
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const L = s._lookNow(); L.trousers = 'black'; s._wearLook(L); });
+    await frames(page, 20);
     const g0 = await st();
     await talk('Bobbin the Tailor');
     for (let i = 0; i < 6; i++) await press(page, 'DOWN', 3);
@@ -2109,6 +2112,50 @@ const TESTS = [
       j.tab === 3 && /REPUTATION/.test(j.text) && /Greenhollow\s+Liked\s+They wave you in/.test(j.text) && /Mirefen\s+Disliked/.test(j.text) && /REPUTATION  —  your nature: \w+/.test(j.text) && !/Saltbreak/.test(j.text), JSON.stringify(j));
     R.check('[reputation] where you are still a stranger, a saint is treated as Known (5% off) and a brute as Wary (5% more); in between, nothing',
       nudge.plain === 1 && Math.abs(nudge.saint - 0.95) < 1e-9 && Math.abs(nudge.brute - 1.05) < 1e-9, JSON.stringify(nudge));
+  },
+  // T56 — THE EAST ROAD (docs/EAST-ROAD-SPEC.md): Greenhollow -> the road with real keys; the fallen-rock gate blocks the
+  // cliff path until real E pushes park the boulder on the plate; the far gorge refuses without the grapple and lets you
+  // through to the Coast (moved out to x 404) with it; Saltbreak's door works at the Coast's new place.
+  async function t56_east_road(page, R) {
+    await toGH(page);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return !s._inInterior && !s._areaT; }, null, { timeout: 90000, polling: 100 }).catch(() => {});
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.isChild = false; s.player.isAdult = true; s.player.isMinor = false; });
+    const realFrames = async (n) => { const f0 = await evalGame(page, () => window.__EMBER.loop.frame); await page.waitForFunction(({ f0, n }) => window.__EMBER.loop.frame >= f0 + n, { f0, n }, { timeout: 120000, polling: 50 }).catch(() => {}); };
+    const EO = { x: 10880, y: 9472 };
+    const tp = (tx, ty, face) => evalGame(page, ({ tx, ty, face, EO }) => { const s = window.__EMBER.scene.getScene('Overworld'); const x = EO.x + tx * 32 + 16, y = EO.y + ty * 32 + 16;
+      s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = face; s._maybeToggleRegion(); }, { tx, ty, face, EO });
+    const st = () => evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const ps = s._puzzleSets && s._puzzleSets.EastRoad;
+      return { reg: s.region && s.region.key, x: (s.player.x - 10880) / 32 - 0.5, y: (s.player.y - 9472) / 32 - 0.5, inside: !!s._inInterior, area: s._interiorKey || (s.region && s.region.key),
+        blk: ps && ps.P.pos.er_rock_block, open: !!(ps && ps.P.isOpen('er_rock_gate')), solved: !!(ps && ps.P.solved.er_rockgate) }; });
+    const walk = async (key, n, run = false) => { if (run) await page.keyboard.down('Shift'); await page.keyboard.down(key); await realFrames(n); await page.keyboard.up(key); if (run) await page.keyboard.up('Shift'); await realFrames(4); };
+    // 1. out of Greenhollow's east edge onto the road
+    await tp(-2.5, 9.3, 'right'); await realFrames(60); await walk('d', 50);
+    const a = await st();
+    R.check('[east road] walking east out of Greenhollow (real D) puts you on the East Road, past the seam', a.reg === 'EastRoad' && a.x > 0.5, JSON.stringify(a));
+    // 2. the fallen-rock gate on the cliff path
+    await tp(34, 6, 'left'); await realFrames(60); await walk('a', 40, true);
+    const b = await st();
+    R.check('[east road] before the solve, the fallen-rock gate stops you on the cliff path', b.reg === 'EastRoad' && b.x > 31.4 && !b.open, JSON.stringify(b));
+    await tp(27.1, 3, 'left'); await realFrames(30);
+    for (let i = 0; i < 2; i++) { await press(page, 'E', 10); await realFrames(12); await walk('a', 6); }
+    await realFrames(150);   // the solve-show pans to the gate and back
+    const c = await st();
+    R.check('[east road] real E pushes park the boulder on the plate; the gate latches open', c.solved && c.open && c.blk && c.blk.tx === 24, JSON.stringify(c));
+    // 3. the gorge at the far end: no grapple, no crossing
+    await tp(60, 9.6, 'right'); await realFrames(60); await walk('d', 60, true);
+    const d = await st();
+    R.check('[east road] without the grapple the river-gorge at the road\'s end stops you (still on the road)', d.reg === 'EastRoad' && d.x < 64, JSON.stringify(d));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); s.karma.recordDeed('tool_grapple'); s._unloadAllRegions(); s._maybeToggleRegion(true); s._restream(true); });
+    await tp(60, 9.6, 'right'); await realFrames(60); await walk('d', 70, true);
+    const e = await st();
+    R.check('[east road] with the grapple you cross the gorge onto the Coast, now at x 404', e.reg === 'Coast' && e.x > 64, JSON.stringify(e));
+    // 4. Saltbreak's door at the Coast's new place (tile 416, 294): walk up into it
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); const x = 416 * 32 + 16, y = 296 * 32 + 8; s.player.x = x; s.player.y = y; s.player.body.reset(x, y); s.player.facing = 'up'; s._maybeToggleRegion(); });
+    await realFrames(60); await walk('w', 40); await press(page, 'E', 10);
+    await page.waitForFunction(() => { const s = window.__EMBER.scene.getScene('Overworld'); return s._inInterior && !s._areaT; }, null, { timeout: 15000, polling: 100 }).catch(() => {});
+    const f = await st();
+    R.check('[east road] the moved Coast still leads into Saltbreak (walk up into its door)', f.inside && /saltbreak/i.test(String(f.area)), JSON.stringify(f));
+    await evalGame(page, () => { const s = window.__EMBER.scene.getScene('Overworld'); if (s._inInterior) s._enterArea('back'); });
   },
   async function t39_journal(page, R) {
     await toGH(page);
