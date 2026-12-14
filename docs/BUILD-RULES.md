@@ -301,6 +301,9 @@ Enforced by: `_buildBeltProps` shadesLane rule; verify CHANNELLED-NOT-OPEN (fixe
   lighthouse is a script-made shape wrapped in Eliza's LPC brick (OGA-BY) with LPC-style outline and shading; the
   driftwood is our own pixels in the LPC wood palette. The script is in the repo (re-runnable), the ledger row
   names the sources. Enforced by: ASSET-LEDGER row + scripts/build_coast_art.py, 2026-12-14.
+- **I68 — A standing NPC never stands in the line of a road or an entry.** The Coast's warden was placed on the
+  entry spine and the hero walking in from the gorge stopped against him (T56 caught it). Posted NPCs go to the side
+  of a path, facing it. Enforced by: T56's real-key crossing, 2026-12-14.
 - **I59 — A test waits out the game's own transitions; it never forces a debounce flag.** T25 reset `_areaT` every
   250 ms while the boot was still fading into the cottage, so the two transitions cancelled and the child stayed
   'inside' over the town; then the exit's landing moved the child after the test's teleport, and E opened a door

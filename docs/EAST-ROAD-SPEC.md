@@ -61,5 +61,9 @@ The route bed the West Belt uses; the sea bed (`mus_coast`) once on the Coast.
 - Eyes-on: screenshots of both lanes, the rest spot, the teases, the coast edge.
 
 ## Slices after this
-2. The Coast's cast and dressing (keeper, fisherfolk, a guard; the tide caves). 3. Grow the Coast to 68 x 104.
+2. The Coast's cast and dressing (keeper, fisherfolk, a guard; the tide caves). **Partly BUILT 2026-12-14:** the
+   lighthouse (in-house art, lit at night) with Holden McGroin moved out of Saltbreak to keep it (ST3 now starts there),
+   Wenna the Netmender on the beach, Tidewarden Ossery at the road's mouth (beside it, never in it), Tam the
+   Beachcomber by the harbour pool (hints the brook wreck); driftwood. Still to do: the tide caves, the lighthouse
+   interior. 3. Grow the Coast to 68 x 104.
 4. The Foothill Pass and the Peaks/Spire move north. 5. The South Downs and the Emberwood move south.
